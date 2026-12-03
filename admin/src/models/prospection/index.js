@@ -7,7 +7,7 @@ const espace = { type: String, enum: Object.keys(ESPACES), required: true };
 const STATUTS = ['À envoyer', 'Programmé', 'Envoyé', 'Relancé', 'Répondu', 'Démo prévue', 'Inscrit', 'Pas intéressé', 'Non', 'Injoignable'];
 const AGENTS = {
   radar: ['chercher'],
-  facteur: ['programmer'],
+  facteur: ['programmer', 'reprogrammer'],
   messager: ['contacter'],
   echo: ['relancer', 'replanifier'],
   allo: ['relever', 'preparer_appel'],
@@ -50,7 +50,8 @@ const contactSchema = new mongoose.Schema({
   semaine: String,
   ajouteLe: Date,
   relanceEnvoyeeLe: Date,
-  reponseLe: Date
+  reponseLe: Date,
+  modele: String   // modèle du premier mail (« question ») ; absent = anciens mails, déduits de la date d'envoi
 }, { timestamps: true });
 contactSchema.index({ espace: 1, onglet: 1, ligne: 1 }, { unique: true });
 
