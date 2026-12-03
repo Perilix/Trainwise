@@ -42,8 +42,35 @@ const DEMO = 'https://www.trainwise-app.com/demo';
 const SUJET_DEMO = 'Vos athlètes, leurs progrès, un seul endroit';
 const BASCULE_DEMO = new Date('2026-11-10T00:00:00+01:00');
 const formatDemo = (espace, c) => espace === 'julien' && (!c.envoyeLe || new Date(c.envoyeLe) >= BASCULE_DEMO);
+const sansRelance = c => c.modele === 'question';
 
-function premierMail(espace, c) {
+// Depuis le 3 déc. 2026 : un mail très court qui pose une seule question, sans lien ni offre. Il promet
+// de ne pas relancer : Écho ne relance donc jamais un contact dont le modèle est « question ».
+// Le modèle est noté sur le contact (champ modele) au moment où le mail est programmé.
+const SUJET_QUESTION = "Une question sur votre suivi d'athlètes";
+const INTRO_QUESTION = { julien: 'Je développe Trainwise', hugo: "Je fais partie de l'équipe de Trainwise" };
+function mailQuestion(espace, c) {
+  const p = prenom(c);
+  return {
+    sujet: SUJET_QUESTION,
+    modele: 'question',
+    html: corps([
+      P(p ? `Bonjour ${esc(p)},` : 'Bonjour,'),
+      P(`${esc(INTRO_QUESTION[espace])}, une app française pour les coachs (course, muscu, vélo, natation). Avant d'aller plus loin, j'essaie de comprendre comment travaillent les coachs comme vous.`),
+      P(`Une seule question : aujourd'hui, vous envoyez vos séances à vos athlètes avec quoi ? Excel, WhatsApp, PDF, une plateforme ?`),
+      P(`Une ligne me suffit, et je ne vous relancerai pas.`),
+      P('Belle journée,'),
+      signature(espace)
+    ].join(''))
+  };
+}
+
+// Le premier mail envoyé aujourd'hui : le mail « question », pour les deux bureaux.
+const premierMail = mailQuestion;
+
+// Anciens premiers mails, gardés pour mémoire et pour leurs relances : le court avec la vidéo de démo
+// (Julien, du 10 nov. au 3 déc. 2026) et le long avec l'offre -50 %.
+function ancienPremierMail(espace, c) {
   const e = ESPACES[espace], p = prenom(c);
   if (espace === 'julien') {
     return {
@@ -91,4 +118,4 @@ function relance(espace, c) {
   ].join(''));
 }
 
-module.exports = { SUJET, prenom, premierMail, relance };
+module.exports = { SUJET, prenom, premierMail, ancienPremierMail, relance, sansRelance };

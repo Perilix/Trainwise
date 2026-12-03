@@ -19,7 +19,7 @@ const FENETRES = {
   relance: { julien: { debut: 7 * 60, fin: 20 * 60, weekend: true }, hugo: { debut: 8 * 60, fin: 12 * 60 + 40, weekend: false } }
 };
 const RELEVE = 10 * MIN;
-const EXECUTES = [{ agent: 'facteur', action: 'programmer' }, { agent: 'echo', action: { $in: ['relancer', 'replanifier'] } }, { agent: 'allo', action: 'relever' }];
+const EXECUTES = [{ agent: 'facteur', action: { $in: ['programmer', 'reprogrammer'] } }, { agent: 'echo', action: { $in: ['relancer', 'replanifier'] } }, { agent: 'allo', action: 'relever' }];
 const NOMS = { facteur: 'Facteur', echo: 'Écho', allo: 'Allô', radar: 'Radar', messager: 'Messager', scribe: 'Scribe' };
 const EXECUTES_IA = [{ agent: 'radar', action: { $in: ['chercher', 'consigne'] } }, { agent: 'allo', action: 'preparer_appel' },
   { agent: 'messager', action: 'contacter' }, { agent: 'scribe', action: 'raconter' }];
@@ -92,7 +92,7 @@ async function programmer(ordre, boite, avancer) {
         mailFormat: 'html', isSchedule: true, scheduleType: 6, timeZone: TZ, scheduleTime: horaireZoho(slots[faits.length]) } });
     } catch (e) { sautes.push(`${c.nom} (${erreurZoho(e)})`); continue }
     const quand = slots[faits.length];
-    await Contact.updateOne({ _id: c._id }, { statut: 'Programmé', envoyeLe: quand, relanceLe: new Date(+quand + 5 * 864e5),
+    await Contact.updateOne({ _id: c._id }, { statut: 'Programmé', envoyeLe: quand, modele: m.modele,
       notes: ajouterNote(c, `premier mail programmé le ${jourFr(quand)} à ${heureFr(quand)}`) });
     faits.push(quand);
   }
@@ -100,6 +100,38 @@ async function programmer(ordre, boite, avancer) {
   const plage = faits.length === 1 ? ` pour le ${jourFr(faits[0])} à ${heureFr(faits[0])}`
     : faits.length ? `, du ${jourFr(faits[0])} ${heureFr(faits[0])} au ${jourFr(faits.at(-1))} ${heureFr(faits.at(-1))}` : '';
   return `${pluriel(faits.length, 'mail programmé')}${plage}.${sautes.length ? ` Sautés : ${sautes.join(', ')}.` : ''}`;
+}
+
+/* --- Facteur : remplacer les premiers mails déjà programmés par le modèle du jour, à la même heure --- */
+// Zoho refuse au-delà d'environ 96 mails programmés par heure glissante : on s'arrête à 85 par ordre.
+const LOT_REPROGRAMMER = 85;
+async function reprogrammer(ordre, boite, avancer) {
+  const { outbox } = await zoho.dossiers(boite);
+  const enAttente = (await zoho.api(boite, 'get', '/messages/view', { params: { folderId: outbox, limit: 200 } }) || [])
+    .filter(m => !/^re\s*:/i.test(m.subject || '')).map(m => ({ ...m, a: adresse(String(m.toAddress || '').replace(/&lt;|&gt;/g, ' ')) }));
+  const bientot = new Date(Date.now() + 10 * MIN);
+  const contacts = await Contact.find({ espace: ordre.espace, statut: 'Programmé', envoyeLe: { $gt: bientot }, contact: /@/ }).sort({ envoyeLe: 1 }).lean();
+  const aFaire = contacts.filter(c => c.modele !== modeles.premierMail(ordre.espace, c).modele);
+  if (!aFaire.length) throw visible('Tous les premiers mails programmés sont déjà au bon modèle.');
+  const lot = aFaire.slice(0, LOT_REPROGRAMMER), faits = [], sautes = [];
+  for (const [i, c] of lot.entries()) {
+    await avancer(i, lot.length, 3, `Reprogramme ${c.nom}`);
+    const anciens = enAttente.filter(m => m.a === emailDe(c));
+    if (!anciens.length) { sautes.push(`${c.nom} (introuvable dans la boîte d'envoi)`); continue }
+    const m = modeles.premierMail(ordre.espace, c);
+    try {
+      // On programme le nouveau d'abord, puis on retire l'ancien : au pire un doublon visible, jamais un mail perdu.
+      await zoho.api(boite, 'post', '/messages', { body: { fromAddress: boite.email, toAddress: emailDe(c), subject: m.sujet, content: m.html,
+        mailFormat: 'html', isSchedule: true, scheduleType: 6, timeZone: TZ, scheduleTime: horaireZoho(new Date(c.envoyeLe)) } });
+      for (const a of anciens) await zoho.api(boite, 'delete', `/folders/${outbox}/messages/${a.messageId}`);
+      await Contact.updateOne({ _id: c._id }, { modele: m.modele, $unset: { relanceLe: 1 },
+        notes: ajouterNote(c, `premier mail remplacé par le modèle « ${m.modele} », même horaire`) });
+      faits.push(new Date(c.envoyeLe));
+    } catch (e) { sautes.push(`${c.nom} (${erreurZoho(e)})`) }
+  }
+  if (!faits.length) throw visible(`Aucun mail remplacé. ${sautes.join(', ')}.`);
+  const reste = aFaire.length - lot.length;
+  return `${pluriel(faits.length, 'mail remplacé')}${plage(faits)}.${reste ? ` Il en reste ${reste} : relance l'ordre dans une heure (limite Zoho).` : ''}${sautes.length ? ` Sautés : ${sautes.join(', ')}.` : ''}`;
 }
 
 /* --- Écho : relance J+5, en réponse au premier mail --- */
@@ -117,6 +149,7 @@ async function relancer(ordre, boite, avancer) {
   const sautes = [], faits = [];
   const cibles = contacts.filter(c => {
     if (c.statut !== 'Envoyé' || c.relanceEnvoyeeLe) { sautes.push(`${c.nom} (${c.relanceEnvoyeeLe ? 'déjà relancé' : c.statut.toLowerCase()})`); return false }
+    if (modeles.sansRelance(c)) { sautes.push(`${c.nom} (le mail promettait de ne pas relancer)`); return false }
     if (!emailDe(c)) { sautes.push(`${c.nom} (pas d'email)`); return false }
     return true;
   });
@@ -275,7 +308,7 @@ async function executer(ordre) {
     } else {
       const boite = await Boite.findOne({ espace }).lean();
       if (!boite) throw visible(`La boîte ${ESPACES[espace].email} n'est pas connectée : ouvre la fiche de ${NOMS[agent]} et clique sur « Connecter la boîte Zoho ».`);
-      compteRendu = agent === 'facteur' ? await programmer(ordre, boite, avancer)
+      compteRendu = agent === 'facteur' ? await (ordre.action === 'reprogrammer' ? reprogrammer : programmer)(ordre, boite, avancer)
         : agent === 'echo' ? await (ordre.action === 'replanifier' ? replanifier : relancer)(ordre, boite, avancer)
         : resumeReleve(await relever(espace, boite));
     }

@@ -15,7 +15,7 @@ const a = fn => (req, res, next) => fn(req, res, next).catch(next);
 const peutAgir = (req, espace) => req.session.bureau.admin || req.session.bureau.espace === espace;
 
 const frDate = d => d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }) : '';
-const relance = c => c.relanceLe || (c.envoyeLe ? new Date(new Date(c.envoyeLe).getTime() + 5 * 864e5) : null);
+const relance = c => c.modele === 'question' ? null : c.relanceLe || (c.envoyeLe ? new Date(new Date(c.envoyeLe).getTime() + 5 * 864e5) : null);
 
 // Même forme que les lignes du Sheet que la page lisait avant.
 const versPage = c => ({
