@@ -67,6 +67,14 @@
   --r-pill: 999px;
 
   --sidebar-w: 248px;
+
+  /* Espace (club) : `--space` est posée par AuthService quand le compte en a un.
+     Sans espace, ces jetons retombent sur le navy. */
+  --space: var(--primary);
+  --on-space: #ffffff;
+  --space-ink: var(--space);
+  --space-soft: color-mix(in srgb, var(--space) 9%, var(--surface));
+  --space-line: color-mix(in srgb, var(--space) 26%, transparent);
 }
 
 :root[data-theme='dark'] {
@@ -116,6 +124,8 @@
 
   --shadow-card: none;
   --overlay: rgba(0, 0, 0, 0.6);
+  /* Une couleur d'espace sombre ne se lit pas sur fond nuit : le texte s'éclaircit. */
+  --space-ink: color-mix(in srgb, var(--space) 45%, #ffffff);
 }
 
 * {
@@ -368,6 +378,11 @@ a:hover {
   border-color: var(--violet-ink);
 }
 
+.btn-space {
+  background: var(--space);
+  color: var(--on-space);
+  border-color: var(--space);
+}
 .btn-ghost {
   background: var(--surface);
   color: var(--ink);
@@ -435,6 +450,11 @@ a:hover {
   color: var(--accent-ink);
 }
 
+.chip-space {
+  background: var(--space-soft);
+  color: var(--space-ink);
+  border: 1px solid var(--space-line);
+}
 .chip-warn {
   background: var(--warn-soft);
   color: var(--warn-ink);

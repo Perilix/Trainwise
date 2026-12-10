@@ -18,6 +18,7 @@ const contactRoutes = require('./routes/contact.routes');
 const launchRoutes = require('./routes/launch.routes');
 const bureauRoutes = require('./routes/bureau.routes');
 const demandeDemoRoutes = require('./routes/demande-demo.routes');
+const spacesRoutes = require('./routes/spaces.routes');
 const chefDeBureau = require('./bureau/chef');
 
 const app = express();
@@ -51,6 +52,7 @@ app.use('/feedbacks', feedbacksRoutes);
 app.use('/contact', contactRoutes);
 app.use('/launch', launchRoutes);
 app.use('/bureau', bureauRoutes);
+app.use('/spaces', spacesRoutes);
 // Public, sans session : le formulaire de la page www.trainwise-app.com/demo.
 app.use('/public/demande-demo', demandeDemoRoutes);
 

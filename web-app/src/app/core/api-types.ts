@@ -29,6 +29,19 @@ export type ApiUser = {
   diplomas?: string[];
   experience?: number;
   bio?: string;
+  /** Absent ou `null` : le compte voit l'application standard. */
+  space?: ApiSpace | null;
+};
+
+/** Espace (club, structure) dont relève le compte : identité et fonctionnalités réservées. */
+export type ApiSpace = {
+  id: string;
+  name: string;
+  slug: string;
+  /** Couleur de l'espace, au format #RRGGBB. */
+  color: string;
+  /** Clés des fonctionnalités ouvertes : « prepas », « forme-du-jour »… */
+  features: string[];
 };
 
 export type ApiAthleteStatus = 'green' | 'orange' | 'red';

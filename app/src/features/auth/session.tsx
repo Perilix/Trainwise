@@ -145,3 +145,16 @@ export function useSession() {
   if (!session) throw new Error('useSession doit être utilisé dans <SessionProvider>');
   return session;
 }
+
+/**
+ * Espace (club, structure) du compte connecté, et test d'une fonctionnalité réservée.
+ * Sans espace, `hasFeature` répond toujours non : l'écran garde son affichage standard.
+ */
+export function useSpace() {
+  const { user } = useSession();
+  const space = user?.space ?? null;
+  return useMemo(
+    () => ({ space, color: space?.color ?? null, hasFeature: (feature: string) => !!space?.features.includes(feature) }),
+    [space],
+  );
+}

@@ -47,3 +47,16 @@ exports.coachOnly = (req, res, next) => {
   }
   next();
 };
+
+// Réserve une route aux comptes dont l'espace possède la fonctionnalité.
+// À placer après `protect`. Masquer un bouton ne suffit pas : c'est ici que
+// l'accès se décide.
+exports.requireFeature = (feature) => async (req, res, next) => {
+  try {
+    const { hasFeature } = require('../services/space.service');
+    if (await hasFeature(req.user, feature)) return next();
+    return res.status(403).json({ error: 'Fonctionnalité non disponible sur ce compte' });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};

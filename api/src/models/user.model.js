@@ -51,6 +51,13 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'admin', 'coach'],
     default: 'user'
   },
+  // Espace (club, structure) auquel le compte est rattaché depuis le back-office.
+  // Un athlète sans rattachement hérite de celui de son coach.
+  space: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Space',
+    default: null
+  },
   // Demande de compte coach faite à l'inscription. Le rôle reste 'user' :
   // c'est un admin qui passe le compte en coach après vérification.
   coachRequestedAt: {

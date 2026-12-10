@@ -1,0 +1,61 @@
+<%- include('_header', { title: 'Espaces', page: 'spaces' }) %>
+
+<div class="page-header">
+  <h1>Espaces</h1>
+  <p>Un espace regroupe un club : sa couleur, ses fonctionnalités réservées, ses coachs. Les athlètes d'un coach rattaché en font partie automatiquement.</p>
+</div>
+
+<% if (error === 'nom') { %>
+  <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> Il faut un nom.</div>
+<% } else if (error === 'existe') { %>
+  <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> Un espace porte déjà cet identifiant.</div>
+<% } %>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><span class="card-title">Nouvel espace</span></div>
+  <div class="card-body">
+    <form method="POST" action="/spaces" class="form-grid" style="align-items:end;">
+      <div class="form-group">
+        <label class="form-label" for="name">Nom</label>
+        <input id="name" name="name" class="form-control" placeholder="Bordeaux Athlé" required maxlength="60">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="color">Couleur</label>
+        <input id="color" name="color" type="color" class="form-control" value="<%= defaultColor %>" style="height:40px;padding:4px;">
+      </div>
+      <div class="form-group">
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Créer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    <table>
+      <thead>
+        <tr><th>Espace</th><th>Identifiant</th><th>Fonctionnalités</th><th>Comptes rattachés</th><th>État</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% if (!spaces.length) { %>
+          <tr><td colspan="6" class="text-muted" style="padding:20px;">Aucun espace pour le moment.</td></tr>
+        <% } %>
+        <% spaces.forEach(s => { %>
+          <tr>
+            <td>
+              <span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:<%= s.color %>;margin-right:8px;vertical-align:-1px;"></span>
+              <strong><%= s.name %></strong>
+            </td>
+            <td class="text-muted"><%= s.slug %></td>
+            <td><%= s.features.length ? s.features.join(', ') : '—' %></td>
+            <td><%= s.members %></td>
+            <td><%= s.active ? 'Actif' : 'Coupé' %></td>
+            <td><a href="/spaces/<%= s._id %>" class="btn btn-secondary" style="padding:5px 10px;font-size:0.78rem;"><i class="fa-solid fa-pen"></i> Modifier</a></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('_footer') %>

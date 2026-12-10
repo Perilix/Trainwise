@@ -1,0 +1,126 @@
+<%- include('_header', { title: space.name, page: 'spaces' }) %>
+
+<div class="page-header" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+  <a href="/spaces" class="btn btn-secondary" aria-label="Retour aux espaces"><i class="fa-solid fa-arrow-left"></i></a>
+  <span style="width:36px;height:36px;border-radius:10px;background:<%= space.color %>;"></span>
+  <div>
+    <h1><%= space.name %></h1>
+    <p><%= members.length %> compte<%= members.length > 1 ? 's' : '' %> rattaché<%= members.length > 1 ? 's' : '' %> · <%= inherited %> athlète<%= inherited > 1 ? 's' : '' %> par leur coach</p>
+  </div>
+</div>
+
+<% if (saved) { %>
+  <div class="alert alert-success"><i class="fa-solid fa-circle-check"></i> Enregistré. Les comptes concernés le voient à leur prochaine ouverture de l'application.</div>
+<% } %>
+<% if (error === 'nom') { %>
+  <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> Il faut un nom et un identifiant.</div>
+<% } else if (error === 'existe') { %>
+  <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> Un autre espace porte déjà cet identifiant.</div>
+<% } else if (error === 'compte') { %>
+  <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> Aucun compte trouvé avec cette adresse.</div>
+<% } %>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><span class="card-title">Réglages</span></div>
+  <div class="card-body">
+    <form method="POST" action="/spaces/<%= space._id %>">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="name">Nom</label>
+          <input id="name" name="name" class="form-control" value="<%= space.name %>" required maxlength="60">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="slug">Identifiant</label>
+          <input id="slug" name="slug" class="form-control" value="<%= space.slug %>" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="color">Couleur</label>
+          <input id="color" name="color" type="color" class="form-control" value="<%= space.color %>" style="height:40px;padding:4px;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">État</label>
+          <label style="display:flex;align-items:center;gap:8px;height:40px;">
+            <input type="checkbox" name="active" <%= space.active ? 'checked' : '' %>> Espace actif
+          </label>
+        </div>
+
+        <div class="form-group full">
+          <label class="form-label">Fonctionnalités ouvertes</label>
+          <% knownFeatures.forEach(f => { %>
+            <label style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;">
+              <input type="checkbox" name="features" value="<%= f.key %>" <%= space.features.includes(f.key) ? 'checked' : '' %> style="margin-top:3px;">
+              <span><strong><%= f.label %></strong> <span class="text-muted text-small">(<%= f.key %>) — <%= f.hint %></span></span>
+            </label>
+          <% }); %>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="extraFeatures">Autres clés, séparées par une virgule</label>
+          <input id="extraFeatures" name="extraFeatures" class="form-control" value="<%= extraFeatures.join(', ') %>" placeholder="export-pdf, tests-piste">
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="notes">Notes internes</label>
+          <textarea id="notes" name="notes" class="form-control" rows="3" maxlength="2000"><%= space.notes %></textarea>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:12px;"><i class="fa-solid fa-floppy-disk"></i> Enregistrer</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><span class="card-title">Comptes rattachés</span></div>
+  <div class="card-body">
+    <% if (!members.length) { %>
+      <p class="text-muted">Personne pour le moment. Rattachez un coach : ses athlètes suivront.</p>
+    <% } else { %>
+      <table style="margin-bottom:16px;">
+        <thead><tr><th>Compte</th><th>E-mail</th><th>Rôle</th><th></th></tr></thead>
+        <tbody>
+          <% members.forEach(m => { %>
+            <tr>
+              <td><a href="/users/<%= m._id %>"><%= ((m.firstName || '') + ' ' + (m.lastName || '')).trim() || 'Sans nom' %></a></td>
+              <td class="text-muted"><%= m.email %></td>
+              <td><%= m.role === 'coach' ? 'Coach' : m.role === 'admin' ? 'Admin' : 'Athlète' %></td>
+              <td>
+                <form method="POST" action="/spaces/<%= space._id %>/members/<%= m._id %>/remove">
+                  <button type="submit" class="btn btn-secondary" style="padding:5px 10px;font-size:0.78rem;">Détacher</button>
+                </form>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    <% } %>
+
+    <form method="POST" action="/spaces/<%= space._id %>/members" class="form-grid" style="align-items:end;">
+      <div class="form-group">
+        <label class="form-label" for="userId">Rattacher un coach</label>
+        <select id="userId" name="userId" class="form-control">
+          <option value="">Choisir…</option>
+          <% coaches.forEach(c => { %>
+            <option value="<%= c._id %>"><%= ((c.firstName || '') + ' ' + (c.lastName || '')).trim() || c.email %> — <%= c.email %><%= c.space ? ' (déjà dans un autre espace)' : '' %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">ou un compte par son e-mail</label>
+        <input id="email" name="email" type="email" class="form-control" placeholder="athlete@exemple.fr">
+      </div>
+      <div class="form-group">
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-link"></i> Rattacher</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title">Supprimer l'espace</span></div>
+  <div class="card-body">
+    <p class="text-muted" style="margin-bottom:12px;">Les comptes sont détachés et retrouvent l'application standard. Aucun compte ni aucune séance n'est supprimé. Pour une coupure temporaire, décochez plutôt « Espace actif ».</p>
+    <form method="POST" action="/spaces/<%= space._id %>/delete" onsubmit="return confirm('Supprimer cet espace ?');">
+      <button type="submit" class="btn btn-secondary" style="color:var(--danger);"><i class="fa-solid fa-trash"></i> Supprimer</button>
+    </form>
+  </div>
+</div>
+
+<%- include('_footer') %>
