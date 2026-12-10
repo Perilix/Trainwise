@@ -155,6 +155,8 @@ export type ApiPlannedRun = {
   targetDuration: number | null; // min
   targetPace: string | null; // "5:30"
   title: string | null;
+  /** Présent si la séance vient d'une prépa programmée par le coach. */
+  prepa?: ApiPrepaMark | null;
   description?: string;
   strengthPlan?: {
     exercises?: unknown[];
@@ -313,6 +315,47 @@ export type ApiSessionTemplate = {
   usageCount: number;
   lastUsedAt: string | null;
   updatedAt: string;
+};
+
+/** Type de semaine d'une prépa (api/src/constants/weekTypes.js). */
+export type ApiWeekType = 'recuperation' | 'reprise' | 'montee_en_charge' | 'intensive' | 'cycle_vma' | 'affutage';
+
+/** Ce qu'une prépa sait de la séance type qu'elle référence. */
+export type ApiPrepaTemplate = Pick<ApiSessionTemplate, '_id' | 'name' | 'sport' | 'sessionType' | 'targetDistance' | 'targetDuration'>;
+
+export type ApiPrepaWeek = {
+  type: ApiWeekType | null;
+  /** `day` : 0 = lundi … 6 = dimanche. `template` vaut `null` si la séance type a été supprimée. */
+  sessions: { day: number; template: ApiPrepaTemplate | null }[];
+};
+
+/** Prépa : un plan sur plusieurs semaines, programmé d'un coup dans un planning. */
+export type ApiPrepa = {
+  _id: string;
+  name: string;
+  description: string;
+  weeks: ApiPrepaWeek[];
+  usageCount: number;
+  lastUsedAt: string | null;
+  updatedAt: string;
+};
+
+export type ApiPrepaPreview = {
+  start: string;
+  end: string;
+  sessions: number;
+  conflicts: { athleteId: string; firstName: string; prepas: { name: string; label: string; sharedDays: number }[] }[];
+};
+
+/** Repère posé sur une séance du planning issue d'une prépa. */
+export type ApiPrepaMark = {
+  ref: string | null;
+  assignment: string | null;
+  name: string | null;
+  /** Lettre de la prépa dans le planning de l'athlète : A, B… */
+  label: string | null;
+  week: number | null;
+  weekType: ApiWeekType | null;
 };
 
 export type ApiSplit = {

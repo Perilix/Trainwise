@@ -13,7 +13,10 @@ import type {
   ApiPendingInvitation,
   ApiPlannedRunDetail,
   ApiRun,
+  ApiPrepa,
+  ApiPrepaPreview,
   ApiSessionTemplate,
+  ApiWeekType,
   ApiStrengthSessionDetail,
   ApiSubscriptionRequest,
   ApiUserSearchResult,
@@ -280,6 +283,43 @@ export class CoachService {
       .post(`/api/coach/session-templates/${encodeURIComponent(templateId)}/assign`, {
         assignments: body.athleteIds.map((athleteId) => ({ athleteId, date, paceOverrides: {} })),
       })
+      .pipe(this.refresh());
+  }
+
+  // ---------- Prépas ----------
+
+  prepas$() {
+    return this.api.cachedGet<ApiPrepa[]>('/api/coach/prepas');
+  }
+
+  prepa$(id: string) {
+    return this.api.get<ApiPrepa>(`/api/coach/prepas/${encodeURIComponent(id)}`);
+  }
+
+  savePrepa(id: string | null, body: { name: string; description: string; weeks: { type: ApiWeekType | null; sessions: { day: number; template: string }[] }[] }) {
+    const path = id ? `/api/coach/prepas/${encodeURIComponent(id)}` : '/api/coach/prepas';
+    return (id ? this.api.patch<ApiPrepa>(path, body) : this.api.post<ApiPrepa>(path, body)).pipe(this.refresh());
+  }
+
+  deletePrepa(id: string) {
+    return this.api.delete(`/api/coach/prepas/${encodeURIComponent(id)}`).pipe(this.refresh());
+  }
+
+  duplicatePrepa(id: string) {
+    return this.api.post<ApiPrepa>(`/api/coach/prepas/${encodeURIComponent(id)}/duplicate`, {}).pipe(this.refresh());
+  }
+
+  /** Avant de programmer : dates réelles et prépas déjà en cours sur la période. */
+  previewPrepa(id: string, body: { athleteIds: string[]; startDate: string }) {
+    return this.api.post<ApiPrepaPreview>(`/api/coach/prepas/${encodeURIComponent(id)}/preview`, body);
+  }
+
+  schedulePrepa(id: string, body: { athleteIds: string[]; startDate: string; conflict: 'choice' | 'replace' }) {
+    return this.api
+      .post<{ created: number; removed: number; athletes: number; missing: number; start: string; end: string }>(
+        `/api/coach/prepas/${encodeURIComponent(id)}/schedule`,
+        body,
+      )
       .pipe(this.refresh());
   }
 

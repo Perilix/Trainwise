@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { athleteGuard, authGuard, coachGuard, guestGuard } from './core/guards';
+import { athleteGuard, authGuard, coachGuard, guestGuard, featureGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -193,6 +193,21 @@ export const routes: Routes = [
         path: 'coach/bibliotheque/muscu/:id',
         canActivate: [coachGuard],
         loadComponent: () => import('./pages/coach/strength-editor.page').then((m) => m.CoachStrengthEditorPage),
+      },
+      {
+        path: 'coach/prepas',
+        canActivate: [coachGuard, featureGuard('prepas', '/coach/bibliotheque')],
+        loadComponent: () => import('./pages/coach/prepas.page').then((m) => m.CoachPrepasPage),
+      },
+      {
+        path: 'coach/prepas/nouvelle',
+        canActivate: [coachGuard, featureGuard('prepas', '/coach/bibliotheque')],
+        loadComponent: () => import('./pages/coach/prepa-editor.page').then((m) => m.CoachPrepaEditorPage),
+      },
+      {
+        path: 'coach/prepas/:id',
+        canActivate: [coachGuard, featureGuard('prepas', '/coach/bibliotheque')],
+        loadComponent: () => import('./pages/coach/prepa-editor.page').then((m) => m.CoachPrepaEditorPage),
       },
       {
         path: 'coach/exercices',

@@ -178,6 +178,18 @@ const plannedRunSchema = new mongoose.Schema({
     default: null
   },
 
+  // Séance issue d'une prépa programmée par le coach. `assignment` est commun à
+  // toutes les séances d'une même programmation ; `label` (A, B…) et `name`
+  // permettent à l'athlète de distinguer deux prépas menées en parallèle.
+  prepa: {
+    ref: { type: mongoose.Schema.Types.ObjectId, ref: 'Prepa', default: null },
+    assignment: { type: mongoose.Schema.Types.ObjectId, default: null },
+    name: { type: String, default: null },
+    label: { type: String, default: null },
+    week: { type: Number, default: null },
+    weekType: { type: String, default: null }
+  },
+
   status: {
     type: String,
     enum: ['planned', 'completed', 'skipped'],
@@ -240,5 +252,6 @@ const plannedRunSchema = new mongoose.Schema({
 // Index pour récupérer efficacement les séances d'un utilisateur
 plannedRunSchema.index({ user: 1, date: 1 });
 plannedRunSchema.index({ user: 1, status: 1 });
+plannedRunSchema.index({ user: 1, 'prepa.assignment': 1 });
 
 module.exports = mongoose.model('PlannedRun', plannedRunSchema);

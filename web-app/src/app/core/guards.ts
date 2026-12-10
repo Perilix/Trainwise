@@ -31,3 +31,14 @@ export const guestGuard: CanActivateFn = () => {
   if (!auth.user()) return true;
   return router.createUrlTree([auth.isCoach() ? '/coach' : '/accueil']);
 };
+
+
+/** Réserve un écran aux comptes dont l'espace possède la fonctionnalité. */
+export const featureGuard =
+  (feature: string, fallback: string): CanActivateFn =>
+  () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    if (!auth.user()) return router.createUrlTree(['/connexion']);
+    return auth.hasFeature(feature) ? true : router.createUrlTree([fallback]);
+  };
