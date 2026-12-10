@@ -1,3 +1,4 @@
+import type { ApiWeekType } from '@/lib/api-types';
 // Modèles de vue de la partie athlète : ce que les écrans affichent, indépendamment du format de l'API.
 import type { Segment } from '@/lib/sessions';
 
@@ -21,6 +22,19 @@ export type PlannedSession = {
   status: SessionStatus;
   /** Ce que le coach annonce comme difficulté, sur 10. */
   expectedFeeling?: number;
+  /** Présent si la séance vient d'une prépa programmée par le coach. */
+  prepa?: PrepaMark;
+};
+
+/** Repère d'une prépa sur une séance du planning : une lettre et un nom, jamais la couleur seule. */
+export type PrepaMark = {
+  /** Commun à toutes les séances d'une même programmation. */
+  assignment: string;
+  /** A, B… dans le planning de l'athlète. */
+  label: string;
+  name: string;
+  week?: number;
+  weekType?: ApiWeekType | null;
 };
 
 /** Corps de POST /api/planning pour une séance ajoutée par l'athlète. */

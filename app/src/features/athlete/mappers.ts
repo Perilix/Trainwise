@@ -104,8 +104,19 @@ export function mapPlanned(planned: ApiPlannedRun, coachName?: string, vma?: num
     coachName: byCoach ? coachName : undefined,
     status: planned.status === 'completed' ? 'done' : planned.status,
     expectedFeeling: planned.expectedFeeling ?? undefined,
+    prepa: prepaMark(planned),
   };
 }
+
+/** Le repère de prépa d'une séance, s'il est complet. */
+function prepaMark(planned: ApiPlannedRun): PlannedSession['prepa'] {
+  const mark = planned.prepa;
+  if (!mark?.assignment || !mark.label || !mark.name) return undefined;
+  return { assignment: mark.assignment, label: mark.label, name: mark.name, week: mark.week ?? undefined, weekType: mark.weekType };
+}
+
+/** Vrai si le jour porte des séances d'au moins deux prépas : l'athlète en choisit une. */
+export const isChoiceDay = (sessions: PlannedSession[]) => new Set(sessions.flatMap((session) => (session.prepa ? [session.prepa.assignment] : []))).size > 1;
 
 const isEnduranceSport = (sport: string): sport is EnduranceSport => sport === 'bike' || sport === 'swim';
 

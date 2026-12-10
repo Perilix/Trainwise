@@ -201,6 +201,12 @@ const plannedRunSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // Deux prépas proposaient une séance ce jour-là et l'athlète a fait l'autre :
+  // celle-ci est classée sans compter comme une séance sautée.
+  notChosen: {
+    type: Boolean,
+    default: false
+  },
   linkedRun: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Run',

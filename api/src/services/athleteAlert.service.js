@@ -23,11 +23,41 @@ function startOfToday(now) {
   return d;
 }
 
+// Jours « au choix » : deux prépas proposaient une séance et l'athlète en a
+// fait une. L'autre est classée « non choisie », pour ne pas compter comme une
+// séance sautée dans le suivi du coach.
+async function markNotChosen(cutoff) {
+  const pending = await PlannedRun.find({
+    status: 'planned',
+    date: { $lt: cutoff },
+    'prepa.assignment': { $ne: null }
+  }).select('user date prepa.assignment').lean();
+
+  const ids = [];
+  for (const session of pending) {
+    const day = new Date(session.date);
+    const start = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()));
+    const done = await PlannedRun.exists({
+      user: session.user,
+      status: 'completed',
+      date: { $gte: start, $lt: new Date(start.getTime() + DAY) },
+      'prepa.assignment': { $nin: [null, session.prepa.assignment] }
+    });
+    if (done) ids.push(session._id);
+  }
+  if (!ids.length) return 0;
+
+  await PlannedRun.updateMany({ _id: { $in: ids } }, { $set: { status: 'skipped', autoSkipped: true, notChosen: true } });
+  return ids.length;
+}
+
 // Marque comme sautées les séances planifiées dont la date est passée
 // (délai de grâce inclus) et qui n'ont jamais été réalisées.
 // `autoSkipped: true` permet à un import tardif de quand même les matcher.
 async function markMissedSessions(now = new Date()) {
   const cutoff = new Date(startOfToday(now).getTime() - MISSED_GRACE_DAYS * DAY);
+
+  await markNotChosen(cutoff);
 
   const result = await PlannedRun.updateMany(
     { status: 'planned', date: { $lt: cutoff } },

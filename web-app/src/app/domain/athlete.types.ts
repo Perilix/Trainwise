@@ -22,8 +22,21 @@ export type PlannedSession = {
   status: SessionStatus;
   /** Ce que le coach annonce comme difficulté, sur 10. */
   expectedFeeling?: number;
+  /** Présent si la séance vient d'une prépa programmée par le coach. */
+  prepa?: PrepaMark;
   /** Profil de la séance (échauffement, blocs, retour au calme) : vide hors course à pied. */
   segments: Segment[];
+};
+
+/** Repère d'une prépa sur une séance du planning : une lettre et un nom, jamais la couleur seule. */
+export type PrepaMark = {
+  /** Commun à toutes les séances d'une même programmation. */
+  assignment: string;
+  /** A, B… dans le planning de l'athlète. */
+  label: string;
+  name: string;
+  week?: number;
+  weekType?: import('../core/api-types').ApiWeekType | null;
 };
 
 /** Corps de POST /api/planning pour une séance ajoutée par l'athlète. */
