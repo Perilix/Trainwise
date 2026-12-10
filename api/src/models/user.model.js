@@ -229,6 +229,12 @@ const userSchema = new mongoose.Schema({
     volumeDropEnabled: { type: Boolean, default: true },
     volumeDropPercent: { type: Number, default: 50, min: 10, max: 90 }
   },
+  // Alerte « Ressentis reçus » : prévenir le coach quand un athlète a donné
+  // `threshold` ressentis depuis la dernière alerte (compteur sur CoachAthlete).
+  coachFeelingAlert: {
+    enabled: { type: Boolean, default: false },
+    threshold: { type: Number, default: 5, min: 1, max: 50 }
+  },
   // Profil muscu
   strengthLevel: {
     type: String,

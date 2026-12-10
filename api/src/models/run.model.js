@@ -147,6 +147,9 @@ const runSchema = new mongoose.Schema({
       order: Number,
       children: { type: mongoose.Schema.Types.Mixed, default: undefined }
     }],
+    // Forme déclarée par l'athlète avant la séance (espace club) et prépa d'origine.
+    context: { type: mongoose.Schema.Types.Mixed, default: null },
+    prepa: { type: mongoose.Schema.Types.Mixed, default: null },
     coach: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }
   }
 }, {

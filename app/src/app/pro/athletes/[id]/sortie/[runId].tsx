@@ -1,9 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
-import { BackBar, Chip, Screen, Section, StateView } from '@/components/ui';
+import { BackBar, Card, Chip, Screen, Section, StateView } from '@/components/ui';
+import { blocksToSegments, describeBlocks } from '@/features/athlete/run-blocks';
 import { useCoachRunDetail } from '@/features/coach/queries';
+import { DeclaredForm } from '@/features/prepas/prepa-badges';
 import { PlannedVsDone } from '@/features/sessions/planned-vs-done';
+import { SessionPreview } from '@/features/sessions/session-preview';
 import { CoachFeedbackCard } from '@/features/sessions/coach-feedback';
 import { RunDetailBody, RunHero } from '@/features/sessions/run-detail-body';
 import { layout } from '@/theme/tokens';
@@ -24,6 +27,8 @@ export default function CoachRunDetailScreen() {
 
   const { run, snapshot } = data;
   const contentWidth = width - layout.gutter * 2;
+  // Ce que le coach avait demandé, bloc par bloc : à lire avant le « Déroulé réalisé » plus bas.
+  const plannedBlocks = snapshot?.runBlocks?.length ? snapshot.runBlocks : null;
 
   return (
     <Screen>
@@ -36,9 +41,23 @@ export default function CoachRunDetailScreen() {
         </RunHero>
       </Section>
 
+      {snapshot?.context ? (
+        <Section style={styles.tight}>
+          <DeclaredForm context={snapshot.context} done />
+        </Section>
+      ) : null}
+
       {snapshot ? (
         <Section style={styles.tight}>
           <PlannedVsDone snapshot={snapshot} run={run} />
+        </Section>
+      ) : null}
+
+      {plannedBlocks ? (
+        <Section style={styles.tight}>
+          <Card>
+            <SessionPreview blocks={describeBlocks(plannedBlocks)} segments={blocksToSegments(plannedBlocks)} width={contentWidth - 32} title="Déroulé prévu" />
+          </Card>
         </Section>
       ) : null}
 

@@ -1,9 +1,9 @@
 import type { ApiPaceIndex } from '@/lib/api-types';
 import { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, Card, ChoicePill, Field, Icon, Segmented, Text, WorkoutProfile } from '@/components/ui';
-import { blocksToSegments } from '@/features/athlete/run-blocks';
+import { blocksToSegments, minutesInput, parseMinutesInput } from '@/features/athlete/run-blocks';
 import { formatDecimal, parseDecimal } from '@/lib/format';
 import { formatDuration, intensityColor, totals } from '@/lib/sessions';
 import { useTheme } from '@/theme/theme-provider';
@@ -113,7 +113,7 @@ export function RunBlocksEditor({ blocks, onChange, vma, realized, allowIndex }:
           <DecimalField key={`${step.key}-km`} label="Distance" unit="km" value={step.distance} onChange={(km) => onStep({ ...step, distance: km })} />
         )
       ) : (
-        <DecimalField key={`${step.key}-min`} label="Durée" unit="min" value={step.duration} onChange={(minutes) => onStep({ ...step, duration: minutes })} />
+        <DurationField key={`${step.key}-min`} value={step.duration} onChange={(minutes) => onStep({ ...step, duration: minutes })} />
       )}
 
       <View style={styles.fieldGroup}>
@@ -390,6 +390,24 @@ export function DecimalField({ label, value, onChange, unit, integer }: DecimalF
           </Text>
         ) : undefined
       }
+    />
+  );
+}
+
+// Durée en minutes, saisie librement : « 5 », « 1:20 », « 1min20 », « 80s ».
+export function DurationField({ value, onChange }: { value: number | null | undefined; onChange: (minutes: number | null) => void }) {
+  const [text, setText] = useState(() => minutesInput(value));
+  return (
+    <Field
+      label="Durée (min, ou min:s)"
+      placeholder="5 ou 1:20"
+      value={text}
+      autoCapitalize="none"
+      keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
+      onChangeText={(input) => {
+        setText(input);
+        onChange(parseMinutesInput(input));
+      }}
     />
   );
 }

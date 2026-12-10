@@ -22,7 +22,7 @@ import {
   type EditableBlock,
   type EditableStep,
 } from '../../domain/run-blocks-model';
-import { blocksToSegments } from '../../domain/run-blocks';
+import { blocksToSegments, minutesInput, parseMinutesInput } from '../../domain/run-blocks';
 import { totals } from '../../domain/sessions';
 import { IconComponent } from '../../ui/icon.component';
 import { StateViewComponent } from '../../ui/state-view.component';
@@ -70,7 +70,9 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
           {{
             data.auto
               ? 'Ces blocs viennent des tours enregistrés par ta montre. Corrige-les pour que ton coach voie ce que tu as vraiment fait.'
-              : 'Décris ta séance bloc par bloc : échauffement, corps de séance, retour au calme.'
+              : data.fromPlan
+                ? 'Voici la séance prévue par ton coach. Corrige ce que tu as fait autrement (allures, répétitions, distances), puis enregistre : ton coach verra le prévu et le réalisé.'
+                : 'Décris ta séance bloc par bloc : échauffement, corps de séance, retour au calme.'
           }}
         </p>
 
@@ -108,13 +110,12 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
                           </select>
                         </div>
                         <div class="field">
-                          <label [for]="'val-' + child.key">{{ child.mode === 'duration' ? 'Minutes' : 'Kilomètres' }}</label>
+                          <label [for]="'val-' + child.key">{{ child.mode === 'duration' ? 'Durée (min, ou min:s)' : 'Kilomètres' }}</label>
                           <input
                             [id]="'val-' + child.key"
                             class="input"
-                            inputmode="decimal"
                             [value]="value(child)"
-                            (input)="patchChild(block.key, child.key, child.mode === 'duration' ? { duration: num($event) } : { distance: num($event) })"
+                            (change)="patchChild(block.key, child.key, child.mode === 'duration' ? { duration: minutes($event) } : { distance: num($event) })"
                           />
                         </div>
                         <div class="field">
@@ -160,13 +161,12 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
                       </select>
                     </div>
                     <div class="field">
-                      <label [for]="'val-' + block.key">{{ block.mode === 'duration' ? 'Minutes' : 'Kilomètres' }}</label>
+                      <label [for]="'val-' + block.key">{{ block.mode === 'duration' ? 'Durée (min, ou min:s)' : 'Kilomètres' }}</label>
                       <input
                         [id]="'val-' + block.key"
                         class="input"
-                        inputmode="decimal"
                         [value]="value(block)"
-                        (input)="patchBlock(block.key, block.mode === 'duration' ? { duration: num($event) } : { distance: num($event) })"
+                        (change)="patchBlock(block.key, block.mode === 'duration' ? { duration: minutes($event) } : { distance: num($event) })"
                       />
                     </div>
                     <div class="field">
@@ -371,7 +371,7 @@ export class AthleteRunBlocksPage {
   }
 
   value(step: EditableStep) {
-    return (step.mode === 'duration' ? step.duration : step.distance) ?? '';
+    return step.mode === 'duration' ? minutesInput(step.duration) : (step.distance ?? '');
   }
 
   // ---- Édition ----
@@ -460,6 +460,10 @@ export class AthleteRunBlocksPage {
 
   text(event: Event) {
     return (event.target as HTMLInputElement).value;
+  }
+
+  minutes(event: Event) {
+    return parseMinutesInput((event.target as HTMLInputElement).value);
   }
 
   num(event: Event) {

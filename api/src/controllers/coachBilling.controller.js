@@ -4,6 +4,7 @@ const User = require('../models/user.model');
 const { PLANS, FREE_PLAN_ID, planById, planByPriceId, priceIdOf, publicPlan } = require('../config/plans');
 const { groupRoom, countAthletes, planOf } = require('../services/coachPlan.service');
 const { DEFAULT_RULES } = require('../services/athleteStatus.service');
+const { settingsOf: feelingSettingsOf, resetCoachCounters } = require('../services/feelingAlert.service');
 const billingEmail = require('../services/billingEmail.service');
 
 let client = null;
@@ -292,11 +293,38 @@ exports.webhook = async (req, res) => {
 // GET /api/coach/alert-rules
 exports.getAlertRules = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('coachAlertRules coachBilling').lean();
+    const user = await User.findById(req.user._id).select('coachAlertRules coachFeelingAlert coachBilling').lean();
     const plan = planOf(user);
-    res.json({ rules: { ...DEFAULT_RULES, ...(user.coachAlertRules || {}) }, editable: plan.limits.customAlerts, planName: plan.name });
+    res.json({
+      rules: { ...DEFAULT_RULES, ...(user.coachAlertRules || {}) },
+      editable: plan.limits.customAlerts,
+      planName: plan.name,
+      feelingAlert: feelingSettingsOf(user)
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+// PUT /api/coach/feeling-alert — « Ressentis reçus » : prévenir le coach quand un
+// athlète a donné N ressentis. Ouvert à tous les plans.
+exports.setFeelingAlert = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    const next = feelingSettingsOf(user);
+    if (req.body.enabled !== undefined) next.enabled = Boolean(req.body.enabled);
+    if (req.body.threshold !== undefined) {
+      const value = Number(req.body.threshold);
+      if (!Number.isFinite(value)) return res.status(400).json({ error: 'Nombre de ressentis invalide.' });
+      next.threshold = Math.min(50, Math.max(1, Math.round(value)));
+    }
+    user.coachFeelingAlert = next;
+    await user.save();
+    // Nouveau réglage : on repart de zéro pour ne pas déclencher sur un cumul ancien.
+    await resetCoachCounters(user._id);
+    res.json({ feelingAlert: next });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
   }
 };
 

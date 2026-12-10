@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { Router } from '@angular/router';
 
 import { ApiError } from '../../core/api.service';
-import type { ApiPrepa, ApiPrepaPreview, ApiWeekType } from '../../core/api-types';
+import type { ApiPrepa, ApiPrepaPreview, ApiWeekType, GroupColor } from '../../core/api-types';
 import { formatDayLong, toIsoDay } from '../../core/format';
 import { load } from '../../core/load';
 import { ToastService } from '../../core/toast.service';
 import { CoachService } from '../../data/coach.service';
+import { GROUP_TINT } from '../../domain/group-colors';
 import { DAY_LABELS, WEEK_TYPES, mondayOf, prepaSummary, sessionCount, templateMeta, weekTypeLabel, weekTypeTone } from '../../domain/prepas';
 import { PREPA_COLORS, SPORT_CLASS, isQuality, prepaColorClass } from '../../domain/sports';
 import { AvatarComponent } from '../../ui/avatar.component';
@@ -183,14 +184,42 @@ import { StateViewComponent } from '../../ui/state-view.component';
               </button>
             </div>
 
-            <span class="h2 mt">Pour qui</span>
-            @if ((groups.data() ?? []).length) {
-              <div class="group-row">
+            <div class="spread mt">
+              <span class="h2">Pour qui</span>
+              <span class="caption muted">{{ picked().length }} athlète{{ picked().length > 1 ? 's' : '' }} sélectionné{{ picked().length > 1 ? 's' : '' }}</span>
+            </div>
+            <div class="who-tabs" role="tablist">
+              <button type="button" role="tab" class="who-tab" [class.on]="who() === 'athletes'" [attr.aria-selected]="who() === 'athletes'" (click)="who.set('athletes')">Athlètes</button>
+              <button type="button" role="tab" class="who-tab" [class.on]="who() === 'groups'" [attr.aria-selected]="who() === 'groups'" (click)="who.set('groups')">Groupes</button>
+            </div>
+            @if (who() === 'groups') {
+              <div class="athletes scroll-y">
                 @for (group of groups.data() ?? []; track group.id) {
-                  <button type="button" class="chip group" (click)="pickGroup(group.athletes)">+ {{ group.name }} ({{ group.athletes.length }})</button>
+                  <button
+                    type="button"
+                    class="pick"
+                    [style.background]="groupPicked(group.athletes) ? tint(group.color).soft : null"
+                    [style.color]="groupPicked(group.athletes) ? tint(group.color).ink : null"
+                    [disabled]="!group.athletes.length"
+                    (click)="toggleGroup(group.athletes)"
+                    [attr.aria-pressed]="groupPicked(group.athletes)"
+                  >
+                    <span class="group-tile" [style.background]="tint(group.color).soft" [style.color]="tint(group.color).ink">
+                      <tw-icon name="friends" [size]="18" />
+                    </span>
+                    <span class="stack grow">
+                      <span class="truncate">{{ group.name }}</span>
+                      <span class="caption muted">{{ group.athletes.length }} athlète{{ group.athletes.length > 1 ? 's' : '' }}</span>
+                    </span>
+                    @if (groupPicked(group.athletes)) {
+                      <tw-icon name="check" [size]="18" [strokeWidth]="2.5" />
+                    }
+                  </button>
+                } @empty {
+                  <p class="small muted">Aucun groupe pour l'instant. Créez-en depuis l'accueil.</p>
                 }
               </div>
-            }
+            } @else {
             <div class="athletes scroll-y">
               @for (athlete of athletes.data() ?? []; track athlete.id) {
                 <button type="button" class="pick" [class.on]="picked().includes(athlete.id)" (click)="togglePick(athlete.id)" [attr.aria-pressed]="picked().includes(athlete.id)">
@@ -204,6 +233,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
                 <p class="small muted">Vous ne suivez encore aucun athlète.</p>
               }
             </div>
+            }
 
             <div class="field mt">
               <label for="prepa-start">Début</label>
@@ -546,16 +576,42 @@ import { StateViewComponent } from '../../ui/state-view.component';
         width: 640px;
       }
 
-      .group-row {
+      .who-tabs {
         display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
+        gap: 2px;
+        padding: 3px;
         margin-top: 10px;
+        border-radius: var(--r-md);
+        background: var(--subtle);
       }
 
-      .chip.group {
-        cursor: pointer;
-        height: 28px;
+      .who-tab {
+        flex: 1;
+        height: 36px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text2);
+      }
+
+      .who-tab.on {
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .group-tile {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+
+      .pick[disabled] {
+        opacity: 0.5;
       }
 
       .athletes {
@@ -642,6 +698,8 @@ export class CoachPrepasPage {
   readonly busy = signal(false);
 
   readonly scheduleOpen = signal(false);
+  /** « Pour qui » : la liste des athlètes, ou celle des groupes (aux couleurs choisies par le coach). */
+  readonly who = signal<'athletes' | 'groups'>('athletes');
   readonly picked = signal<string[]>([]);
   readonly startDate = signal(mondayOf(toIsoDay(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))));
   readonly conflictMode = signal<'choice' | 'replace'>('choice');
@@ -779,6 +837,7 @@ export class CoachPrepasPage {
   openSchedule() {
     this.picked.set([]);
     this.conflictMode.set('choice');
+    this.who.set('athletes');
     this.scheduleOpen.set(true);
   }
 
@@ -786,8 +845,19 @@ export class CoachPrepasPage {
     this.picked.update((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
   }
 
-  pickGroup(members: { id: string }[]) {
-    this.picked.update((ids) => [...new Set([...ids, ...members.map((member) => member.id)])]);
+  /** Un groupe est coché quand tous ses membres le sont. */
+  groupPicked(members: { id: string }[]) {
+    const ids = this.picked();
+    return members.length > 0 && members.every((member) => ids.includes(member.id));
+  }
+
+  toggleGroup(members: { id: string }[]) {
+    const group = members.map((member) => member.id);
+    this.picked.update((ids) => (this.groupPicked(members) ? ids.filter((id) => !group.includes(id)) : [...new Set([...ids, ...group])]));
+  }
+
+  tint(color: GroupColor) {
+    return GROUP_TINT[color] ?? GROUP_TINT.bleu;
   }
 
   scheduleLabel(prepa: ApiPrepa) {

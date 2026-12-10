@@ -106,6 +106,10 @@ export class AuthService {
     return this.api.post<{ message?: string }>('/api/auth/forgot-password', { email });
   }
 
+  resetPassword(token: string, password: string) {
+    return this.api.post<{ message?: string }>(`/api/auth/reset-password/${encodeURIComponent(token)}`, { password });
+  }
+
   updateProfile(patch: Partial<ApiUser>) {
     return this.api.patch<ApiUser | { user: ApiUser }>('/api/auth/profile', patch).pipe(
       tap((payload) => {

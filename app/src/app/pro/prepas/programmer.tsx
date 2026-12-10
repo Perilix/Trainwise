@@ -2,9 +2,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Avatar, BackBar, Button, Card, FormError, Icon, IconButton, Screen, Section, StateView, Text, avatarToneFor, useToast } from '@/components/ui';
+import { Avatar, BackBar, Button, Card, FormError, Icon, IconButton, Screen, Section, Segmented, StateView, Text, avatarToneFor, useToast } from '@/components/ui';
 import { useSpace } from '@/features/auth/session';
-import { useCoachAthleteList } from '@/features/coach/queries';
+import { tintOf } from '@/features/coach/group-colors';
+import { useCoachAthleteList, useCoachGroups } from '@/features/coach/queries';
 import { withAlpha } from '@/features/prepas/prepas';
 import { sessionCount, usePrepa, usePrepaActions } from '@/features/prepas/queries';
 import { emitAppEvent } from '@/lib/app-events';
@@ -28,6 +29,9 @@ export default function SchedulePrepaScreen() {
   const toast = useToast();
   const { data: prepa } = usePrepa(id);
   const { data: athletes, loading, error, refetch } = useCoachAthleteList();
+  const { data: groups } = useCoachGroups();
+  // « Pour qui » : la liste des athlètes, ou celle des groupes (aux couleurs choisies par le coach).
+  const [who, setWho] = useState<'athletes' | 'groups'>('athletes');
   const { previewPrepa, schedulePrepa } = usePrepaActions();
 
   // Par défaut : le lundi de la semaine prochaine.
@@ -61,6 +65,13 @@ export default function SchedulePrepaScreen() {
   const count = selected.length;
   const sessions = prepa ? sessionCount(prepa) : 0;
   const conflicts = preview?.conflicts ?? [];
+  // Un groupe est coché quand tous ses membres le sont ; le toucher les ajoute ou les retire d'un coup.
+  const usableGroups = (groups ?? []).filter((group) => group.athletes.length > 0);
+  const groupSelected = (group: { athletes: { id: string }[] }) => group.athletes.every((member) => selected.includes(member.id));
+  const toggleGroup = (group: { athletes: { id: string }[] }) => {
+    const ids = group.athletes.map((member) => member.id);
+    setSelected((list) => (groupSelected(group) ? list.filter((item) => !ids.includes(item)) : [...new Set([...list, ...ids])]));
+  };
   const allSelected = Boolean(athletes?.length) && count === athletes?.length;
   const tint = spaceColor ?? colors.primary;
 
@@ -154,10 +165,56 @@ export default function SchedulePrepaScreen() {
 
       <Section>
         <View style={styles.rowBetween}>
-          <Text variant="sectionTitle">Athlètes</Text>
-          {athletes?.length ? <Button label={allSelected ? 'Aucun' : 'Tous'} variant="ghost" size="sm" onPress={() => setSelected(allSelected ? [] : athletes.map((athlete) => athlete.id))} /> : null}
+          <Text variant="sectionTitle">Pour qui</Text>
+          {who === 'athletes' && athletes?.length ? <Button label={allSelected ? 'Aucun' : 'Tous'} variant="ghost" size="sm" onPress={() => setSelected(allSelected ? [] : athletes.map((athlete) => athlete.id))} /> : null}
         </View>
-        {athletes ? (
+        <Segmented<'athletes' | 'groups'>
+          options={[
+            { value: 'athletes', label: 'Athlètes' },
+            { value: 'groups', label: 'Groupes' },
+          ]}
+          value={who}
+          onChange={setWho}
+          style={styles.who}
+        />
+        {who === 'groups' ? (
+          usableGroups.length ? (
+            <Card padding={0} style={styles.list}>
+              {usableGroups.map((group, index) => {
+                const checked = groupSelected(group);
+                const tint = tintOf(group.color);
+                return (
+                  <Pressable
+                    key={group.id}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}
+                    accessibilityLabel={`${group.name}, ${group.athletes.length} athlètes`}
+                    onPress={() => toggleGroup(group)}
+                    style={[styles.athlete, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+                    <View style={[styles.groupTile, { backgroundColor: tint.soft }]}>
+                      <Icon name="users" size={20} color={tint.ink} />
+                    </View>
+                    <View style={styles.flex}>
+                      <Text variant="h3" numberOfLines={1}>
+                        {group.name}
+                      </Text>
+                      <Text variant="small">
+                        {group.athletes.length} athlète{group.athletes.length > 1 ? 's' : ''}
+                      </Text>
+                    </View>
+                    <View style={[styles.check, checked ? { backgroundColor: tint.ink, borderColor: tint.ink } : { borderColor: colors.borderStrong }]}>
+                      {checked ? <Icon name="check" size={14} color="#FFFFFF" strokeWidth={2.5} /> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </Card>
+          ) : (
+            <Card style={styles.list}>
+              <Text variant="body2">Aucun groupe pour l’instant. Créez-en depuis l’accueil.</Text>
+            </Card>
+          )
+        ) : athletes ? (
           athletes.length ? (
             <Card padding={0} style={styles.list}>
               {athletes.map((athlete, index) => {
@@ -195,6 +252,8 @@ export default function SchedulePrepaScreen() {
 }
 
 const styles = StyleSheet.create({
+  who: { marginTop: 8 },
+  groupTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   intro: { gap: 2, paddingBottom: 12 },
   tight: { paddingBottom: 16, gap: 10 },

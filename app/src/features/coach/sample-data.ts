@@ -372,6 +372,7 @@ export const sampleAlertRules: ApiAlertRulesState = {
   },
   editable: false,
   planName: 'Découverte',
+  feelingAlert: { enabled: false, threshold: 5 },
 };
 
 /** Deux groupes d'exemple pour le mode démo. */

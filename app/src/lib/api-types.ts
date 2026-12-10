@@ -179,7 +179,10 @@ export type ApiAlertRules = {
 };
 
 /** `editable` est faux quand le plan du coach n'inclut pas les alertes sur mesure. */
-export type ApiAlertRulesState = { rules: ApiAlertRules; editable: boolean; planName: string };
+export type ApiAlertRulesState = { rules: ApiAlertRules; editable: boolean; planName: string; feelingAlert?: ApiFeelingAlert };
+
+/** « Ressentis reçus » : prévenir le coach quand un athlète a donné `threshold` ressentis. */
+export type ApiFeelingAlert = { enabled: boolean; threshold: number };
 
 export type ApiUserSearchResult = ApiUserRef & { relationStatus: 'pending' | 'accepted' | 'rejected' | 'requested' | null; hasCoach: boolean };
 
@@ -473,6 +476,9 @@ export type ApiRun = {
     targetPace?: string | null;
     description?: string | null;
     runBlocks?: ApiRunBlock[];
+    /** Forme déclarée par l'athlète avant la séance (espace club). */
+    context?: { fatigue: number | null; weekType: ApiWeekType | null } | null;
+    prepa?: { name: string; label?: string; color?: string; week?: number; weekType?: ApiWeekType | null } | null;
   };
   stravaData?: ApiStravaData;
 };

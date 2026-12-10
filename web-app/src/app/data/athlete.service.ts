@@ -43,6 +43,8 @@ export type DoneRunPayload = {
   feeling?: number;
   notes?: string;
   sessionType?: string;
+  /** Séance prévue depuis laquelle la sortie est déclarée. */
+  plannedId?: string;
 };
 
 export type CompetitionPayload = {
@@ -154,16 +156,20 @@ export class AthleteService {
 
   /**
    * Déroulé réalisé d'une sortie, prêt à éditer : les tours reconstruits par Strava
-   * quand il y en a, sinon un seul bloc à la distance de la sortie.
+   * quand il y en a, sinon la séance que le coach avait prévue (l'athlète n'a plus qu'à
+   * corriger ce qu'il a fait autrement), sinon un seul bloc à la distance de la sortie.
    */
   runBlocksDraft$(id: string) {
     return this.api.get<ApiRun>(`/api/runs/${encodeURIComponent(id)}`).pipe(
       map((run) => ({
         title: run.plannedSnapshot?.title || run.stravaData?.name || SESSION_TYPE_LABELS[run.sessionType ?? ''] || 'Sortie',
         auto: Boolean(run.blocksAutoReconstructed),
+        fromPlan: !run.runBlocks?.length && Boolean(run.plannedSnapshot?.runBlocks?.length),
         blocks: run.runBlocks?.length
           ? run.runBlocks
-          : ([{ role: 'main', mode: 'distance', distance: run.distance ?? null, pace: run.averagePace ?? null, repetitions: 1, order: 0 }] as ApiRunBlock[]),
+          : run.plannedSnapshot?.runBlocks?.length
+            ? run.plannedSnapshot.runBlocks
+            : ([{ role: 'main', mode: 'distance', distance: run.distance ?? null, pace: run.averagePace ?? null, repetitions: 1, order: 0 }] as ApiRunBlock[]),
       })),
     );
   }
@@ -297,7 +303,7 @@ export class AthleteService {
     const pace =
       payload.distanceKm && payload.durationMin ? formatPace((payload.durationMin * 60) / payload.distanceKm) : undefined;
     return this.api
-      .post('/api/runs', {
+      .post<ApiRun>('/api/runs', {
         date: new Date(`${payload.date}T12:00:00`).toISOString(),
         distance: payload.distanceKm,
         duration: payload.durationMin,
@@ -305,6 +311,7 @@ export class AthleteService {
         feeling: payload.feeling,
         notes: payload.notes || undefined,
         sessionType: payload.sessionType,
+        plannedId: payload.plannedId,
       })
       .pipe(this.refresh());
   }

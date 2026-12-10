@@ -59,7 +59,10 @@ export type AlertRules = {
   volumeDropPercent: number;
 };
 
-export type AlertRulesState = { rules: AlertRules; editable: boolean; planName: string };
+/** « Ressentis reçus » : prévenir le coach quand un athlète a donné `threshold` ressentis. */
+export type FeelingAlert = { enabled: boolean; threshold: number };
+
+export type AlertRulesState = { rules: AlertRules; editable: boolean; planName: string; feelingAlert?: FeelingAlert };
 
 @Injectable({ providedIn: 'root' })
 export class BillingService {
@@ -81,6 +84,10 @@ export class BillingService {
 
   alertRules$() {
     return this.api.get<AlertRulesState>('/api/coach/alert-rules');
+  }
+
+  saveFeelingAlert(alert: Partial<FeelingAlert>) {
+    return this.api.put<{ feelingAlert: FeelingAlert }>('/api/coach/feeling-alert', alert);
   }
 
   saveAlertRules(rules: AlertRules) {

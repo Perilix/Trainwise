@@ -67,7 +67,9 @@ export default function RunBlocksScreen() {
           <Text variant="body2" style={styles.intro}>
             {draft.auto
               ? 'Ces blocs viennent des tours enregistrés par ta montre. Corrige-les pour que ton coach voie ce que tu as vraiment fait.'
-              : 'Décris ta séance bloc par bloc : échauffement, corps de séance, retour au calme.'}
+              : draft.fromPlan
+                ? 'Voici la séance prévue par ton coach. Corrige ce que tu as fait autrement (allures, répétitions, distances), puis enregistre : ton coach verra le prévu et le réalisé.'
+                : 'Décris ta séance bloc par bloc : échauffement, corps de séance, retour au calme.'}
           </Text>
         </Card>
       </Section>
