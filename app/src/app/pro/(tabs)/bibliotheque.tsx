@@ -1,13 +1,15 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, Card, ChoicePill, Field, Screen, Section, StateView, Text } from '@/components/ui';
+import { Button, Card, ChoicePill, Field, Icon, Screen, Section, StateView, Text, type IconName } from '@/components/ui';
 import { useSpace } from '@/features/auth/session';
 import { TemplateItem } from '@/features/coach/template-item';
 import { useTemplates, type TemplateRow } from '@/features/coach/templates';
+import { usePrepas } from '@/features/prepas/queries';
 import { MainAppBar } from '@/features/shell/main-app-bar';
-import { layout } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme-provider';
+import { layout, radius } from '@/theme/tokens';
 
 type SportFilter = 'all' | TemplateRow['sport'];
 
@@ -19,9 +21,60 @@ const FILTERS: { value: SportFilter; label: string }[] = [
   { value: 'swim', label: 'Natation' },
 ];
 
+/** Raccourci vers une autre bibliothèque (prépas, exercices) ; `tint` = couleur de l'espace. */
+function Shortcut({ icon, label, detail, tint, wide, onPress }: { icon: IconName; label: string; detail: string; tint?: string | null; wide: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  const tile = (
+    <View style={[styles.shortcutTile, { backgroundColor: tint ?? colors.subtle }]}>
+      <Icon name={icon} size={18} color={tint ? '#FFFFFF' : colors.primary} />
+    </View>
+  );
+  const text = (
+    <View style={styles.shortcutText}>
+      <Text variant="h3" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="caption" numberOfLines={1}>
+        {detail}
+      </Text>
+    </View>
+  );
+  const chevron = <Icon name="chevronRight" size={18} color={colors.text3} />;
+
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}. ${detail}`} onPress={onPress} style={styles.shortcut}>
+      <Card padding={12} style={wide ? styles.shortcutWide : styles.shortcutCard}>
+        {wide ? (
+          <>
+            {tile}
+            {text}
+            {chevron}
+          </>
+        ) : (
+          <>
+            <View style={styles.shortcutTop}>
+              {tile}
+              {chevron}
+            </View>
+            {text}
+          </>
+        )}
+      </Card>
+    </Pressable>
+  );
+}
+
+function prepaCount(count: number | undefined) {
+  if (count === undefined) return 'Plans d’entraînement';
+  if (count === 0) return 'Aucun plan pour l’instant';
+  return count === 1 ? '1 plan d’entraînement' : `${count} plans d’entraînement`;
+}
+
 export default function LibraryScreen() {
   const router = useRouter();
-  const { hasFeature } = useSpace();
+  const { hasFeature, color: spaceColor } = useSpace();
+  const withPrepas = hasFeature('prepas');
+  const prepas = usePrepas(withPrepas);
   const { width } = useWindowDimensions();
   const { data, loading, error, refetch } = useTemplates();
   const [sport, setSport] = useState<SportFilter>('all');
@@ -29,6 +82,7 @@ export default function LibraryScreen() {
 
   // Les séances types peuvent être modifiées depuis le web entre deux visites.
   useFocusEffect(refetch);
+  useFocusEffect(prepas.refetch);
 
   const needle = search.trim().toLowerCase();
   const filtering = needle.length > 0 || sport !== 'all';
@@ -45,12 +99,16 @@ export default function LibraryScreen() {
           <Text variant="h1">Bibliothèque</Text>
           <Button label="Nouvelle" icon="plus" size="sm" onPress={() => router.push('/pro/seance-type/editeur')} />
         </View>
-        <Text variant="body2">Vos séances types, prêtes à planifier.</Text>
-        <Button label="Mes exercices de muscu" variant="ghost" size="sm" icon="dumbbell" onPress={() => router.push('/pro/exercices')} style={styles.exercises} />
-        {hasFeature('prepas') ? <Button label="Mes prépas" variant="ghost" size="sm" icon="calendar" onPress={() => router.push('/pro/prepas')} style={styles.prepas} /> : null}
+        <View style={styles.shortcuts}>
+          {withPrepas ? (
+            <Shortcut icon="calendar" label="Prépas" detail={prepaCount(prepas.data?.length)} tint={spaceColor} wide={false} onPress={() => router.push('/pro/prepas')} />
+          ) : null}
+          <Shortcut icon="dumbbell" label="Exercices" detail="Catalogue de muscu" wide={!withPrepas} onPress={() => router.push('/pro/exercices')} />
+        </View>
       </Section>
 
       <Section style={styles.filters}>
+        <Text variant="sectionTitle">Séances types</Text>
         {/* Cinq sports : des pastilles qui passent à la ligne plutôt qu'un sélecteur écrasé. */}
         <View accessibilityRole="radiogroup" style={styles.pills}>
           {FILTERS.map((option) => (
@@ -97,13 +155,18 @@ export default function LibraryScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: 2, paddingTop: 4, paddingBottom: 14 },
+  heading: { gap: 14, paddingTop: 4, paddingBottom: 18 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   filters: { gap: 10, paddingBottom: 18 },
   group: { paddingBottom: 16 },
   groupLabel: { marginBottom: 8 },
   list: { paddingHorizontal: 16 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  exercises: { alignSelf: 'flex-start', marginTop: 8 },
-  prepas: { alignSelf: 'flex-start' },
+  shortcuts: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
+  shortcut: { flex: 1, minWidth: 0 },
+  shortcutCard: { flex: 1, gap: 10 },
+  shortcutWide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  shortcutTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  shortcutTile: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  shortcutText: { flex: 1, minWidth: 0 },
 });

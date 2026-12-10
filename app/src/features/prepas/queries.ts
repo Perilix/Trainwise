@@ -8,8 +8,9 @@ export type PrepaPayload = { name: string; description: string; color?: string; 
 
 const path = (id?: string, action?: string) => `/api/coach/prepas${id ? `/${encodeURIComponent(id)}` : ''}${action ? `/${action}` : ''}`;
 
-export function usePrepas() {
-  return useSessionQuery<ApiPrepa[]>('coach:prepas', () => api<ApiPrepa[]>(path()), () => []);
+/** `enabled` à faux : pas d'appel (compte sans la fonctionnalité, l'API répondrait 403). */
+export function usePrepas(enabled = true) {
+  return useSessionQuery<ApiPrepa[]>(`coach:prepas:${enabled}`, async () => (enabled ? api<ApiPrepa[]>(path()) : []), () => []);
 }
 
 /** Une prépa complète ; `null` quand on en crée une nouvelle. */
