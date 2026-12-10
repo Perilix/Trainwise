@@ -29,6 +29,8 @@ export type TemplateRow = {
   id: string;
   name: string;
   sport: ApiSessionTemplate['sport'];
+  /** Sous-type (fractionné, tempo…) : pour distinguer deux séances d'un même sport. */
+  sessionType?: string;
   meta: string;
   segments: Segment[];
 };
@@ -226,7 +228,7 @@ function mapEnduranceRow(template: ApiSessionTemplate & { sport: 'bike' | 'swim'
   const meters = template.sport === 'swim' ? estimate.meters || (template.targetDistance ? template.targetDistance * 1000 : 0) : 0;
   const parts = [meters ? formatMeters(meters) : null, minutes ? `≈ ${formatHoursMinutes(minutes * 60)}` : null];
   if (template.usageCount) parts.push(`${template.usageCount}× utilisée`);
-  return { id: template._id, name: template.name, sport: template.sport, meta: parts.filter(Boolean).join(' · '), segments };
+  return { id: template._id, name: template.name, sport: template.sport, sessionType: template.sessionType, meta: parts.filter(Boolean).join(' · '), segments };
 }
 
 function mapTemplateRow(template: ApiSessionTemplate): TemplateRow {
@@ -246,7 +248,7 @@ function mapTemplateRow(template: ApiSessionTemplate): TemplateRow {
     : [exercises ? `${exercises} exercice${exercises > 1 ? 's' : ''}` : null, minutes ? `≈ ${formatHoursMinutes(minutes * 60)}` : null];
   if (template.usageCount) parts.push(`${template.usageCount}× utilisée`);
 
-  return { id: template._id, name: template.name, sport: template.sport, meta: parts.filter(Boolean).join(' · '), segments };
+  return { id: template._id, name: template.name, sport: template.sport, sessionType: template.sessionType, meta: parts.filter(Boolean).join(' · '), segments };
 }
 
 const SPORT_GROUPS: Partial<Record<ApiSessionTemplate['sport'], string>> = { strength: 'Muscu', bike: 'Vélo', swim: 'Natation' };

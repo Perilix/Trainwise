@@ -1,17 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BackBar, Button, Card, ChoicePill, Field, FormError, Icon, IconButton, Screen, Section, StateView, Text, useToast } from '@/components/ui';
 import { useTemplates, type TemplateRow } from '@/features/coach/templates';
-import { DAY_LABELS, DAY_NAMES, WEEK_TYPES } from '@/features/prepas/prepas';
+import { DAY_LABELS, DAY_NAMES, PREPA_COLORS, SPORT_FILTERS, WEEK_TYPES, prepaTint, subtypeLabel, type SportKey } from '@/features/prepas/prepas';
+import { SessionTypeCard, SportTile, SubtypeChip } from '@/features/prepas/session-type-card';
 import { templateMeta, usePrepa, usePrepaActions } from '@/features/prepas/queries';
 import type { ApiPrepa, ApiWeekType } from '@/lib/api-types';
 import { useTheme } from '@/theme/theme-provider';
 import { layout, radius } from '@/theme/tokens';
 
 /** Une séance posée dans la grille : ce qu'il faut pour l'afficher et l'enregistrer. */
-type Slot = { id: string; name: string; meta: string };
+type Slot = { id: string; name: string; meta: string; sport: SportKey; sessionType?: string };
 /** Une semaine en cours d'édition : son type et une séance au plus par jour. */
 type Week = { type: ApiWeekType | null; days: (Slot | null)[] };
 
@@ -42,7 +43,7 @@ const toDraft = (prepa: ApiPrepa): Week[] =>
   prepa.weeks.map((week) => {
     const draft = { ...emptyWeek(), type: week.type };
     for (const session of week.sessions) {
-      if (session.template && !draft.days[session.day]) draft.days[session.day] = { id: session.template._id, name: session.template.name, meta: templateMeta(session.template) };
+      if (session.template && !draft.days[session.day]) draft.days[session.day] = { id: session.template._id, name: session.template.name, meta: templateMeta(session.template), sport: session.template.sport, sessionType: session.template.sessionType };
     }
     return draft;
   });
@@ -56,6 +57,10 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
 
   const [name, setName] = useState(() => initial?.name ?? '');
   const [description, setDescription] = useState(() => initial?.description ?? '');
+  const [color, setColor] = useState<string>(() => initial?.color ?? 'bleu');
+  const [sport, setSport] = useState<SportKey | 'all'>('all');
+  const { scheme } = useTheme();
+  const { width } = useWindowDimensions();
   const [weeks, setWeeks] = useState<Week[]>(() => (initial ? toDraft(initial) : [emptyWeek(), emptyWeek(), emptyWeek(), emptyWeek()]));
   const [picker, setPicker] = useState<{ week: number; day: number } | null>(null);
   const [search, setSearch] = useState('');
@@ -81,7 +86,7 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
   };
 
   const pick = (row: TemplateRow) => {
-    if (picker) setDay(picker.week, picker.day, { id: row.id, name: row.name, meta: row.meta });
+    if (picker) setDay(picker.week, picker.day, { id: row.id, name: row.name, meta: row.meta, sport: row.sport, sessionType: row.sessionType });
     setPicker(null);
   };
 
@@ -95,6 +100,7 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
       await savePrepa(id, {
         name: name.trim(),
         description: description.trim(),
+        color,
         weeks: weeks.map((week) => ({ type: week.type, sessions: week.days.flatMap((slot, day) => (slot ? [{ day, template: slot.id }] : [])) })),
       });
       toast.success(`« ${name.trim()} » enregistrée`);
@@ -106,7 +112,7 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
   };
 
   const needle = search.trim().toLowerCase();
-  const choices = (groups ?? []).flatMap((group) => group.templates).filter((row) => !needle || row.name.toLowerCase().includes(needle));
+  const choices = (groups ?? []).flatMap((group) => group.templates).filter((row) => (sport === 'all' || row.sport === sport) && (!needle || row.name.toLowerCase().includes(needle)));
 
   return (
     <Screen
@@ -121,6 +127,28 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
       <Section style={styles.fields}>
         <Field label="Nom" placeholder="Prépa 10 km" maxLength={80} value={name} onChangeText={setName} />
         <Field label="Description (facultatif)" placeholder="Objectif, public, particularités" maxLength={500} value={description} onChangeText={setDescription} />
+        <View style={styles.colorField}>
+          <Text variant="caption" color="ink">
+            Couleur dans le planning de l’athlète
+          </Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Couleur dans le planning de l’athlète" style={styles.swatches}>
+            {PREPA_COLORS.map((option) => {
+              const tint = prepaTint(option.value, scheme);
+              const on = color === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={option.label}
+                  onPress={() => setColor(option.value)}
+                  style={[styles.swatch, { backgroundColor: on ? tint.ink : tint.soft, borderColor: tint.ink }]}>
+                  {on ? <Icon name="check" size={18} color={tint.soft} strokeWidth={3} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </Section>
 
       <Section style={styles.weeks}>
@@ -151,15 +179,12 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
                 </Text>
                 {slot ? (
                   <>
-                    <View style={styles.flex}>
+                    <SportTile sport={slot.sport} sessionType={slot.sessionType} size={32} />
+                    <View style={styles.slotText}>
                       <Text variant="h3" numberOfLines={1}>
                         {slot.name}
                       </Text>
-                      {slot.meta ? (
-                        <Text variant="small" numberOfLines={1}>
-                          {slot.meta}
-                        </Text>
-                      ) : null}
+                      <SubtypeChip sport={slot.sport} sessionType={slot.sessionType} />
                     </View>
                     {d > 0 ? <IconButton icon="chevronUp" size={36} accessibilityLabel={`Déplacer ${slot.name} au ${DAY_NAMES[d - 1]}`} onPress={() => move(w, d, -1)} /> : null}
                     {d < 6 ? <IconButton icon="chevronDown" size={36} accessibilityLabel={`Déplacer ${slot.name} au ${DAY_NAMES[d + 1]}`} onPress={() => move(w, d, 1)} /> : null}
@@ -193,16 +218,16 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
             </Text>
             <IconButton icon="x" size={40} accessibilityLabel="Fermer" onPress={() => setPicker(null)} />
           </View>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Filtrer par sport" style={styles.sports}>
+            {SPORT_FILTERS.map((option) => (
+              <ChoicePill key={option.value} role="radio" label={option.label} selected={sport === option.value} onPress={() => setSport(option.value)} />
+            ))}
+          </View>
           <Field icon="search" placeholder="Rechercher une séance" accessibilityLabel="Rechercher une séance" value={search} onChangeText={setSearch} />
           <ScrollView contentContainerStyle={styles.choices} keyboardShouldPersistTaps="handled">
             {choices.map((row) => (
-              <Card key={row.id} onPress={() => pick(row)} accessibilityLabel={`${row.name}, ${row.meta}`}>
-                <Text variant="h3" numberOfLines={1}>
-                  {row.name}
-                </Text>
-                <Text variant="small" numberOfLines={1}>
-                  {row.meta}
-                </Text>
+              <Card key={row.id} onPress={() => pick(row)} accessibilityLabel={`${row.name}, ${subtypeLabel(row.sport, row.sessionType)}, ${row.meta}`}>
+                <SessionTypeCard name={row.name} sport={row.sport} sessionType={row.sessionType} meta={row.meta} segments={row.segments} profileWidth={Math.min(width, 640) - layout.gutter * 2 - 34} />
               </Card>
             ))}
             {!choices.length ? <Text variant="body2">{groups ? 'Aucune séance type ne correspond.' : 'Chargement…'}</Text> : null}
@@ -216,6 +241,11 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   fields: { gap: 12, paddingBottom: 18 },
+  colorField: { gap: 8 },
+  swatches: { flexDirection: 'row', gap: 10 },
+  swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  slotText: { flex: 1, gap: 3, alignItems: 'flex-start' },
+  sports: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   weeks: { gap: 12 },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 14, paddingRight: 6, paddingTop: 8 },
   types: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 14, paddingBottom: 12, paddingTop: 4 },

@@ -72,6 +72,27 @@
   --int-3: #3db4f5;
   --int-4: #0a8ed6;
   --int-5: #05608f;
+  /* Une couleur par sport (cartes de séance type) : fond doux, encre, texte posé sur l'encre. */
+  --run-soft: #e2effa;
+  --run-ink: #2f76ae;
+  --str-soft: #ece8e1;
+  --str-ink: #3f4a56;
+  --bike-soft: #faf0d8;
+  --bike-ink: #86660f;
+  --swim-soft: #ddf1f0;
+  --swim-ink: #1f7672;
+  --sport-on: #ffffff;
+  /* Couleurs de prépa dans le planning de l'athlète (pastel, comme les groupes). */
+  --p-bleu-soft: #e2effa;
+  --p-bleu-ink: #2f76ae;
+  --p-orange-soft: #fbe8d8;
+  --p-orange-ink: #a85a26;
+  --p-rose-soft: #fae4ee;
+  --p-rose-ink: #a8477a;
+  --p-jaune-soft: #faf0d8;
+  --p-jaune-ink: #86660f;
+  --p-rouge-soft: #fbe4e2;
+  --p-rouge-ink: #ab3f37;
   --sidebar-w: 248px;
 
   /* Espace (club) : `--space` est posée par AuthService quand le compte en a un.
@@ -130,6 +151,25 @@
 
   --shadow-card: none;
   --overlay: rgba(0, 0, 0, 0.6);
+  --run-soft: #12314a;
+  --run-ink: #8cc4ee;
+  --str-soft: #232c35;
+  --str-ink: #c3ccd6;
+  --bike-soft: #3a2f10;
+  --bike-ink: #e9c766;
+  --swim-soft: #0f3331;
+  --swim-ink: #7fd3cd;
+  --sport-on: #0a141c;
+  --p-bleu-soft: #12314a;
+  --p-bleu-ink: #8cc4ee;
+  --p-orange-soft: #3b2413;
+  --p-orange-ink: #f0a877;
+  --p-rose-soft: #3a1c2b;
+  --p-rose-ink: #f0a3c6;
+  --p-jaune-soft: #3a2f10;
+  --p-jaune-ink: #e9c766;
+  --p-rouge-soft: #3b1c1a;
+  --p-rouge-ink: #f29d95;
   --int-1: #173447;
   --int-2: #1d5577;
   --int-3: #1e80b8;
@@ -479,6 +519,35 @@ a:hover {
 .chip-on-brand {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
+}
+
+/* Couleur d'un sport et d'une prépa : une classe pose les variables, les composants les lisent. */
+.sport-run { --s-soft: var(--run-soft); --s-ink: var(--run-ink); --s-on: var(--sport-on); }
+.sport-str { --s-soft: var(--str-soft); --s-ink: var(--str-ink); --s-on: var(--sport-on); }
+.sport-bike { --s-soft: var(--bike-soft); --s-ink: var(--bike-ink); --s-on: var(--sport-on); }
+.sport-swim { --s-soft: var(--swim-soft); --s-ink: var(--swim-ink); --s-on: var(--sport-on); }
+.prepa-c-bleu { --p-soft: var(--p-bleu-soft); --p-ink: var(--p-bleu-ink); }
+.prepa-c-orange { --p-soft: var(--p-orange-soft); --p-ink: var(--p-orange-ink); }
+.prepa-c-rose { --p-soft: var(--p-rose-soft); --p-ink: var(--p-rose-ink); }
+.prepa-c-jaune { --p-soft: var(--p-jaune-soft); --p-ink: var(--p-jaune-ink); }
+.prepa-c-rouge { --p-soft: var(--p-rouge-soft); --p-ink: var(--p-rouge-ink); }
+
+/* Filtre par sport : une pastille à la couleur du sport. */
+.sport-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--s-soft, var(--subtle));
+  color: var(--s-ink, var(--ink));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sport-pill.on {
+  background: var(--s-ink, var(--primary));
+  color: var(--s-on, var(--on-primary));
 }
 
 /* Type de semaine d'une prépa : une pastille de la rampe d'intensité + le libellé. */

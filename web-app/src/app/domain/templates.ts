@@ -223,7 +223,7 @@ function mapEnduranceRow(template: ApiSessionTemplate & { sport: 'bike' | 'swim'
   return { id: template._id, name: template.name, sport: template.sport, meta: parts.filter(Boolean).join(' · '), segments };
 }
 
-function mapTemplateRow(template: ApiSessionTemplate): TemplateRow {
+export function mapTemplateRow(template: ApiSessionTemplate): TemplateRow {
   if (template.sport === 'bike' || template.sport === 'swim') return mapEnduranceRow(template as ApiSessionTemplate & { sport: 'bike' | 'swim' });
   const running = template.sport === 'running';
   const segments = running ? blocksToSegments(templateRunBlocks(template.runBlocks ?? [])) : [];

@@ -189,6 +189,7 @@ const plannedRunSchema = new mongoose.Schema({
     assignment: { type: mongoose.Schema.Types.ObjectId, default: null },
     name: { type: String, default: null },
     label: { type: String, default: null },
+    color: { type: String, default: null },
     week: { type: Number, default: null },
     weekType: { type: String, default: null }
   },

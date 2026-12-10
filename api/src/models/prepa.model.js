@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { WEEK_TYPES } = require('../constants/weekTypes');
+const { WEEK_TYPES, PREPA_COLORS } = require('../constants/weekTypes');
 
 // Une séance posée dans la semaine : un jour (0 = lundi … 6 = dimanche) et la
 // séance type à y programmer. La prépa garde une référence, pas une copie :
@@ -20,6 +20,8 @@ const prepaSchema = new mongoose.Schema({
   coach: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   name: { type: String, required: [true, 'Nom de la prépa requis'], trim: true, maxlength: 80 },
   description: { type: String, trim: true, default: '', maxlength: 500 },
+  // Couleur des séances de cette prépa dans le planning de l'athlète.
+  color: { type: String, enum: PREPA_COLORS, default: 'bleu' },
   weeks: {
     type: [prepaWeekSchema],
     default: [],

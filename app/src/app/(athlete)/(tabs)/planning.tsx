@@ -13,7 +13,7 @@ import type { Activity, OtherActivity, PlannedSession } from '@/features/athlete
 import { useSpace } from '@/features/auth/session';
 import { MonthCalendar } from '@/features/planning/month-calendar';
 import { PrepaTag } from '@/features/prepas/prepa-badges';
-import { withAlpha } from '@/features/prepas/prepas';
+import { prepaTint, withAlpha } from '@/features/prepas/prepas';
 import { emitAppEvent, onAppEvent } from '@/lib/app-events';
 import { formatClock, formatDayLong, formatDecimal, formatHoursMinutes, formatPace, toIsoDay } from '@/lib/format';
 import { useTheme } from '@/theme/theme-provider';
@@ -150,10 +150,13 @@ export default function PlanningScreen() {
 }
 
 function SessionCard({ session, onSkip, onOpen }: { session: PlannedSession; onSkip: () => void; onOpen: () => void }) {
+  const { scheme } = useTheme();
   const byCoach = session.plannedBy === 'coach';
   const status = SESSION_STATUS_CHIP[session.status];
+  // Séance d'une prépa : un liseré à sa couleur, pour la retrouver d'un coup d'œil.
+  const prepaStyle = session.prepa ? { borderColor: prepaTint(session.prepa.color, scheme).ink, borderWidth: 1.5 } : undefined;
   return (
-    <Card>
+    <Card style={prepaStyle}>
       {session.prepa ? (
         <View style={styles.prepa}>
           <PrepaTag prepa={session.prepa} />

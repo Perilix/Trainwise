@@ -4,7 +4,7 @@ import { api, invalidateApiCache } from '@/lib/api';
 import type { ApiPrepa, ApiPrepaPreview, ApiPrepaTemplate, ApiWeekType } from '@/lib/api-types';
 
 /** Corps de création / modification d'une prépa : les séances y sont de simples identifiants. */
-export type PrepaPayload = { name: string; description: string; weeks: { type: ApiWeekType | null; sessions: { day: number; template: string }[] }[] };
+export type PrepaPayload = { name: string; description: string; color?: string; weeks: { type: ApiWeekType | null; sessions: { day: number; template: string }[] }[] };
 
 const path = (id?: string, action?: string) => `/api/coach/prepas${id ? `/${encodeURIComponent(id)}` : ''}${action ? `/${action}` : ''}`;
 
