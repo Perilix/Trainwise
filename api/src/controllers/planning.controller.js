@@ -1,4 +1,7 @@
 const axios = require('axios');
+const { WEEK_TYPES } = require('../constants/weekTypes');
+const { contextDelta } = require('../services/clubPace');
+const { shiftPace } = require('../services/paceResolver');
 const PlannedRun = require('../models/plannedRun.model');
 const Run = require('../models/run.model');
 const User = require('../models/user.model');
@@ -171,6 +174,51 @@ exports.updateStatus = async (req, res) => {
     if (!plannedRun) {
       return res.status(404).json({ error: 'Séance planifiée non trouvée' });
     }
+
+    res.json(plannedRun);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
+
+/**
+ * Forme du jour : fatigue (−2 à +2) et type de semaine vécu par l'athlète.
+ *
+ * Les blocs principaux dont l'allure vient de la VMA sont décalés selon les
+ * règles du club (services/clubPace.js). L'allure du coach est gardée dans
+ * `basePace` : revenir à « Normal » la rétablit telle quelle.
+ */
+exports.updateContext = async (req, res) => {
+  try {
+    const plannedRun = await PlannedRun.findOne({ _id: req.params.id, user: req.user._id });
+    if (!plannedRun) return res.status(404).json({ error: 'Séance planifiée non trouvée' });
+    if (plannedRun.status !== 'planned') return res.status(400).json({ error: 'Cette séance n\'est plus à faire' });
+
+    const rawFatigue = req.body.fatigue;
+    const fatigue = rawFatigue === null || rawFatigue === undefined ? null : Number(rawFatigue);
+    if (fatigue !== null && (!Number.isInteger(fatigue) || fatigue < -2 || fatigue > 2)) {
+      return res.status(400).json({ error: 'Forme invalide' });
+    }
+    const weekType = WEEK_TYPES.includes(req.body.weekType) ? req.body.weekType : null;
+
+    const delta = contextDelta({ fatigue, plannedWeekType: plannedRun.prepa?.weekType, athleteWeekType: weekType });
+
+    const adjust = (block) => {
+      const vma = block.paceSource?.resolvedFromVma;
+      const adjustable = block.role === 'main' && vma && block.paceSource?.mode && block.paceSource.mode !== 'absolute' && !block.paceSource.overridden;
+      if (adjustable && (block.basePace || block.pace)) {
+        if (!block.basePace) block.basePace = block.pace;
+        block.pace = shiftPace(block.basePace, delta * vma);
+      }
+      (block.children || []).forEach(adjust);
+    };
+    plannedRun.runBlocks.forEach(adjust);
+
+    const main = plannedRun.runBlocks.find((block) => block.role === 'main');
+    if (main?.pace) plannedRun.targetPace = main.pace;
+
+    plannedRun.context = { fatigue, weekType, updatedAt: new Date() };
+    await plannedRun.save();
 
     res.json(plannedRun);
   } catch (error) {

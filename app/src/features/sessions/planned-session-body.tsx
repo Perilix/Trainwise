@@ -1,3 +1,5 @@
+import { PrepaTag } from '@/features/prepas/prepa-badges';
+import { contextLabel } from '@/features/prepas/prepas';
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -22,10 +24,12 @@ type Props = {
   hero?: { title: string; overline: string; chips?: ReactNode };
   /** Titre de la carte de la sortie Strava qui a validé la séance (vélo, natation). */
   stravaTitle?: string;
+  /** Contenu placé juste sous l'en-tête (forme du jour, par exemple). */
+  afterHeader?: ReactNode;
 };
 
 /** Contenu d'une séance planifiée : en-tête, objectifs, consignes, déroulé ou plan de musculation. */
-export function PlannedSessionBody({ session, plannedByLabel, hideHeader, hero, stravaTitle = 'Ta sortie Strava' }: Props) {
+export function PlannedSessionBody({ session, plannedByLabel, hideHeader, hero, stravaTitle = 'Ta sortie Strava', afterHeader }: Props) {
   const { width } = useWindowDimensions();
   const running = session.sport === 'running';
   const byCoach = session.plannedBy === 'coach';
@@ -55,6 +59,21 @@ export function PlannedSessionBody({ session, plannedByLabel, hideHeader, hero, 
           </SessionHero>
         </Section>
       )}
+
+      {session.prepa && !hideHeader ? (
+        <Section style={styles.tight}>
+          <PrepaTag prepa={session.prepa} />
+        </Section>
+      ) : null}
+
+      {afterHeader ? (
+        <Section style={styles.tight}>{afterHeader}</Section>
+      ) : contextLabel(session.context) ? (
+        // Lecture seule (coach, ou séance déjà faite) : la forme telle que l'athlète l'a déclarée.
+        <Section style={styles.tight}>
+          <Chip label={`Forme déclarée : ${contextLabel(session.context)}`} tone="neutral" icon="activity" />
+        </Section>
+      ) : null}
 
       {session.expectedFeeling ? (
         <Section style={styles.tight}>
@@ -209,6 +228,7 @@ export function BlockRow({ block, first }: { block: RunBlockView; first: boolean
             {block.repetitions > 1 ? `${block.repetitions} × ` : ''}
             {single.label}
             {single.paceLabel ? <Text variant="h3" color="accentInk">{` · ${single.paceLabel}`}</Text> : null}
+            {single.basePaceLabel ? <Text variant="small" color="text3" accessibilityLabel={`Allure du coach : ${single.basePaceLabel}`} style={styles.basePace}>{`  ${single.basePaceLabel}`}</Text> : null}
           </Text>
         ) : (
           <View style={styles.group}>
@@ -218,6 +238,7 @@ export function BlockRow({ block, first }: { block: RunBlockView; first: boolean
                 <Text>
                   {step.label}
                   {step.paceLabel ? <Text color="accentInk">{` · ${step.paceLabel}`}</Text> : null}
+                  {step.basePaceLabel ? <Text variant="small" color="text3" accessibilityLabel={`Allure du coach : ${step.basePaceLabel}`} style={styles.basePace}>{`  ${step.basePaceLabel}`}</Text> : null}
                 </Text>
                 {step.recoveryLabel ? <Text variant="small">{step.recoveryLabel}</Text> : null}
                 {step.note ? <Text variant="small">{step.note}</Text> : null}
@@ -330,6 +351,7 @@ const styles = StyleSheet.create({
   otherDesc: { marginTop: 12 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   profile: { marginTop: 14, marginBottom: 6 },
+  basePace: { textDecorationLine: 'line-through' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   block: { flexDirection: 'row', gap: 12, paddingVertical: 12 },
   blockBar: { width: 4, borderRadius: 2 },

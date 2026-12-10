@@ -1,4 +1,6 @@
+import { isChoiceDay } from '../../domain/athlete.mappers';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { weekTypeLabel, weekTypeTone } from '../../domain/prepas';
 import { Router } from '@angular/router';
 
 import {
@@ -98,7 +100,11 @@ const LEGEND = [
                       (click)="open(session.id); $event.stopPropagation()"
                     >
                       <span class="pill-head">
-                        <tw-icon [name]="sportIcon(session.sport)" [size]="12" [strokeWidth]="2" />
+                        @if (session.prepa; as prepa) {
+                          <span class="letter" [attr.aria-label]="'Prépa ' + prepa.name">{{ prepa.label }}</span>
+                        } @else {
+                          <tw-icon [name]="sportIcon(session.sport)" [size]="12" [strokeWidth]="2" />
+                        }
                         <span class="truncate">{{ session.title }}</span>
                       </span>
                       <span class="pill-meta truncate num">{{ shortMeta(session) }}</span>
@@ -150,8 +156,37 @@ const LEGEND = [
                 </div>
               </div>
 
+              @if (selectedSessions().length > 1) {
+                <div class="choice" [class.pick]="choiceDay()">
+                  <div class="spread">
+                    <span class="overline">{{ choiceDay() ? 'Au choix' : 'Ce jour' }}</span>
+                    <span class="caption">{{ choiceDay() ? '1 séance sur ' + selectedSessions().length : selectedSessions().length + ' séances' }}</span>
+                  </div>
+                  @for (option of selectedSessions(); track option.id) {
+                    <button type="button" class="option" [class.on]="option.id === selectedSession().id" [attr.aria-pressed]="option.id === selectedSession().id" (click)="focused.set(option.id)">
+                      @if (option.prepa; as prepa) {
+                        <span class="prepa-letter">{{ prepa.label }}</span>
+                      }
+                      <span class="stack grow min">
+                        <span class="h3 truncate">{{ option.title }}</span>
+                        <span class="caption muted truncate">{{ option.prepa?.name ?? shortMeta(option) }}</span>
+                      </span>
+                      @if (option.status === 'done') {
+                        <span class="chip chip-done">Faite</span>
+                      }
+                    </button>
+                  }
+                </div>
+              }
+
               @if (selectedSession(); as session) {
                 <div class="chips">
+                  @if (session.prepa; as prepa) {
+                    <span class="chip"><span class="prepa-letter sm">{{ prepa.label }}</span>{{ prepa.name }}@if (prepa.week) { · S{{ prepa.week }} }</span>
+                    @if (prepa.weekType) {
+                      <span class="wt" [class]="'wt wt-' + weekTone(prepa.weekType)">{{ weekLabel(prepa.weekType) }}</span>
+                    }
+                  }
                   @if (session.plannedBy === 'coach' && session.coachName) {
                     <span class="chip chip-coach"><tw-icon name="user" [size]="13" [strokeWidth]="2" />Planifiée par {{ session.coachName }}</span>
                   }
@@ -343,6 +378,67 @@ const LEGEND = [
         background: var(--accent-soft);
         color: var(--accent-ink);
         min-width: 0;
+      }
+
+      .letter {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 14px;
+        height: 14px;
+        padding: 0 3px;
+        border-radius: 4px;
+        background: var(--surface);
+        font-size: 10px;
+        line-height: 14px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
+      .choice {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 14px;
+        padding: 10px;
+        border-radius: var(--r-lg);
+        background: var(--subtle);
+      }
+
+      .choice.pick {
+        background: var(--space-soft);
+        border: 1px solid var(--space-line);
+        color: var(--space-ink);
+      }
+
+      .option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        min-height: 48px;
+        border-radius: var(--r-md);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--ink);
+        text-align: left;
+      }
+
+      .option.on {
+        border-color: var(--primary);
+        box-shadow: inset 0 0 0 1px var(--primary);
+      }
+
+      .stack.min {
+        min-width: 0;
+      }
+
+      .prepa-letter.sm {
+        width: 16px;
+        height: 16px;
+        border-radius: 5px;
+        font-size: 10px;
+        margin-right: 2px;
       }
 
       .pill.coach {
@@ -548,7 +644,17 @@ export class AthletePlanningPage {
     return diff > 0 ? `Dans ${diff} jours` : `Il y a ${-diff} jours`;
   });
 
-  readonly selectedSession = computed(() => this.planning.data()?.sessionsByDay[this.selected()]?.[0]);
+  readonly selectedSessions = computed(() => this.planning.data()?.sessionsByDay[this.selected()] ?? []);
+  /** Séance ouverte dans le panneau quand le jour en porte plusieurs. */
+  readonly focused = signal('');
+  readonly selectedSession = computed(() => {
+    const sessions = this.selectedSessions();
+    return sessions.find((session) => session.id === this.focused()) ?? sessions[0];
+  });
+  /** Deux prépas le même jour : l'athlète choisit laquelle il fait. */
+  readonly choiceDay = computed(() => isChoiceDay(this.selectedSessions()));
+  readonly weekLabel = weekTypeLabel;
+  readonly weekTone = weekTypeTone;
   readonly selectedActivities = computed(() => this.planning.data()?.activitiesByDay[this.selected()] ?? []);
   readonly selectedOthers = computed(() => this.planning.data()?.othersByDay[this.selected()] ?? []);
 

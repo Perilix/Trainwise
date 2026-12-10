@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const planningController = require('../controllers/planning.controller');
-const { protect } = require('../middleware/auth.middleware');
+const { protect, requireFeature } = require('../middleware/auth.middleware');
 const checkAIAccess = require('../middleware/checkAIAccess');
 
 // Toutes les routes sont protégées
@@ -282,5 +282,8 @@ router.delete('/:id', planningController.deletePlannedRun);
  *         description: Server error
  */
 router.patch('/:id/status', planningController.updateStatus);
+
+// Forme du jour : l'athlète déclare sa fatigue et son type de semaine, les allures s'ajustent.
+router.patch('/:id/context', requireFeature('forme-du-jour'), planningController.updateContext);
 
 module.exports = router;

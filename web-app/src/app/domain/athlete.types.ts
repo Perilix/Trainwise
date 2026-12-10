@@ -22,8 +22,21 @@ export type PlannedSession = {
   status: SessionStatus;
   /** Ce que le coach annonce comme difficulté, sur 10. */
   expectedFeeling?: number;
+  /** Présent si la séance vient d'une prépa programmée par le coach. */
+  prepa?: PrepaMark;
   /** Profil de la séance (échauffement, blocs, retour au calme) : vide hors course à pied. */
   segments: Segment[];
+};
+
+/** Repère d'une prépa sur une séance du planning : une lettre et un nom, jamais la couleur seule. */
+export type PrepaMark = {
+  /** Commun à toutes les séances d'une même programmation. */
+  assignment: string;
+  /** A, B… dans le planning de l'athlète. */
+  label: string;
+  name: string;
+  week?: number;
+  weekType?: import('../core/api-types').ApiWeekType | null;
 };
 
 /** Corps de POST /api/planning pour une séance ajoutée par l'athlète. */
@@ -65,6 +78,8 @@ export type RunStepView = {
   key: string;
   label: string; // "400 m", "20 min"
   paceLabel?: string; // "3:32 /km"
+  /** Allure du coach, quand la forme du jour a décalé la précédente. */
+  basePaceLabel?: string;
   recoveryLabel?: string;
   note?: string;
   pct: number; // % VMA estimé
@@ -88,6 +103,10 @@ export type PlannedSessionDetail = PlannedSession & {
   textPlan: { label: string; text: string }[];
   strength?: StrengthPlanView;
   linkedRunId?: string;
+  /** Forme du jour déclarée par l'athlète. */
+  context?: { fatigue: number | null; weekType: import('../core/api-types').ApiWeekType | null };
+  /** Vrai si au moins un bloc principal a une allure tirée de la VMA : la forme du jour peut la décaler. */
+  adjustable: boolean;
 };
 
 export type Activity = {

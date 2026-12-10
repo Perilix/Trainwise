@@ -63,6 +63,9 @@ const IMPORT_EXAMPLE = 'Step-up lesté ; quadriceps ; haltères\nPied-poing ; mo
         <div class="tabs">
           <button type="button" class="tab" (click)="openSessions()">Séances</button>
           <button type="button" class="tab on">Exercices<span class="count">{{ exercises.data()?.length ?? 0 }}</span></button>
+          @if (auth.hasFeature('prepas')) {
+            <button type="button" class="tab" (click)="openPrepas()">Prépas</button>
+          }
         </div>
         <div class="filters">
           <div class="segmented">
@@ -712,7 +715,7 @@ const IMPORT_EXAMPLE = 'Step-up lesté ; quadriceps ; haltères\nPied-poing ; mo
 })
 export class CoachExercisesPage {
   private readonly coach = inject(CoachService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -936,6 +939,10 @@ export class CoachExercisesPage {
           this.formError.set(err instanceof ApiError ? err.message : 'Import impossible.');
         },
       });
+  }
+
+  openPrepas() {
+    void this.router.navigate(['/coach/prepas']);
   }
 
   openSessions() {

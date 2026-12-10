@@ -6,10 +6,14 @@ import { Button, Card, Chip, Icon, Screen, Section, SectionHeader, Stat, Text } 
 import { activityHref } from '@/features/athlete/activity-link';
 import { isOtherSport, otherActivityMeta, otherSportIcon, sessionDistance, SPORT_LABELS, sportIcon } from '@/features/athlete/other-sports';
 import { AthleteAppBar } from '@/features/athlete/athlete-app-bar';
+import { isChoiceDay } from '@/features/athlete/mappers';
 import { useAthleteActions, usePlanningMonth } from '@/features/athlete/queries';
 import { SESSION_STATUS_CHIP } from '@/features/athlete/session-status';
 import type { Activity, OtherActivity, PlannedSession } from '@/features/athlete/types';
+import { useSpace } from '@/features/auth/session';
 import { MonthCalendar } from '@/features/planning/month-calendar';
+import { PrepaTag } from '@/features/prepas/prepa-badges';
+import { withAlpha } from '@/features/prepas/prepas';
 import { emitAppEvent, onAppEvent } from '@/lib/app-events';
 import { formatClock, formatDayLong, formatDecimal, formatHoursMinutes, formatPace, toIsoDay } from '@/lib/format';
 import { useTheme } from '@/theme/theme-provider';
@@ -23,6 +27,8 @@ export default function PlanningScreen() {
   const { data, loading, error, refetch } = usePlanningMonth(month.year, month.monthIndex);
   const { skipSession } = useAthleteActions();
   const router = useRouter();
+  const { colors } = useTheme();
+  const { color: spaceColor } = useSpace();
 
   useEffect(() => onAppEvent('sessions:changed', refetch), [refetch]);
 
@@ -47,6 +53,18 @@ export default function PlanningScreen() {
   const activities = data?.activitiesByDay[selected] ?? [];
   // Vélo, natation… venus de Strava : pas de page de détail, la carte suffit.
   const others = data?.othersByDay[selected] ?? [];
+  // Deux prépas proposent une séance ce jour-là : l'athlète choisit laquelle il fait.
+  const choice = isChoiceDay(sessions);
+  const choiceColor = spaceColor ?? colors.primary;
+
+  const sessionCards = sessions.map((session) => (
+    <SessionCard
+      key={session.id}
+      session={session}
+      onSkip={() => skip(session.id)}
+      onOpen={() => router.push({ pathname: '/seance/[id]', params: { id: session.id } })}
+    />
+  ));
 
   return (
     <Screen tabs>
@@ -84,14 +102,21 @@ export default function PlanningScreen() {
             </View>
             {sessions.length || activities.length || others.length ? (
               <View style={styles.sessionList}>
-                {sessions.map((session) => (
-                  <SessionCard
-                    key={session.id}
-                    session={session}
-                    onSkip={() => skip(session.id)}
-                    onOpen={() => router.push({ pathname: '/seance/[id]', params: { id: session.id } })}
-                  />
-                ))}
+                {choice ? (
+                  <View style={[styles.choice, { backgroundColor: withAlpha(choiceColor, 0.08), borderColor: withAlpha(choiceColor, 0.26) }]}>
+                    <View style={styles.choiceHead}>
+                      <Text variant="overline" color="ink">
+                        Au choix
+                      </Text>
+                      <Text variant="caption" color="ink">
+                        1 séance sur {sessions.length}
+                      </Text>
+                    </View>
+                    {sessionCards}
+                  </View>
+                ) : (
+                  sessionCards
+                )}
                 {activities.map((activity) => (
                   <ActivityCard
                     key={activity.id}
@@ -129,6 +154,11 @@ function SessionCard({ session, onSkip, onOpen }: { session: PlannedSession; onS
   const status = SESSION_STATUS_CHIP[session.status];
   return (
     <Card>
+      {session.prepa ? (
+        <View style={styles.prepa}>
+          <PrepaTag prepa={session.prepa} />
+        </View>
+      ) : null}
       <View style={styles.chips}>
         <Chip label={byCoach ? `Planifiée par ${session.coachName ?? 'ton coach'}` : 'Ajoutée par toi'} tone={byCoach ? 'violet' : 'neutral'} icon={byCoach ? 'user' : 'pen'} />
         <Chip label={status.label} tone={status.tone} icon={status.icon} />
@@ -216,6 +246,9 @@ const styles = StyleSheet.create({
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   activityTile: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   sessionList: { gap: 12 },
+  choice: { gap: 10, padding: 10, borderRadius: radius.xl, borderWidth: 1 },
+  choiceHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
+  prepa: { marginBottom: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   sessionTitle: { gap: 2, marginTop: 10 },
   sessionStats: { flexDirection: 'row', gap: 8, marginTop: 14 },

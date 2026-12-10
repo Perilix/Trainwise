@@ -1,3 +1,4 @@
+import { useSpace } from '@/features/auth/session';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
@@ -25,6 +26,7 @@ type Sport = 'running' | 'strength' | 'bike' | 'swim';
 type Pool = '25' | '50' | 'open';
 
 export default function TemplateEditorScreen() {
+  const { hasFeature } = useSpace();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const { colors } = useTheme();
@@ -243,7 +245,7 @@ export default function TemplateEditorScreen() {
         ) : strength ? (
           <StrengthPlanEditor plan={currentPlan} onChange={setPlan} />
         ) : (
-          <RunBlocksEditor blocks={currentBlocks} onChange={setBlocks} vma={previewVma} />
+          <RunBlocksEditor blocks={currentBlocks} onChange={setBlocks} vma={previewVma} allowIndex={hasFeature('indices-allure')} />
         )}
       </Section>
     </Screen>

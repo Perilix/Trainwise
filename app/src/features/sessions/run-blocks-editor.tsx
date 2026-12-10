@@ -1,3 +1,4 @@
+import type { ApiPaceIndex } from '@/lib/api-types';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -25,6 +26,7 @@ import {
   stepValueLabel,
   toPayload,
   withFixedPace,
+  withIndex,
   withPercent,
   withZone,
   ZONE_CHOICES,
@@ -40,10 +42,12 @@ type Props = {
   vma?: number;
   /** Déroulé réalisé : les nouvelles étapes partent sur une allure tenue, pas une zone. */
   realized?: boolean;
+  /** Séance type d'un espace qui a le calcul d'allure du club : propose l'indice VMA / Course. */
+  allowIndex?: boolean;
 };
 
 /** Éditeur de séance de course par blocs, avec profil d'intensité et totaux en direct. */
-export function RunBlocksEditor({ blocks, onChange, vma, realized }: Props) {
+export function RunBlocksEditor({ blocks, onChange, vma, realized, allowIndex }: Props) {
   const { width } = useWindowDimensions();
   const { colors, ramp } = useTheme();
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -133,6 +137,23 @@ export function RunBlocksEditor({ blocks, onChange, vma, realized }: Props) {
             ))}
           </View>
           <Stepper label="% VMA" value={stepPercent(step) ?? 70} min={40} max={130} suffix=" %" onChange={(percent) => onStep(withPercent(step, percent, vma))} />
+          {allowIndex ? (
+            <View style={styles.indexField}>
+              <Text variant="caption" color="ink">
+                Indice (calcul d’allure du club)
+              </Text>
+              <Segmented<'none' | ApiPaceIndex>
+                options={[
+                  { value: 'none', label: 'Aucun' },
+                  { value: 'vma', label: 'VMA' },
+                  { value: 'race', label: 'Course' },
+                ]}
+                value={step.paceSource?.index ?? 'none'}
+                onChange={(index) => onStep(withIndex(step, index === 'none' ? null : index))}
+              />
+              <Text variant="small">L’allure exacte est calculée pour chaque athlète à l’assignation.</Text>
+            </View>
+          ) : null}
           <Text variant="small" color={vma ? 'accentInk' : 'warningInk'}>
             {vma ? `VMA ${formatDecimal(vma)} km/h : ${stepTargetLabel(step, vma)}` : 'VMA de l’athlète non renseignée : l’allure sera affichée une fois la VMA saisie.'}
           </Text>
@@ -410,6 +431,7 @@ export function Stepper({ label, value, min, max, suffix = '', step = 1, format,
 }
 
 const styles = StyleSheet.create({
+  indexField: { gap: 6 },
   flex: { flex: 1 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   profile: { marginTop: 12, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 6, borderRadius: radius.md },

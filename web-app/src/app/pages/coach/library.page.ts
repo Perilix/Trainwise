@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { Router } from '@angular/router';
 
 import { ApiError } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import type { ApiSessionTemplate, ApiSportReference, ApiSportStep } from '../../core/api-types';
 import { formatDayLong, formatDecimal, formatHoursMinutes, formatPace, toIsoDay } from '../../core/format';
 import { load } from '../../core/load';
@@ -54,6 +55,9 @@ import { ToastService } from '../../core/toast.service';
         <div class="tabs">
           <button type="button" class="tab on">Séances<span class="count">{{ templates.data()?.length ?? 0 }}</span></button>
           <button type="button" class="tab" (click)="openExercises()">Exercices</button>
+          @if (auth.hasFeature('prepas')) {
+            <button type="button" class="tab" (click)="openPrepas()">Prépas</button>
+          }
         </div>
         <div class="filters">
           <div class="segmented">
@@ -692,6 +696,7 @@ export class CoachLibraryPage {
   private readonly coach = inject(CoachService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
 
   readonly sports = [
     { value: 'all', label: 'Tous' },
@@ -944,6 +949,10 @@ export class CoachLibraryPage {
 
   duplicate(template: ApiSessionTemplate) {
     this.coach.saveTemplate(null, templateCopyPayload(template)).subscribe({ next: () => this.templates.reload(true) });
+  }
+
+  openPrepas() {
+    void this.router.navigate(['/coach/prepas']);
   }
 
   openExercises() {

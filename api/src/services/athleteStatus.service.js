@@ -42,6 +42,8 @@ async function computeAthleteStatus(athleteId, now = new Date(), coachRules = nu
     PlannedRun.countDocuments({
       user: athleteId,
       status: 'skipped',
+      // Une séance « au choix » non retenue n'est pas une séance sautée.
+      notChosen: { $ne: true },
       date: { $gte: windowStart }
     }),
     Run.find({

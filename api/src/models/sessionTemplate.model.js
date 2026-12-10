@@ -14,7 +14,9 @@ const paceConfigSchema = new mongoose.Schema({
     default: null
   },
   vmaPercent: { type: Number, min: 30, max: 150, default: null },
-  absolute: { type: String, default: null }
+  absolute: { type: String, default: null },
+  // Indice du calcul d'allure du club (services/clubPace.js) : « vma », « race » ou aucun.
+  index: { type: String, enum: ['vma', 'race', null], default: null }
 }, { _id: false });
 
 const templateRunBlockFields = {

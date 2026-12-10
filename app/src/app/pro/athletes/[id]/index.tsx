@@ -4,7 +4,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { Avatar, avatarToneFor, BackBar, Button, Card, Chip, Field, FormError, Icon, IconButton, Screen, Section, Stat, StateView, Text } from '@/components/ui';
 import { formatSwimPace, parseSwimPace } from '@/features/athlete/sport-blocks';
+import { useSpace } from '@/features/auth/session';
 import { useAthleteFiche, useCoachActions } from '@/features/coach/queries';
+import { RaceIndexesCard } from '@/features/coach/race-indexes-card';
 import { ATHLETE_STATUS_STYLE } from '@/features/coach/status';
 import type { AthleteFiche } from '@/features/coach/types';
 import { emitAppEvent } from '@/lib/app-events';
@@ -20,7 +22,8 @@ export default function AthleteFicheScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { data: fiche, loading, error, refetch } = useAthleteFiche(id);
-  const { updateAthleteVma, updateAthleteReferences, removeAthlete } = useCoachActions();
+  const { updateAthleteVma, updateAthleteReferences, updateAthleteRaceIndexes, removeAthlete } = useCoachActions();
+  const { hasFeature } = useSpace();
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -254,6 +257,19 @@ export default function AthleteFicheScreen() {
           ) : null}
         </Card>
       </Section>
+
+      {hasFeature('indices-allure') ? (
+        <Section style={styles.tight}>
+          <RaceIndexesCard
+            indexes={fiche.raceIndexes}
+            onSave={async (indexes) => {
+              await updateAthleteRaceIndexes(fiche.id, indexes);
+              emitAppEvent('athletes:changed');
+              refetch();
+            }}
+          />
+        </Section>
+      ) : null}
 
       <Section style={styles.tight}>
         <SportProfile fiche={fiche} />

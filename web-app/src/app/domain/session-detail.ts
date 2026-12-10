@@ -1,5 +1,5 @@
 // Séance planifiée détaillée : blocs de course (profil d'intensité, déroulé) et plan de musculation.
-import type { ApiPlanExercise, ApiPlannedRunDetail } from '../core/api-types';
+import type { ApiPlanExercise, ApiPlannedRunDetail, ApiRunBlockStep } from '../core/api-types';
 
 import { mapPlanned } from './athlete.mappers';
 import { blocksToSegments, describeBlocks } from './run-blocks';
@@ -68,6 +68,10 @@ export function mapStrengthPlan(plan: ApiPlannedRunDetail['strengthPlan']): Stre
   };
 }
 
+/** Bloc principal dont l'allure vient de la VMA : c'est lui que la forme du jour décale. */
+const isAdjustable = (step: ApiRunBlockStep) =>
+  step.role === 'main' && Boolean(step.paceSource?.resolvedFromVma) && Boolean(step.paceSource?.mode) && step.paceSource?.mode !== 'absolute' && !step.paceSource?.overridden;
+
 export function mapPlannedDetail(raw: ApiPlannedRunDetail, vma?: number, coachName?: string): PlannedSessionDetail {
   // Les totaux manquants sont estimés depuis les blocs par `mapPlanned`.
   const base = mapPlanned(raw, coachName, vma);
@@ -93,5 +97,7 @@ export function mapPlannedDetail(raw: ApiPlannedRunDetail, vma?: number, coachNa
     ].filter((item) => item.text),
     strength: raw.activityType === 'strength' ? mapStrengthPlan(raw.strengthPlan) : undefined,
     linkedRunId,
+    context: raw.context ? { fatigue: raw.context.fatigue ?? null, weekType: raw.context.weekType ?? null } : undefined,
+    adjustable: running && (raw.runBlocks ?? []).some((block) => [block, ...(block.children ?? [])].some(isAdjustable)),
   };
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, Card, ChoicePill, Field, Screen, Section, StateView, Text } from '@/components/ui';
+import { useSpace } from '@/features/auth/session';
 import { TemplateItem } from '@/features/coach/template-item';
 import { useTemplates, type TemplateRow } from '@/features/coach/templates';
 import { MainAppBar } from '@/features/shell/main-app-bar';
@@ -20,6 +21,7 @@ const FILTERS: { value: SportFilter; label: string }[] = [
 
 export default function LibraryScreen() {
   const router = useRouter();
+  const { hasFeature } = useSpace();
   const { width } = useWindowDimensions();
   const { data, loading, error, refetch } = useTemplates();
   const [sport, setSport] = useState<SportFilter>('all');
@@ -45,6 +47,7 @@ export default function LibraryScreen() {
         </View>
         <Text variant="body2">Vos séances types, prêtes à planifier.</Text>
         <Button label="Mes exercices de muscu" variant="ghost" size="sm" icon="dumbbell" onPress={() => router.push('/pro/exercices')} style={styles.exercises} />
+        {hasFeature('prepas') ? <Button label="Mes prépas" variant="ghost" size="sm" icon="calendar" onPress={() => router.push('/pro/prepas')} style={styles.prepas} /> : null}
       </Section>
 
       <Section style={styles.filters}>
@@ -102,4 +105,5 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 16 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   exercises: { alignSelf: 'flex-start', marginTop: 8 },
+  prepas: { alignSelf: 'flex-start' },
 });

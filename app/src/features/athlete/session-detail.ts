@@ -69,6 +69,10 @@ export function mapStrengthPlan(plan: ApiPlannedRunDetail['strengthPlan']): Stre
   };
 }
 
+/** Bloc principal dont l'allure vient de la VMA : c'est lui que la forme du jour décale. */
+const isAdjustable = (step: NonNullable<ApiPlannedRunDetail['runBlocks']>[number]) =>
+  step.role === 'main' && Boolean(step.paceSource?.resolvedFromVma) && Boolean(step.paceSource?.mode) && step.paceSource?.mode !== 'absolute' && !step.paceSource?.overridden;
+
 export function mapPlannedDetail(raw: ApiPlannedRunDetail, vma?: number, coachName?: string): PlannedSessionDetail {
   // Les totaux manquants sont estimés depuis les blocs par `mapPlanned`.
   const base = mapPlanned(raw, coachName, vma);
@@ -95,5 +99,7 @@ export function mapPlannedDetail(raw: ApiPlannedRunDetail, vma?: number, coachNa
     strength: raw.activityType === 'strength' ? mapStrengthPlan(raw.strengthPlan) : undefined,
     linkedRunId,
     linkedOther: raw.linkedOtherActivity && typeof raw.linkedOtherActivity === 'object' ? mapOtherActivity(raw.linkedOtherActivity) : undefined,
+    context: raw.context ? { fatigue: raw.context.fatigue ?? null, weekType: raw.context.weekType ?? null } : undefined,
+    adjustable: running && (raw.runBlocks ?? []).some((block) => [block, ...(block.children ?? [])].some(isAdjustable)),
   };
 }

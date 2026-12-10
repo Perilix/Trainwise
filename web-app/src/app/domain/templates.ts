@@ -47,7 +47,7 @@ function pacePercent(pace?: ApiPaceConfig) {
 
 function toPaceSource(pace?: ApiPaceConfig): ApiPaceSource | null {
   const percent = pacePercent(pace);
-  return percent ? { mode: 'zone', zone: pace?.zone ?? null, vmaPercent: percent } : null;
+  return percent ? { mode: 'zone', zone: pace?.zone ?? null, vmaPercent: percent, index: pace?.index ?? null } : null;
 }
 
 // Une séance type exprime l'allure en zone ou % VMA : on la ramène au format des séances planifiées.
@@ -66,7 +66,7 @@ export const templateRunBlocks = (blocks: ApiSessionTemplate['runBlocks']): ApiR
 
 // Éditeur → séance type : on stocke la zone ou le %, jamais une allure calculée.
 function toPaceConfig(pace: string | null | undefined, source: ApiPaceSource | null | undefined): NonNullable<ApiPaceConfig> {
-  if (source?.mode === 'zone' || source?.mode === 'vmaPercent') return { mode: 'zone', zone: source.zone ?? null, vmaPercent: source.vmaPercent ?? null, absolute: null };
+  if (source?.mode === 'zone' || source?.mode === 'vmaPercent') return { mode: 'zone', zone: source.zone ?? null, vmaPercent: source.vmaPercent ?? null, absolute: null, index: source.index ?? null };
   return { mode: 'absolute', zone: null, vmaPercent: null, absolute: pace || null };
 }
 
@@ -133,8 +133,8 @@ const withExerciseId = (item?: ApiPlanExercise): ApiPlanExercise | undefined =>
 
 /** Séance planifiée → séance type : l'allure repasse en zone ou % de VMA, sinon en allure fixe. */
 function toTemplatePace(pace: string | null | undefined, source: ApiPaceSource | null | undefined): ApiPaceConfig {
-  if (source?.zone) return { mode: 'zone', zone: source.zone, vmaPercent: source.vmaPercent ?? null };
-  if (source?.vmaPercent) return { mode: 'vmaPercent', vmaPercent: source.vmaPercent };
+  if (source?.zone) return { mode: 'zone', zone: source.zone, vmaPercent: source.vmaPercent ?? null, index: source.index ?? null };
+  if (source?.vmaPercent) return { mode: 'vmaPercent', vmaPercent: source.vmaPercent, index: source.index ?? null };
   return pace ? { mode: 'absolute', absolute: pace } : null;
 }
 

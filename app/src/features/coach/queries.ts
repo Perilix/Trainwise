@@ -429,6 +429,11 @@ export function useCoachActions() {
       invalidateApiCache();
       return result;
     },
+    async updateAthleteRaceIndexes(athleteId: string, indexes: { k5: number | null; k10: number | null; half: number | null; marathon: number | null }) {
+      if (!live) return;
+      await api(`${athletePath(athleteId)}/race-indexes`, { method: 'PATCH', body: indexes });
+      invalidateApiCache();
+    },
     async updateAthleteVma(athleteId: string, vma: number) {
       if (!live) return;
       await api(`${athletePath(athleteId)}/vma`, { method: 'PATCH', body: { vma } });

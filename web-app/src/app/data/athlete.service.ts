@@ -244,6 +244,11 @@ export class AthleteService {
 
   // ---------- Écritures ----------
 
+  /** Forme du jour : la fatigue et le type de semaine déclarés décalent les allures de la séance. */
+  setSessionContext(id: string, body: { fatigue: number | null; weekType: string | null }) {
+    return this.api.patch(`/api/planning/${encodeURIComponent(id)}/context`, body).pipe(tap(() => this.api.invalidate()));
+  }
+
   setSessionStatus(id: string, status: 'planned' | 'completed' | 'skipped') {
     return this.api.patch(`/api/planning/${encodeURIComponent(id)}/status`, { status }).pipe(this.refresh());
   }

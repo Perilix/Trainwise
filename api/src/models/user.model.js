@@ -140,6 +140,13 @@ const userSchema = new mongoose.Schema({
     max: 300,
     default: null
   },
+  // Indices de course du calcul d'allure du club, de 0 à 6, posés par le coach.
+  raceIndexes: {
+    k5: { type: Number, min: 0, max: 6, default: null },
+    k10: { type: Number, min: 0, max: 6, default: null },
+    half: { type: Number, min: 0, max: 6, default: null },
+    marathon: { type: Number, min: 0, max: 6, default: null }
+  },
   vma: {
     type: Number,
     min: 8,

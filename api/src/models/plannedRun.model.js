@@ -9,6 +9,8 @@ const runBlockStepFields = {
   distance: { type: Number, default: null }, // km, si mode='distance'
   duration: { type: Number, default: null }, // minutes, si mode='duration'
   pace: { type: String, default: null }, // "mm:ss" /km — valeur finale affichée à l'athlète
+  // Allure prévue par le coach, gardée quand la forme du jour a décalé `pace`.
+  basePace: { type: String, default: null },
   repetitions: { type: Number, default: 1, min: 1 },
   description: { type: String, default: '' },
   recoveryMode: { type: String, enum: ['distance', 'duration', null], default: null },
@@ -21,6 +23,7 @@ const runBlockStepFields = {
     mode: { type: String, enum: ['absolute', 'vmaPercent', 'zone', null], default: null },
     zone: { type: String, default: null },
     vmaPercent: { type: Number, default: null },
+    index: { type: String, default: null },
     resolvedFromVma: { type: Number, default: null },
     overridden: { type: Boolean, default: false }
   },
@@ -178,6 +181,18 @@ const plannedRunSchema = new mongoose.Schema({
     default: null
   },
 
+  // Séance issue d'une prépa programmée par le coach. `assignment` est commun à
+  // toutes les séances d'une même programmation ; `label` (A, B…) et `name`
+  // permettent à l'athlète de distinguer deux prépas menées en parallèle.
+  prepa: {
+    ref: { type: mongoose.Schema.Types.ObjectId, ref: 'Prepa', default: null },
+    assignment: { type: mongoose.Schema.Types.ObjectId, default: null },
+    name: { type: String, default: null },
+    label: { type: String, default: null },
+    week: { type: Number, default: null },
+    weekType: { type: String, default: null }
+  },
+
   status: {
     type: String,
     enum: ['planned', 'completed', 'skipped'],
@@ -186,6 +201,20 @@ const plannedRunSchema = new mongoose.Schema({
   // true si la séance a été marquée sautée automatiquement par le job quotidien
   // (date passée sans activité). Un import tardif peut encore la matcher.
   autoSkipped: {
+    type: Boolean,
+    default: false
+  },
+  // Forme du jour, déclarée par l'athlète avant la séance : fatigue de −2 (très
+  // fatigué) à +2 (très en forme) et type de semaine qu'il vit réellement.
+  // Décale les allures des blocs principaux (services/clubPace.js).
+  context: {
+    fatigue: { type: Number, min: -2, max: 2, default: null },
+    weekType: { type: String, default: null },
+    updatedAt: { type: Date, default: null }
+  },
+  // Deux prépas proposaient une séance ce jour-là et l'athlète a fait l'autre :
+  // celle-ci est classée sans compter comme une séance sautée.
+  notChosen: {
     type: Boolean,
     default: false
   },
@@ -240,5 +269,6 @@ const plannedRunSchema = new mongoose.Schema({
 // Index pour récupérer efficacement les séances d'un utilisateur
 plannedRunSchema.index({ user: 1, date: 1 });
 plannedRunSchema.index({ user: 1, status: 1 });
+plannedRunSchema.index({ user: 1, 'prepa.assignment': 1 });
 
 module.exports = mongoose.model('PlannedRun', plannedRunSchema);
