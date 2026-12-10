@@ -45,6 +45,16 @@ type NavItem = { label: string; icon: string; link: string; badge?: () => number
 
       <div class="spacer"></div>
 
+      @if (auth.space(); as space) {
+        <div class="space">
+          <span class="space-mark" [style.background]="space.color">{{ spaceInitials() }}</span>
+          <div class="grow stack">
+            <span class="role">Espace</span>
+            <span class="name truncate">{{ space.name }}</span>
+          </div>
+        </div>
+      }
+
       <button class="nav-item" type="button" (click)="theme.toggle()">
         <tw-icon [name]="theme.resolved() === 'dark' ? 'sun' : 'moon'" [size]="20" />
         <span class="grow">{{ theme.resolved() === 'dark' ? 'Thème clair' : 'Thème sombre' }}</span>
@@ -177,6 +187,29 @@ type NavItem = { label: string; icon: string; link: string; badge?: () => number
         min-height: 24px;
       }
 
+      .space {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border-radius: var(--r-sm);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .space-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
       .sep {
         height: 1px;
         background: rgba(255, 255, 255, 0.12);
@@ -248,4 +281,14 @@ export class SidebarComponent {
 
   readonly nav = computed(() => (this.auth.isCoach() ? this.coachNav : this.athleteNav));
   readonly settingsLink = computed(() => (this.auth.isCoach() ? '/coach/profil' : '/profil'));
+  /** « Bordeaux Athlé » → « BA ». */
+  readonly spaceInitials = computed(() =>
+    (this.auth.space()?.name ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join('')
+      .toUpperCase(),
+  );
 }

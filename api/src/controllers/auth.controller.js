@@ -4,6 +4,7 @@ const User = require('../models/user.model');
 const { verifyGoogleToken, verifyAppleToken } = require('../services/socialAuth.service');
 const { cloudinary } = require('../config/cloudinary');
 const emailService = require('../services/email.service');
+const { spaceFor } = require('../services/space.service');
 
 // Generate JWT token
 const publicUser = (user) => ({
@@ -74,6 +75,7 @@ exports.register = async (req, res) => {
       token,
       user: {
         id: user._id,
+        space: await spaceFor(user),
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
@@ -136,6 +138,7 @@ exports.login = async (req, res) => {
       token,
       user: {
         id: user._id,
+        space: await spaceFor(user),
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
@@ -199,7 +202,7 @@ const socialSignIn = async ({ res, provider, profile, fallbackName }) => {
     });
   }
 
-  res.json({ token: generateToken(user._id), user: publicUser(user) });
+  res.json({ token: generateToken(user._id), user: { ...publicUser(user), space: await spaceFor(user) } });
 };
 
 // Connexion Google (jeton d'identité obtenu côté app)
@@ -232,6 +235,7 @@ exports.getMe = async (req, res) => {
     const user = await User.findById(req.user.id);
     res.json({
       id: user._id,
+      space: await spaceFor(user),
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
@@ -407,6 +411,7 @@ exports.updateProfile = async (req, res) => {
 
     res.json({
       id: user._id,
+      space: await spaceFor(user),
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
@@ -493,6 +498,7 @@ exports.uploadAvatar = async (req, res) => {
 
     res.json({
       id: user._id,
+      space: await spaceFor(user),
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
@@ -539,6 +545,7 @@ exports.deleteAvatar = async (req, res) => {
 
     res.json({
       id: user._id,
+      space: await spaceFor(user),
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,

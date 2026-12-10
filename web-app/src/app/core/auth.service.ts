@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 
@@ -28,6 +28,23 @@ export class AuthService {
     const user = this._user();
     return user ? `${user.firstName} ${user.lastName}`.trim() : '';
   });
+  /** Espace (club, structure) du compte, ou `null` : l'application standard. */
+  readonly space = computed(() => this._user()?.space ?? null);
+
+  constructor() {
+    // La couleur de l'espace teinte ses fonctionnalités réservées (`--space` dans styles.scss).
+    effect(() => {
+      const color = this.space()?.color;
+      const root = document.documentElement.style;
+      if (color && /^#[0-9a-f]{6}$/i.test(color)) root.setProperty('--space', color);
+      else root.removeProperty('--space');
+    });
+  }
+
+  /** Vrai si l'espace du compte possède la fonctionnalité. L'API refait le contrôle de son côté. */
+  hasFeature(feature: string): boolean {
+    return !!this.space()?.features.includes(feature);
+  }
 
   get token(): string | null {
     try {

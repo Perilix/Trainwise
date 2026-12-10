@@ -4,7 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { BackBar, Button, Card, Field, FormError, Screen, Section, Text } from '@/components/ui';
 import { useAccountActions } from '@/features/settings/account-actions';
-import { useSession } from '@/features/auth/session';
+import { useSession, useSpace } from '@/features/auth/session';
 import { useTheme } from '@/theme/theme-provider';
 
 /** Compte : identité, adresse email, mot de passe, suppression du compte. */
@@ -12,6 +12,7 @@ export function AccountScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { user, signOut } = useSession();
+  const { space } = useSpace();
   const { updateIdentity, changeEmail, changePassword, deleteAccount } = useAccountActions();
 
   const [firstName, setFirstName] = useState(() => user?.firstName ?? '');
@@ -115,6 +116,20 @@ export function AccountScreen() {
     <Screen>
       <BackBar title="Mon compte" />
 
+      {space ? (
+        <Section style={styles.tight}>
+          <Card style={styles.space}>
+            <View style={[styles.spaceMark, { backgroundColor: space.color }]} />
+            <View style={styles.spaceText}>
+              <Text variant="caption" color="text2">
+                Espace
+              </Text>
+              <Text variant="h3">{space.name}</Text>
+            </View>
+          </Card>
+        </Section>
+      ) : null}
+
       <Section style={styles.tight}>
         <Card style={styles.gap}>
           <Text variant="sectionTitle">Identité</Text>
@@ -173,5 +188,8 @@ export function AccountScreen() {
 const styles = StyleSheet.create({
   tight: { paddingBottom: 12 },
   gap: { gap: 12 },
+  space: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  spaceMark: { width: 36, height: 36, borderRadius: 10 },
+  spaceText: { flex: 1, gap: 2 },
   signOut: { marginTop: 16, alignItems: 'center' },
 });
