@@ -6,14 +6,15 @@ import type { ApiWeekType } from '@/lib/api-types';
 import { useTheme } from '@/theme/theme-provider';
 import { radius } from '@/theme/tokens';
 
-import { weekTypeLabel, weekTypeTone } from './prepas';
+import { prepaTint, weekTypeLabel, weekTypeTone } from './prepas';
 
 /** Lettre d'une prépa (A, B…) : ce qui distingue deux prépas menées en parallèle. */
-export function PrepaLetter({ label, size = 22 }: { label: string; size?: number }) {
-  const { colors } = useTheme();
+export function PrepaLetter({ label, size = 22, color }: { label: string; size?: number; color?: string }) {
+  const { scheme } = useTheme();
+  const tint = prepaTint(color, scheme);
   return (
-    <View style={[styles.letter, { width: size, height: size, borderRadius: size / 3.2, backgroundColor: colors.primary }]}>
-      <Text variant="caption" style={{ color: colors.onPrimary, fontSize: size * 0.55, lineHeight: size, fontWeight: '700' }}>
+    <View style={[styles.letter, { width: size, height: size, borderRadius: size / 3.2, backgroundColor: tint.ink }]}>
+      <Text variant="caption" style={{ color: tint.soft, fontSize: size * 0.55, lineHeight: size, fontWeight: '700' }}>
         {label}
       </Text>
     </View>
@@ -38,7 +39,7 @@ export function WeekTypeChip({ type }: { type: ApiWeekType | null | undefined })
 export function PrepaTag({ prepa }: { prepa: PrepaMark }) {
   return (
     <View style={styles.tag} accessible accessibilityLabel={`Prépa ${prepa.label}, ${prepa.name}${prepa.week ? `, semaine ${prepa.week}` : ''}`}>
-      <PrepaLetter label={prepa.label} />
+      <PrepaLetter label={prepa.label} color={prepa.color} />
       <Text variant="caption" color="ink" numberOfLines={1} style={styles.tagName}>
         {prepa.name}
         {prepa.week ? ` · S${prepa.week}` : ''}

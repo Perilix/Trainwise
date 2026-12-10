@@ -4,7 +4,7 @@ const SessionTemplate = require('../models/sessionTemplate.model');
 const PlannedRun = require('../models/plannedRun.model');
 const User = require('../models/user.model');
 const CoachAthlete = require('../models/coachAthlete.model');
-const { WEEK_TYPES } = require('../constants/weekTypes');
+const { WEEK_TYPES, PREPA_COLORS } = require('../constants/weekTypes');
 const { plannedRunPayload } = require('../services/templateAssign.service');
 const { createNotification } = require('./notification.controller');
 
@@ -74,6 +74,7 @@ exports.createPrepa = async (req, res) => {
       coach: req.user._id,
       name: req.body.name,
       description: req.body.description || '',
+      color: PREPA_COLORS.includes(req.body.color) ? req.body.color : 'bleu',
       weeks: await cleanWeeks(req.body.weeks, req.user._id)
     });
     res.status(201).json(prepa);
@@ -89,6 +90,7 @@ exports.updatePrepa = async (req, res) => {
 
     if (req.body.name !== undefined) prepa.name = req.body.name;
     if (req.body.description !== undefined) prepa.description = req.body.description || '';
+    if (PREPA_COLORS.includes(req.body.color)) prepa.color = req.body.color;
     if (req.body.weeks !== undefined) prepa.weeks = await cleanWeeks(req.body.weeks, req.user._id);
     await prepa.save();
     res.json(prepa);
@@ -117,6 +119,7 @@ exports.duplicatePrepa = async (req, res) => {
       coach: req.user._id,
       name: `${prepa.name} (copie)`.slice(0, 80),
       description: prepa.description,
+      color: prepa.color,
       weeks: prepa.toObject().weeks
     });
     res.status(201).json(copy);
@@ -238,12 +241,12 @@ exports.schedulePrepa = async (req, res) => {
         if (ids.length) removed += (await PlannedRun.deleteMany({ _id: { $in: ids } })).deletedCount;
       }
 
-      // Première lettre libre parmi les prépas encore en cours de l'athlète.
+      // Première lettre libre parmi les prépas de l'athlète sur la période, faites ou non :
+      // une séance déjà réalisée garde sa lettre, la nouvelle prépa ne doit pas la reprendre.
       const running = await PlannedRun.distinct('prepa.label', {
         user: athlete._id,
-        status: 'planned',
         'prepa.assignment': { $ne: null },
-        date: { $gte: new Date(Date.now() - DAY_MS) }
+        date: { $gte: new Date(Math.min(Date.now(), monday.getTime()) - DAY_MS) }
       });
       const label = [...LABELS].find((letter) => !running.includes(letter)) || 'A';
       const assignment = new mongoose.Types.ObjectId();
@@ -261,6 +264,7 @@ exports.schedulePrepa = async (req, res) => {
                 assignment,
                 name: prepa.name,
                 label,
+                color: prepa.color || 'bleu',
                 week: day.weekIndex + 1,
                 weekType: day.weekType
               }

@@ -7,7 +7,8 @@ import { formatDayLong, toIsoDay } from '../../core/format';
 import { load } from '../../core/load';
 import { ToastService } from '../../core/toast.service';
 import { CoachService } from '../../data/coach.service';
-import { DAY_LABELS, WEEK_TYPES, mondayOf, prepaSummary, sessionCount, templateMeta, weekKm, weekTypeLabel, weekTypeTone } from '../../domain/prepas';
+import { DAY_LABELS, WEEK_TYPES, mondayOf, prepaSummary, sessionCount, templateMeta, weekTypeLabel, weekTypeTone } from '../../domain/prepas';
+import { PREPA_COLORS, SPORT_CLASS, isQuality, prepaColorClass } from '../../domain/sports';
 import { AvatarComponent } from '../../ui/avatar.component';
 import { IconComponent } from '../../ui/icon.component';
 import { PageHeaderComponent } from '../../ui/page-header.component';
@@ -104,7 +105,11 @@ import { StateViewComponent } from '../../ui/state-view.component';
                 <div class="summary">
                   <div class="stat"><span class="caption muted">Durée</span><span class="value num">{{ prepa.weeks.length }} sem.</span></div>
                   <div class="stat"><span class="caption muted">Séances</span><span class="value num">{{ count(prepa) }}</span></div>
-                  <div class="stat"><span class="caption muted">Volume moyen</span><span class="value num">{{ averageKm(prepa) }} km / sem.</span></div>
+                  <div class="stat"><span class="caption muted">Programmée</span><span class="value num">{{ prepa.usageCount }} fois</span></div>
+                  <div class="stat">
+                    <span class="caption muted">Couleur chez l'athlète</span>
+                    <span class="value"><span class="color-dot" [class]="'color-dot ' + colorClass(prepa.color)"></span>{{ colorLabel(prepa.color) }}</span>
+                  </div>
                 </div>
 
                 <div class="weeks-head">
@@ -126,7 +131,6 @@ import { StateViewComponent } from '../../ui/state-view.component';
                     @for (day of days; track day) {
                       <span>{{ day }}</span>
                     }
-                    <span class="right">Volume</span>
                   </div>
                   @for (row of visibleWeeks(); track row.index) {
                     <div class="wk">
@@ -134,12 +138,11 @@ import { StateViewComponent } from '../../ui/state-view.component';
                       <span><span class="wt" [class]="'wt wt-' + tone(row.week.type)">{{ typeLabel(row.week.type) }}</span></span>
                       @for (cell of row.cells; track $index) {
                         @if (cell) {
-                          <span class="s" [class.q]="cell.quality" [title]="cell.title">{{ cell.name }}</span>
+                          <span class="s" [class]="'s ' + cell.sportClass" [class.q]="cell.quality" [title]="cell.title">{{ cell.name }}</span>
                         } @else {
                           <span class="s r">Repos</span>
                         }
                       }
-                      <span class="small num muted right">{{ row.km ? row.km + ' km' : '—' }}</span>
                     </div>
                   } @empty {
                     <p class="small muted pad">Aucune semaine de ce type.</p>
@@ -433,7 +436,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
 
       .wk {
         display: grid;
-        grid-template-columns: 30px 150px repeat(7, minmax(72px, 1fr)) 60px;
+        grid-template-columns: 30px 150px repeat(7, minmax(72px, 1fr));
         gap: 8px;
         align-items: center;
         min-height: 46px;
@@ -454,7 +457,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
       /* Le nom tient sur deux lignes : « Endurance 45 min » ne doit pas finir en « Endura… ». */
       .s {
         border-radius: 8px;
-        background: var(--subtle);
+        background: var(--s-soft, var(--subtle));
         padding: 4px 8px;
         font-size: 12px;
         font-weight: 500;
@@ -465,10 +468,21 @@ import { StateViewComponent } from '../../ui/state-view.component';
         -webkit-box-orient: vertical;
       }
 
+      /* Séance de qualité : contour à la couleur du sport. */
       .s.q {
-        background: var(--accent-soft);
-        color: var(--accent-ink);
+        box-shadow: inset 0 0 0 1.5px var(--s-ink, var(--accent-ink));
         font-weight: 600;
+      }
+
+      .color-dot {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border-radius: var(--r-pill);
+        background: var(--p-soft);
+        box-shadow: inset 0 0 0 2px var(--p-ink);
+        margin-right: 8px;
+        vertical-align: -1px;
       }
 
       .s.r {
@@ -649,7 +663,6 @@ export class CoachPrepasPage {
       .map((week, index) => ({
         index,
         week,
-        km: weekKm(week),
         cells: this.days.map((_, day) => {
           const template = week.sessions.find((session) => session.day === day)?.template;
           if (!template) return null;
@@ -657,7 +670,8 @@ export class CoachPrepasPage {
           return {
             name: template.name,
             title: meta ? `${template.name} · ${meta}` : template.name,
-            quality: ['fractionne', 'tempo', 'cotes', 'fartlek'].includes(template.sessionType),
+            quality: isQuality(template.sessionType),
+            sportClass: SPORT_CLASS[template.sport],
           };
         }),
       }))
@@ -706,15 +720,17 @@ export class CoachPrepasPage {
     });
   }
 
+  colorClass = prepaColorClass;
+
+  colorLabel(color: string | undefined) {
+    return PREPA_COLORS.find((option) => option.value === color)?.label ?? 'Bleu';
+  }
+
   summary = prepaSummary;
   count = sessionCount;
   tone = weekTypeTone;
   typeLabel = weekTypeLabel;
 
-  averageKm(prepa: ApiPrepa) {
-    if (!prepa.weeks.length) return 0;
-    return Math.round(prepa.weeks.reduce((sum, week) => sum + weekKm(week), 0) / prepa.weeks.length);
-  }
 
   usage(prepa: ApiPrepa) {
     if (!prepa.usageCount) return 'Jamais programmée';

@@ -350,6 +350,8 @@ export type ApiPrepa = {
   _id: string;
   name: string;
   description: string;
+  /** Couleur des séances de cette prépa dans le planning de l'athlète. */
+  color?: string;
   weeks: ApiPrepaWeek[];
   usageCount: number;
   lastUsedAt: string | null;
@@ -370,6 +372,7 @@ export type ApiPrepaMark = {
   name: string | null;
   /** Lettre de la prépa dans le planning de l'athlète : A, B… */
   label: string | null;
+  color?: string | null;
   week: number | null;
   weekType: ApiWeekType | null;
 };

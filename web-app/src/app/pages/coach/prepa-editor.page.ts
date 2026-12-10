@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { ApiError } from '../../core/api.service';
@@ -6,9 +7,11 @@ import type { ApiPrepaTemplate, ApiWeekType } from '../../core/api-types';
 import { load } from '../../core/load';
 import { ToastService } from '../../core/toast.service';
 import { CoachService } from '../../data/coach.service';
-import { SESSION_TYPE_LABELS } from '../../domain/athlete.mappers';
 import { DAY_LABELS, DAY_NAMES, WEEK_TYPES, templateMeta, weekTypeTone } from '../../domain/prepas';
+import { SPORT_CLASS, SPORT_FILTERS, PREPA_COLORS, prepaColorClass, type SportKey } from '../../domain/sports';
+import { mapTemplateRow } from '../../domain/templates';
 import { IconComponent } from '../../ui/icon.component';
+import { TemplateCardComponent } from '../../ui/template-card.component';
 import { StateViewComponent } from '../../ui/state-view.component';
 
 /** Une semaine en cours d'édition : son type et une séance au plus par jour. */
@@ -42,7 +45,7 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
   selector: 'tw-coach-prepa-editor',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, StateViewComponent],
+  imports: [IconComponent, NgTemplateOutlet, StateViewComponent, TemplateCardComponent],
   template: `
     <main class="page">
       <header class="head">
@@ -59,6 +62,26 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
             [value]="description()"
             (input)="description.set(value($event))"
           />
+          <div class="colors" role="radiogroup" aria-label="Couleur dans le planning de l'athlète">
+            <span class="caption muted">Couleur dans le planning de l'athlète</span>
+            @for (option of colors; track option.value) {
+              <button
+                type="button"
+                class="swatch"
+                role="radio"
+                [class]="'swatch ' + colorClass(option.value)"
+                [class.on]="color() === option.value"
+                [attr.aria-checked]="color() === option.value"
+                [attr.aria-label]="option.label"
+                [title]="option.label"
+                (click)="color.set(option.value)"
+              >
+                @if (color() === option.value) {
+                  <tw-icon name="check" [size]="14" [strokeWidth]="3" />
+                }
+              </button>
+            }
+          </div>
         </div>
         <div class="actions">
           <span class="chip">{{ weeks().length }} semaine{{ weeks().length > 1 ? 's' : '' }} · {{ total() }} séance{{ total() > 1 ? 's' : '' }}</span>
@@ -116,9 +139,8 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
                     (drop)="drop($event, w, d)"
                   >
                     @if (slot) {
-                      <div class="session" [class.q]="quality(slot)" draggable="true" (dragstart)="dragCell($event, w, d)" (dragend)="endDrag()">
-                        <span class="s-name">{{ slot.name }}</span>
-                        <span class="s-meta">{{ meta(slot) }}</span>
+                      <div class="session" draggable="true" (dragstart)="dragCell($event, w, d)" (dragend)="endDrag()" [title]="slot.name + (meta(slot) ? ' · ' + meta(slot) : '')">
+                        <tw-template-card [compact]="true" [name]="slot.name" [sport]="slot.sport" [sessionType]="slot.sessionType" [segments]="segmentsOf(slot._id)" />
                         <button type="button" class="remove" (click)="clear(w, d)" [attr.aria-label]="'Retirer ' + slot.name + ' du ' + dayNames[d]">
                           <tw-icon name="close" [size]="13" [strokeWidth]="2.5" />
                         </button>
@@ -146,18 +168,11 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
           <aside class="card lib">
             <span class="h2">Vos séances</span>
             <span class="caption muted">Glissez une séance sur un jour, ou cliquez sur « + » dans la grille.</span>
-            <div class="search">
-              <tw-icon name="search" [size]="16" />
-              <input placeholder="Rechercher…" aria-label="Rechercher une séance" [value]="search()" (input)="search.set(value($event))" />
-            </div>
+            <ng-container [ngTemplateOutlet]="filters" />
             <div class="lib-list scroll-y">
               @for (template of filtered(); track template._id) {
                 <div class="lib-item" draggable="true" (dragstart)="dragLibrary($event, template)" (dragend)="endDrag()">
-                  <div class="stack grow min">
-                    <span class="h3 truncate">{{ template.name }}</span>
-                    <span class="caption muted truncate">{{ caption(template) }}</span>
-                  </div>
-                  <span class="grip" aria-hidden="true">⋮⋮</span>
+                  <tw-template-card [name]="template.name" [sport]="template.sport" [sessionType]="template.sessionType" [meta]="meta(template)" [segments]="segmentsOf(template._id)" />
                 </div>
               } @empty {
                 <p class="small muted">{{ templates.loading() ? 'Chargement…' : 'Aucune séance type. Créez-en dans l’onglet Séances.' }}</p>
@@ -176,15 +191,13 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
                 <tw-icon name="close" [size]="18" />
               </button>
             </div>
-            <div class="search mt">
-              <tw-icon name="search" [size]="16" />
-              <input placeholder="Rechercher…" aria-label="Rechercher une séance" [value]="search()" (input)="search.set(value($event))" />
+            <div class="mt stack-gap">
+              <ng-container [ngTemplateOutlet]="filters" />
             </div>
             <div class="pick-list scroll-y">
               @for (template of filtered(); track template._id) {
                 <button type="button" class="pick" (click)="place(target.week, target.day, template)">
-                  <span class="h3 truncate grow">{{ template.name }}</span>
-                  <span class="caption muted">{{ caption(template) }}</span>
+                  <tw-template-card [name]="template.name" [sport]="template.sport" [sessionType]="template.sessionType" [meta]="meta(template)" [segments]="segmentsOf(template._id)" />
                 </button>
               } @empty {
                 <p class="small muted">Aucune séance type ne correspond.</p>
@@ -194,6 +207,27 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
         </div>
       }
     </main>
+
+    <ng-template #filters>
+      <div class="sports" role="radiogroup" aria-label="Filtrer par sport">
+        @for (option of sportFilters; track option.value) {
+          <button
+            type="button"
+            role="radio"
+            [class]="'sport-pill ' + sportClass(option.value)"
+            [class.on]="sport() === option.value"
+            [attr.aria-checked]="sport() === option.value"
+            (click)="sport.set(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      <div class="search">
+        <tw-icon name="search" [size]="16" />
+        <input placeholder="Rechercher…" aria-label="Rechercher une séance" [value]="search()" (input)="search.set(value($event))" />
+      </div>
+    </ng-template>
   `,
   styles: [
     `
@@ -378,33 +412,52 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
         flex: 1;
         min-width: 0;
         display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 8px;
-        border-radius: 10px;
-        background: var(--subtle);
         cursor: grab;
       }
 
-      .session.q {
-        background: var(--accent-soft);
+      .session tw-template-card {
+        flex: 1;
       }
 
-      .s-name {
-        font-size: 12px;
-        line-height: 16px;
-        font-weight: 600;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
+      .colors {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding-top: 6px;
       }
 
-      .s-meta {
-        font-size: 11px;
-        line-height: 14px;
-        color: var(--text2);
+      .swatch {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--r-pill);
+        background: var(--p-soft);
+        color: var(--surface);
+        box-shadow: inset 0 0 0 2px var(--p-ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
+
+      /* Couleur choisie : pastille pleine et coche, pas seulement un contour. */
+      .swatch.on {
+        background: var(--p-ink);
+      }
+
+      .sports {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .stack-gap {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+
+
 
       .remove {
         position: absolute;
@@ -479,24 +532,10 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
       }
 
       .lib-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 10px;
-        border-radius: var(--r-md);
-        border: 1px solid var(--border);
-        background: var(--surface);
         cursor: grab;
       }
 
-      .stack.min {
-        min-width: 0;
-      }
 
-      .grip {
-        color: var(--text3);
-        letter-spacing: -2px;
-      }
 
       .mt {
         margin-top: 14px;
@@ -524,31 +563,31 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
       }
 
       .modal {
-        width: 520px;
+        width: 600px;
         max-width: calc(100vw - 48px);
         padding: 24px;
       }
 
+
       .pick-list {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
         margin-top: 12px;
-        max-height: 360px;
+        max-height: 420px;
       }
 
       .pick {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px;
-        border-radius: var(--r-md);
         text-align: left;
-        min-height: 44px;
+        border-radius: var(--r-md);
       }
 
-      .pick:hover {
-        background: var(--bg);
+      .pick tw-template-card {
+        height: 100%;
+      }
+
+      .pick:hover tw-template-card {
+        border-color: var(--border-strong);
       }
     `,
   ],
@@ -569,6 +608,11 @@ export class CoachPrepaEditorPage {
 
   readonly name = signal('');
   readonly description = signal('');
+  readonly color = signal<string>('bleu');
+  readonly sport = signal<SportKey | 'all'>('all');
+  readonly colors = PREPA_COLORS;
+  readonly sportFilters = SPORT_FILTERS;
+  readonly colorClass = prepaColorClass;
   readonly weeks = signal<Week[]>([emptyWeek(), emptyWeek(), emptyWeek(), emptyWeek()]);
   readonly loading = signal(false);
   readonly loadError = signal('');
@@ -585,8 +629,12 @@ export class CoachPrepaEditorPage {
 
   readonly filtered = computed(() => {
     const query = this.search().trim().toLowerCase();
-    return (this.templates.data() ?? []).filter((template) => !query || template.name.toLowerCase().includes(query));
+    const sport = this.sport();
+    return (this.templates.data() ?? []).filter((template) => (sport === 'all' || template.sport === sport) && (!query || template.name.toLowerCase().includes(query)));
   });
+
+  /** Profil de chaque séance type, par identifiant : les cases de la grille n'en connaissent que le nom. */
+  private readonly profiles = computed(() => new Map((this.templates.data() ?? []).map((template) => [template._id, mapTemplateRow(template).segments])));
 
   constructor() {
     effect(() => {
@@ -598,6 +646,7 @@ export class CoachPrepaEditorPage {
         next: (prepa) => {
           this.name.set(prepa.name);
           this.description.set(prepa.description ?? '');
+          this.color.set(prepa.color ?? 'bleu');
           this.weeks.set(
             prepa.weeks.map((week) => {
               const draft = { ...emptyWeek(), type: week.type };
@@ -618,15 +667,15 @@ export class CoachPrepaEditorPage {
   tone = weekTypeTone;
   meta = templateMeta;
 
-  quality(template: ApiPrepaTemplate) {
-    return ['fractionne', 'tempo', 'cotes', 'fartlek'].includes(template.sessionType);
+  segmentsOf(id: string) {
+    return this.profiles().get(id) ?? [];
   }
 
-  caption(template: ApiPrepaTemplate) {
-    const sport = { running: 'Course', strength: 'Muscu', bike: 'Vélo', swim: 'Natation' }[template.sport];
-    const type = template.sport === 'running' ? (SESSION_TYPE_LABELS[template.sessionType] ?? sport) : sport;
-    return [type, templateMeta(template)].filter(Boolean).join(' · ');
+  sportClass(sport: SportKey | 'all') {
+    return sport === 'all' ? '' : SPORT_CLASS[sport];
   }
+
+
 
   // ---------- Semaines ----------
 
@@ -733,6 +782,7 @@ export class CoachPrepaEditorPage {
     const body = {
       name,
       description: this.description().trim(),
+      color: this.color(),
       weeks: this.weeks().map((week) => ({
         type: week.type,
         sessions: week.days.flatMap((template, day) => (template ? [{ day, template: template._id }] : [])),

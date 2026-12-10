@@ -1,6 +1,7 @@
 import { isChoiceDay } from '../../domain/athlete.mappers';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { weekTypeLabel, weekTypeTone } from '../../domain/prepas';
+import { prepaColorClass } from '../../domain/sports';
 import { Router } from '@angular/router';
 
 import {
@@ -94,8 +95,8 @@ const LEGEND = [
                   @for (session of cell.sessions; track session.id) {
                     <button
                       type="button"
-                      class="pill"
-                      [class.coach]="session.plannedBy === 'coach'"
+                      [class]="'pill ' + (session.prepa ? 'prepa ' + colorClass(session.prepa.color) : '')"
+                      [class.coach]="session.plannedBy === 'coach' && !session.prepa"
                       [class.done]="session.status === 'done'"
                       (click)="open(session.id); $event.stopPropagation()"
                     >
@@ -144,6 +145,12 @@ const LEGEND = [
                   {{ item.label }}
                 </span>
               }
+              @for (prepa of monthPrepas(); track prepa.assignment) {
+                <span class="leg">
+                  <span class="letter swatch-letter" [class]="'letter swatch-letter ' + colorClass(prepa.color)">{{ prepa.label }}</span>
+                  {{ prepa.name }}
+                </span>
+              }
             </div>
           </div>
 
@@ -163,9 +170,9 @@ const LEGEND = [
                     <span class="caption">{{ choiceDay() ? '1 séance sur ' + selectedSessions().length : selectedSessions().length + ' séances' }}</span>
                   </div>
                   @for (option of selectedSessions(); track option.id) {
-                    <button type="button" class="option" [class.on]="option.id === selectedSession().id" [attr.aria-pressed]="option.id === selectedSession().id" (click)="focused.set(option.id)">
+                    <button type="button" class="option" [class]="'option ' + (option.prepa ? 'prepa ' + colorClass(option.prepa.color) : '')" [class.on]="option.id === selectedSession().id" [attr.aria-pressed]="option.id === selectedSession().id" (click)="focused.set(option.id)">
                       @if (option.prepa; as prepa) {
-                        <span class="prepa-letter">{{ prepa.label }}</span>
+                        <span class="prepa-letter tinted">{{ prepa.label }}</span>
                       }
                       <span class="stack grow min">
                         <span class="h3 truncate">{{ option.title }}</span>
@@ -441,6 +448,36 @@ const LEGEND = [
         margin-right: 2px;
       }
 
+      /* Séance d'une prépa : la couleur choisie par le coach, pas le violet générique. */
+      .pill.prepa,
+      .option.prepa {
+        background: var(--p-soft);
+        color: var(--p-ink);
+      }
+
+      .option.prepa {
+        border-color: transparent;
+      }
+
+      .option.prepa .h3 {
+        color: var(--ink);
+      }
+
+      .option.prepa.on {
+        box-shadow: inset 0 0 0 2px var(--p-ink);
+      }
+
+      .prepa-letter.tinted {
+        background: var(--surface);
+        color: var(--p-ink, var(--primary));
+      }
+
+      .swatch-letter {
+        background: var(--p-soft);
+        color: var(--p-ink);
+        box-shadow: inset 0 0 0 1px var(--p-ink);
+      }
+
       .pill.coach {
         background: var(--violet-soft);
         color: var(--violet-ink);
@@ -653,6 +690,15 @@ export class AthletePlanningPage {
   });
   /** Deux prépas le même jour : l'athlète choisit laquelle il fait. */
   readonly choiceDay = computed(() => isChoiceDay(this.selectedSessions()));
+  readonly colorClass = prepaColorClass;
+  /** Les prépas présentes dans le mois affiché, pour la légende : lettre, couleur et nom. */
+  readonly monthPrepas = computed(() => {
+    const seen = new Map<string, NonNullable<PlannedSession['prepa']>>();
+    for (const sessions of Object.values(this.planning.data()?.sessionsByDay ?? {})) {
+      for (const session of sessions) if (session.prepa && !seen.has(session.prepa.assignment)) seen.set(session.prepa.assignment, session.prepa);
+    }
+    return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));
+  });
   readonly weekLabel = weekTypeLabel;
   readonly weekTone = weekTypeTone;
   readonly selectedActivities = computed(() => this.planning.data()?.activitiesByDay[this.selected()] ?? []);

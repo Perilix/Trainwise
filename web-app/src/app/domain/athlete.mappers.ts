@@ -120,7 +120,7 @@ export function mapPlanned(planned: ApiPlannedRun, coachName?: string, vma?: num
 function prepaMark(planned: ApiPlannedRun): PlannedSession['prepa'] {
   const mark = planned.prepa;
   if (!mark?.assignment || !mark.label || !mark.name) return undefined;
-  return { assignment: mark.assignment, label: mark.label, name: mark.name, week: mark.week ?? undefined, weekType: mark.weekType };
+  return { assignment: mark.assignment, label: mark.label, name: mark.name, color: mark.color ?? undefined, week: mark.week ?? undefined, weekType: mark.weekType };
 }
 
 /** Vrai si le jour porte des séances d'au moins deux prépas : l'athlète en choisit une. */

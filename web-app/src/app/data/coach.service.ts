@@ -300,7 +300,7 @@ export class CoachService {
     return this.api.get<ApiPrepa>(`/api/coach/prepas/${encodeURIComponent(id)}`);
   }
 
-  savePrepa(id: string | null, body: { name: string; description: string; weeks: { type: ApiWeekType | null; sessions: { day: number; template: string }[] }[] }) {
+  savePrepa(id: string | null, body: { name: string; description: string; color?: string; weeks: { type: ApiWeekType | null; sessions: { day: number; template: string }[] }[] }) {
     const path = id ? `/api/coach/prepas/${encodeURIComponent(id)}` : '/api/coach/prepas';
     return (id ? this.api.patch<ApiPrepa>(path, body) : this.api.post<ApiPrepa>(path, body)).pipe(this.refresh());
   }

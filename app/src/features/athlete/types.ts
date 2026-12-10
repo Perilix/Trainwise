@@ -33,6 +33,8 @@ export type PrepaMark = {
   /** A, B… dans le planning de l'athlète. */
   label: string;
   name: string;
+  /** Couleur de la prépa (bleu, orange, rose, jaune, rouge). */
+  color?: string;
   week?: number;
   weekType?: ApiWeekType | null;
 };

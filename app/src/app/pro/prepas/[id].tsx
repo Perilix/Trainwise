@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { BackBar, Button, Card, Screen, Section, Stat, StateView, Text, useToast } from '@/components/ui';
-import { WeekTypeChip } from '@/features/prepas/prepa-badges';
-import { DAY_LABELS } from '@/features/prepas/prepas';
+import { PrepaLetter, WeekTypeChip } from '@/features/prepas/prepa-badges';
+import { DAY_LABELS, prepaColorLabel } from '@/features/prepas/prepas';
+import { SportTile } from '@/features/prepas/session-type-card';
 import { prepaSummary, sessionCount, templateMeta, usePrepa, usePrepaActions } from '@/features/prepas/queries';
 import { useTheme } from '@/theme/theme-provider';
 import { layout } from '@/theme/tokens';
@@ -57,6 +58,10 @@ export default function PrepaScreen() {
           <Section style={styles.head}>
             <Text variant="h1">{prepa.name}</Text>
             {prepa.description ? <Text variant="body2">{prepa.description}</Text> : null}
+            <View style={styles.colorRow}>
+              <PrepaLetter label="A" color={prepa.color} size={18} />
+              <Text variant="small">Couleur chez l’athlète : {prepaColorLabel(prepa.color).toLowerCase()}</Text>
+            </View>
             <Card style={styles.stats}>
               <Stat label="Durée" value={String(prepa.weeks.length)} unit="sem." style={styles.flex} />
               <Stat label="Séances" value={String(count)} style={styles.flex} />
@@ -82,6 +87,7 @@ export default function PrepaScreen() {
                       <Text variant="overline" style={styles.day}>
                         {DAY_LABELS[session.day]}
                       </Text>
+                      {session.template ? <SportTile sport={session.template.sport} sessionType={session.template.sessionType} size={32} /> : null}
                       <View style={styles.flex}>
                         <Text variant="h3" numberOfLines={1}>
                           {session.template?.name ?? 'Séance supprimée de la bibliothèque'}
@@ -114,6 +120,7 @@ export default function PrepaScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   head: { gap: 8, paddingBottom: 16 },
+  colorRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   weeks: { gap: 10 },
