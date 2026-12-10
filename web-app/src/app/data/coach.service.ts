@@ -225,6 +225,10 @@ export class CoachService {
     return this.api.patch(`/api/coach/athletes/${encodeURIComponent(athleteId)}/references`, body).pipe(this.refresh());
   }
 
+  updateAthleteRaceIndexes(athleteId: string, indexes: { k5: number | null; k10: number | null; half: number | null; marathon: number | null }) {
+    return this.api.patch(`/api/coach/athletes/${encodeURIComponent(athleteId)}/race-indexes`, indexes).pipe(this.refresh());
+  }
+
   updateAthleteVma(athleteId: string, vma: number) {
     return this.api.patch(`/api/coach/athletes/${encodeURIComponent(athleteId)}/vma`, { vma }).pipe(this.refresh());
   }

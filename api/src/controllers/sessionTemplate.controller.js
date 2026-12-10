@@ -282,7 +282,7 @@ exports.assignTemplate = async (req, res) => {
     const validAthleteIds = new Set(relationships.map(r => r.athlete.toString()));
 
     const athletes = await User.find({ _id: { $in: athleteIds } })
-      .select('firstName lastName vma ftp css')
+      .select('firstName lastName vma ftp css raceIndexes')
       .lean();
     const athleteMap = new Map(athletes.map(a => [a._id.toString(), a]));
 

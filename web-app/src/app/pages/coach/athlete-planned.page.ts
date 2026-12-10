@@ -9,6 +9,7 @@ import { formatDayLong, formatDecimal, formatHoursMinutes, formatPace, toIsoDay 
 import { load } from '../../core/load';
 import { CoachService } from '../../data/coach.service';
 import { isOtherSport, plannedOtherStats } from '../../domain/other-sports';
+import { contextLabel } from '../../domain/prepas';
 import { totals } from '../../domain/sessions';
 import { plannedToTemplatePayload } from '../../domain/templates';
 import { ApiError } from '../../core/api.service';
@@ -54,6 +55,12 @@ import { formatMeters } from '../../domain/sport-blocks';
                   </span>
                   @if (data.plannedBy === 'coach') {
                     <span class="chip chip-on-brand"><tw-icon name="user" [size]="13" [strokeWidth]="2" />Planifiée par vous</span>
+                  }
+                  @if (data.prepa; as prepa) {
+                    <span class="chip chip-on-brand">Prépa {{ prepa.label }} · {{ prepa.name }}@if (prepa.week) { · S{{ prepa.week }} }</span>
+                  }
+                  @if (formLabel(data.context); as form) {
+                    <span class="chip chip-on-brand">Forme déclarée : {{ form }}</span>
                   }
                 </div>
                 @if (data.expectedFeeling; as expected) {
@@ -420,6 +427,7 @@ import { formatMeters } from '../../domain/sport-blocks';
   ],
 })
 export class CoachAthletePlannedPage {
+  readonly formLabel = contextLabel;
   private readonly coach = inject(CoachService);
   private readonly toast = inject(ToastService);
   private readonly api = inject(ApiService);

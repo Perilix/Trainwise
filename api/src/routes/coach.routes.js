@@ -3,7 +3,7 @@ const router = express.Router();
 const coachController = require('../controllers/coach.controller');
 const groupController = require('../controllers/coachGroup.controller');
 const billingController = require('../controllers/coachBilling.controller');
-const { protect, coachOnly } = require('../middleware/auth.middleware');
+const { protect, coachOnly, requireFeature } = require('../middleware/auth.middleware');
 
 // Toutes les routes nécessitent une authentification + rôle coach
 router.use(protect, coachOnly);
@@ -165,6 +165,7 @@ router.delete('/athletes/:athleteId', coachController.removeAthlete);
  *         description: Server error
  */
 router.patch('/athletes/:athleteId/vma', coachController.updateAthleteVma);
+router.patch('/athletes/:athleteId/race-indexes', requireFeature('indices-allure'), coachController.updateAthleteRaceIndexes);
 router.patch('/athletes/:athleteId/references', coachController.updateAthleteReferences);
 
 /**

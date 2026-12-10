@@ -155,6 +155,7 @@ export function buildAthleteFiche(detail: ApiCoachAthleteDetail, competitions: A
     baselineWeeklyVolume: detail.baselineWeeklyVolume,
     weeks: weeklyStatuses(detail, now),
     physical: { heightCm: detail.height, weightKg: detail.weight, vma: detail.vma, fcMax: detail.fcmax, ftp: detail.ftp ?? undefined, css: detail.css ?? undefined },
+    raceIndexes: detail.raceIndexes ?? null,
     running: { level: detail.runningLevel ? (LEVEL_LABELS[detail.runningLevel] ?? detail.runningLevel) : undefined, frequency: detail.weeklyFrequency, injuries: detail.injuries?.trim() || undefined },
     competition: next
       ? { name: next.name, dateLabel: formatDayShort(toIsoDay(new Date(next.date))), priority: next.priority, goal: next.targetTime ?? undefined }

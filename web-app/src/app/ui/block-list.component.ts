@@ -39,6 +39,9 @@ const RAMP = {
                 {{ step.label }}
                 @if (step.paceLabel) {
                   <span class="pace"> · {{ step.paceLabel }}</span>
+                  @if (step.basePaceLabel) {
+                    <span class="base-pace"><span class="sr">Allure du coach : </span>{{ step.basePaceLabel }}</span>
+                  }
                 }
               </span>
             } @else {
@@ -52,6 +55,9 @@ const RAMP = {
                       {{ step.label }}
                       @if (step.paceLabel) {
                         <span class="pace"> · {{ step.paceLabel }}</span>
+                  @if (step.basePaceLabel) {
+                    <span class="base-pace"><span class="sr">Allure du coach : </span>{{ step.basePaceLabel }}</span>
+                  }
                       }
                     </span>
                     @if (step.recoveryLabel) {
@@ -132,6 +138,22 @@ const RAMP = {
 
       .times {
         color: var(--text2);
+      }
+
+      .base-pace {
+        margin-left: 6px;
+        color: var(--text3);
+        text-decoration: line-through;
+        font-weight: 400;
+      }
+
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
 
       .pace {

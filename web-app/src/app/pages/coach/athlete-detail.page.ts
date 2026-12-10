@@ -1,3 +1,5 @@
+import { AuthService } from '../../core/auth.service';
+import { RaceIndexesComponent } from '../../ui/race-indexes.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
@@ -23,7 +25,7 @@ const TRENDS: Record<'improving' | 'declining' | 'stable', { label: string; icon
   selector: 'tw-coach-athlete',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent, IconComponent, RouterLink, StateViewComponent],
+  imports: [RaceIndexesComponent, AvatarComponent, IconComponent, RouterLink, StateViewComponent],
   template: `
     <main class="page">
       @if (fiche.loading()) {
@@ -214,6 +216,10 @@ const TRENDS: Record<'improving' | 'declining' | 'stable', { label: string; icon
                 <p class="small ref-err">{{ refError() }}</p>
               }
             </section>
+
+            @if (auth.hasFeature('indices-allure')) {
+              <tw-race-indexes [athleteId]="id()" [indexes]="data.raceIndexes" (saved)="fiche.reload(true)" />
+            }
 
             <section class="card card-pad">
               <span class="h2">Profil sportif</span>
@@ -603,6 +609,7 @@ const TRENDS: Record<'improving' | 'declining' | 'stable', { label: string; icon
 })
 export class CoachAthletePage {
   private readonly coach = inject(CoachService);
+  readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   readonly id = input.required<string>();

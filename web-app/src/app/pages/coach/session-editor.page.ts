@@ -1,3 +1,5 @@
+import { AuthService } from '../../core/auth.service';
+import type { ApiPaceIndex } from '../../core/api-types';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
@@ -28,6 +30,7 @@ import {
   toPayload,
   validateBlocks,
   withFixedPace,
+  withIndex,
   withPercent,
   withZone,
   type EditableBlock,
@@ -320,6 +323,19 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
             <label>% VMA — {{ percent(step) }} %</label>
             <input class="slider" type="range" min="40" max="130" [value]="percent(step)" (input)="setPercent(step.key, parent, $event)" />
           </div>
+          @if (auth.hasFeature('indices-allure')) {
+            <div class="field">
+              <label>Indice (calcul d'allure du club)</label>
+              <div class="segmented small-seg" role="radiogroup" aria-label="Indice d'allure">
+                @for (option of indexOptions; track option.label) {
+                  <button type="button" class="seg" role="radio" [class.on]="(step.paceSource?.index ?? null) === option.value" [attr.aria-checked]="(step.paceSource?.index ?? null) === option.value" (click)="setIndex(step.key, parent, option.value)">
+                    {{ option.label }}
+                  </button>
+                }
+              </div>
+              <span class="caption muted">L'aperçu reste au simple % de VMA ; l'allure exacte est calculée pour chaque athlète à l'assignation.</span>
+            </div>
+          }
         } @else {
           <div class="field">
             <label>Allure fixe (min:s)</label>
@@ -717,6 +733,12 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
 })
 export class CoachSessionEditorPage {
   private readonly coach = inject(CoachService);
+  readonly auth = inject(AuthService);
+  readonly indexOptions: { value: ApiPaceIndex | null; label: string }[] = [
+    { value: null, label: 'Aucun' },
+    { value: 'vma', label: 'VMA' },
+    { value: 'race', label: 'Course' },
+  ];
   private readonly router = inject(Router);
   private readonly location = inject(Location);
 
@@ -912,6 +934,10 @@ export class CoachSessionEditorPage {
 
   setZone(key: string, parent: string | null, zone: string) {
     this.transform(key, parent, (step) => withZone(step, zone, this.vma()));
+  }
+
+  setIndex(key: string, parent: string | null, index: ApiPaceIndex | null) {
+    this.transform(key, parent, (step) => withIndex(step, index));
   }
 
   setPercent(key: string, parent: string | null, event: Event) {

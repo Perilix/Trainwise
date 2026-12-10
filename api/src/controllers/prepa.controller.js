@@ -130,7 +130,7 @@ const followedAthletes = async (coachId, athleteIds) => {
   const ids = [...new Set((Array.isArray(athleteIds) ? athleteIds : []).map(String).filter(isId))];
   if (!ids.length) return [];
   const relations = await CoachAthlete.find({ coach: coachId, athlete: { $in: ids }, status: 'accepted' }).select('athlete').lean();
-  return User.find({ _id: { $in: relations.map((r) => r.athlete) } }).select('firstName lastName vma ftp css').lean();
+  return User.find({ _id: { $in: relations.map((r) => r.athlete) } }).select('firstName lastName vma ftp css raceIndexes').lean();
 };
 
 // Les jours (AAAA-MM-JJ) où la prépa pose une séance, à partir du lundi de départ.

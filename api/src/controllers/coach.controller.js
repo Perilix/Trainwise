@@ -23,7 +23,7 @@ exports.getAthletes = async (req, res) => {
     const relationships = (await CoachAthlete.find({
       coach: req.user._id,
       status: 'accepted'
-    }).populate('athlete', 'firstName lastName email profilePicture runningLevel vma ftp css'))
+    }).populate('athlete', 'firstName lastName email profilePicture runningLevel vma ftp css raceIndexes'))
       .filter(rel => rel.athlete);
 
     // Récupérer la prochaine compétition de chaque athlète en une seule requête
@@ -58,6 +58,7 @@ exports.getAthletes = async (req, res) => {
         profilePicture: rel.athlete.profilePicture,
         runningLevel: rel.athlete.runningLevel,
         vma: rel.athlete.vma,
+        raceIndexes: rel.athlete.raceIndexes,
         ftp: rel.athlete.ftp,
         css: rel.athlete.css,
         nextCompetition: nextCompetitionByAthlete[rel.athlete._id.toString()] || null,
@@ -881,7 +882,7 @@ exports.getSubscriptionRequests = async (req, res) => {
     const requests = await CoachAthlete.find({
       coach: req.user._id,
       status: 'requested'
-    }).populate('athlete', 'firstName lastName email profilePicture runningLevel vma ftp css')
+    }).populate('athlete', 'firstName lastName email profilePicture runningLevel vma ftp css raceIndexes')
       .sort({ invitedAt: -1 });
 
     res.json(requests.filter(r => r.athlete));
@@ -1051,6 +1052,34 @@ exports.updateAthleteVma = async (req, res) => {
     );
 
     res.json({ vma: athlete.vma });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Indices de course d'un athlète (0 à 6), utilisés par le calcul d'allure du club
+exports.updateAthleteRaceIndexes = async (req, res) => {
+  try {
+    const { athleteId } = req.params;
+    const relationship = await CoachAthlete.findOne({ coach: req.user._id, athlete: athleteId, status: 'accepted' });
+    if (!relationship) return res.status(403).json({ error: 'Accès refusé' });
+
+    const raceIndexes = {};
+    for (const key of ['k5', 'k10', 'half', 'marathon']) {
+      const raw = req.body?.[key];
+      if (raw === null || raw === undefined || raw === '') {
+        raceIndexes[key] = null;
+        continue;
+      }
+      const value = Number(raw);
+      if (!Number.isInteger(value) || value < 0 || value > 6) {
+        return res.status(400).json({ error: 'Un indice va de 0 à 6' });
+      }
+      raceIndexes[key] = value;
+    }
+
+    const athlete = await User.findByIdAndUpdate(athleteId, { raceIndexes }, { new: true, select: 'raceIndexes' });
+    res.json({ raceIndexes: athlete.raceIndexes });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

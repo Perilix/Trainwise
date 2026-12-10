@@ -11,6 +11,7 @@ export type ApiUser = {
   runningLevel?: 'debutant' | 'intermediaire' | 'confirme' | 'expert';
   weeklyFrequency?: number;
   vma?: number;
+  raceIndexes?: ApiRaceIndexes | null;
   ftp?: number | null;
   css?: number | null;
   fcmax?: number;
@@ -106,6 +107,7 @@ export type ApiCoachAthleteDetail = ApiStatusData & {
   height?: number;
   weight?: number;
   vma?: number;
+  raceIndexes?: ApiRaceIndexes | null;
   ftp?: number | null;
   css?: number | null;
   fcmax?: number;
@@ -243,6 +245,7 @@ export type ApiPlannedRun = {
   title: string | null;
   /** Présent si la séance vient d'une prépa programmée par le coach. */
   prepa?: ApiPrepaMark | null;
+  context?: ApiSessionContext | null;
   description?: string;
   strengthPlan?: {
     exercises?: unknown[];
@@ -270,6 +273,8 @@ export type ApiRunBlockStep = {
   distance?: number | null; // km
   duration?: number | null; // min
   pace?: string | null; // "mm:ss" /km
+  /** Allure prévue par le coach, quand la forme du jour a décalé `pace`. */
+  basePace?: string | null;
   repetitions?: number;
   description?: string;
   recoveryMode?: 'distance' | 'duration' | null;
@@ -287,9 +292,19 @@ export type ApiPaceSource = {
   mode?: string | null;
   zone?: string | null;
   vmaPercent?: number | null;
+  /** Indice du calcul d'allure du club : « vma », « race » ou aucun. */
+  index?: ApiPaceIndex | null;
   resolvedFromVma?: number | null;
   overridden?: boolean;
 };
+
+export type ApiPaceIndex = 'vma' | 'race';
+
+/** Indices de course d'un athlète (0 à 6), posés par le coach. */
+export type ApiRaceIndexes = { k5?: number | null; k10?: number | null; half?: number | null; marathon?: number | null };
+
+/** Forme du jour déclarée par l'athlète avant sa séance. */
+export type ApiSessionContext = { fatigue: number | null; weekType: ApiWeekType | null; updatedAt?: string | null };
 
 export type ApiRunBlock = ApiRunBlockStep & { children?: ApiRunBlockStep[] };
 
@@ -376,7 +391,7 @@ export type ApiPlannedRunDetail = Omit<ApiPlannedRun, 'strengthPlan'> & {
 };
 
 /** Allure d'une étape de séance type : zone VMA, % VMA ou allure fixe. */
-export type ApiPaceConfig = { mode?: 'absolute' | 'vmaPercent' | 'zone'; zone?: string | null; vmaPercent?: number | null; absolute?: string | null } | null;
+export type ApiPaceConfig = { mode?: 'absolute' | 'vmaPercent' | 'zone'; zone?: string | null; vmaPercent?: number | null; absolute?: string | null; index?: ApiPaceIndex | null } | null;
 
 export type ApiTemplateRunBlockStep = Omit<ApiRunBlockStep, 'pace' | 'recoveryPace' | 'paceSource' | 'recoveryPaceSource'> & { pace?: ApiPaceConfig; recoveryPace?: ApiPaceConfig };
 

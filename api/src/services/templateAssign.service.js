@@ -15,12 +15,12 @@ const plannedRunPayload = (template, athlete, { date, coachId, overrides = {}, e
 
   const toPlannedBlock = (block, blockOverride) => {
     blockOverride = blockOverride || {};
-    const resolved = resolveBlockPace(block.pace, athlete.vma);
+    const resolved = resolveBlockPace(block.pace, athlete);
     const finalPace = blockOverride.pace !== undefined ? blockOverride.pace : resolved;
     const overriddenPace = blockOverride.pace !== undefined && blockOverride.pace !== resolved;
 
     const resolvedRecovery = block.recoveryPace
-      ? resolveBlockPace(block.recoveryPace, athlete.vma)
+      ? resolveBlockPace(block.recoveryPace, athlete)
       : null;
     const finalRecoveryPace = blockOverride.recoveryPace !== undefined
       ? blockOverride.recoveryPace
@@ -46,6 +46,7 @@ const plannedRunPayload = (template, athlete, { date, coachId, overrides = {}, e
         mode: block.pace.mode,
         zone: block.pace.zone,
         vmaPercent: block.pace.vmaPercent,
+        index: block.pace.index || null,
         resolvedFromVma: athlete.vma || null,
         overridden: overriddenPace
       } : undefined,

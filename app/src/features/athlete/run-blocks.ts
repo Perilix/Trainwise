@@ -118,6 +118,7 @@ export function describeBlocks(blocks: ApiRunBlock[], vma?: number): RunBlockVie
       key: `${index}-${stepIndex}`,
       label: step.mode === 'duration' ? formatDuration((step.duration ?? 0) * 60) : formatDistance(step.distance ?? 0),
       paceLabel: step.pace ? `${step.pace} /km` : zoneLabel(step),
+      basePaceLabel: step.basePace && step.basePace !== step.pace ? `${step.basePace} /km` : undefined,
       recoveryLabel: group ? recoveryLabel(step) : undefined,
       note: group ? step.description?.trim() || undefined : undefined,
       pct: stepPct(step, vma, fallbackPct(block.role)),

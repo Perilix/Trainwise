@@ -9,6 +9,8 @@ const runBlockStepFields = {
   distance: { type: Number, default: null }, // km, si mode='distance'
   duration: { type: Number, default: null }, // minutes, si mode='duration'
   pace: { type: String, default: null }, // "mm:ss" /km — valeur finale affichée à l'athlète
+  // Allure prévue par le coach, gardée quand la forme du jour a décalé `pace`.
+  basePace: { type: String, default: null },
   repetitions: { type: Number, default: 1, min: 1 },
   description: { type: String, default: '' },
   recoveryMode: { type: String, enum: ['distance', 'duration', null], default: null },
@@ -21,6 +23,7 @@ const runBlockStepFields = {
     mode: { type: String, enum: ['absolute', 'vmaPercent', 'zone', null], default: null },
     zone: { type: String, default: null },
     vmaPercent: { type: Number, default: null },
+    index: { type: String, default: null },
     resolvedFromVma: { type: Number, default: null },
     overridden: { type: Boolean, default: false }
   },
@@ -200,6 +203,14 @@ const plannedRunSchema = new mongoose.Schema({
   autoSkipped: {
     type: Boolean,
     default: false
+  },
+  // Forme du jour, déclarée par l'athlète avant la séance : fatigue de −2 (très
+  // fatigué) à +2 (très en forme) et type de semaine qu'il vit réellement.
+  // Décale les allures des blocs principaux (services/clubPace.js).
+  context: {
+    fatigue: { type: Number, min: -2, max: 2, default: null },
+    weekType: { type: String, default: null },
+    updatedAt: { type: Date, default: null }
   },
   // Deux prépas proposaient une séance ce jour-là et l'athlète a fait l'autre :
   // celle-ci est classée sans compter comme une séance sautée.

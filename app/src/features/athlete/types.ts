@@ -79,6 +79,8 @@ export type RunStepView = {
   key: string;
   label: string; // "400 m", "20 min"
   paceLabel?: string; // "3:32 /km"
+  /** Allure du coach, quand la forme du jour a décalé la précédente. */
+  basePaceLabel?: string;
   recoveryLabel?: string;
   note?: string;
   pct: number; // % VMA estimé
@@ -104,6 +106,10 @@ export type PlannedSessionDetail = PlannedSession & {
   linkedRunId?: string;
   /** Vélo, natation : la sortie Strava qui a validé la séance. */
   linkedOther?: OtherActivity;
+  /** Forme du jour déclarée par l'athlète. */
+  context?: { fatigue: number | null; weekType: ApiWeekType | null };
+  /** Vrai si au moins un bloc principal a une allure tirée de la VMA : la forme du jour peut la décaler. */
+  adjustable?: boolean;
 };
 
 export type Activity = {

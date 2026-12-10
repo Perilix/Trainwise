@@ -1,9 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { formatDayLong, formatDecimal, formatHoursMinutes, formatPace } from '../../core/format';
+import { AuthService } from '../../core/auth.service';
 import { load } from '../../core/load';
+import { ToastService } from '../../core/toast.service';
+import { weekTypeLabel } from '../../domain/prepas';
+import { DayFormComponent, type DayFormValue } from '../../ui/day-form.component';
 import { FeelingScaleComponent } from '../../ui/expected-feeling.component';
 import { AthleteService } from '../../data/athlete.service';
 import { SPORT_LABELS, isOtherSport, plannedOtherStats } from '../../domain/other-sports';
@@ -21,7 +25,7 @@ import { formatMeters } from '../../domain/sport-blocks';
   selector: 'tw-session-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BlockListComponent, FeelingScaleComponent, IconComponent, IntensityLegendComponent, StateViewComponent, StrengthPlanComponent, WorkoutProfileComponent],
+  imports: [BlockListComponent, DayFormComponent, FeelingScaleComponent, IconComponent, IntensityLegendComponent, StateViewComponent, StrengthPlanComponent, WorkoutProfileComponent],
   template: `
     <main class="page">
       @if (session.loading()) {
@@ -88,6 +92,17 @@ import { formatMeters } from '../../domain/sport-blocks';
                 </div>
               </div>
             </section>
+
+            @if (data.status === 'planned' && data.adjustable && auth.hasFeature('forme-du-jour')) {
+              <tw-day-form
+                [fatigue]="data.context?.fatigue ?? null"
+                [weekType]="data.context?.weekType ?? null"
+                [plannedLabel]="data.prepa?.weekType ? weekLabel(data.prepa?.weekType) : ''"
+                [coachName]="data.coachName ?? 'ton coach'"
+                [busy]="savingForm()"
+                (changed)="setDayForm($event)"
+              />
+            }
 
             @if (data.segments.length) {
               <section class="card card-pad">
@@ -334,6 +349,10 @@ export class SessionDetailPage {
 
   private readonly athlete = inject(AthleteService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  readonly auth = inject(AuthService);
+  readonly savingForm = signal(false);
+  readonly weekLabel = weekTypeLabel;
   private readonly location = inject(Location);
 
   readonly id = input.required<string>();
@@ -387,6 +406,20 @@ export class SessionDetailPage {
 
   complete() {
     this.athlete.setSessionStatus(this.id(), 'completed').subscribe({ next: () => this.session.reload(true) });
+  }
+
+  setDayForm(value: DayFormValue) {
+    this.savingForm.set(true);
+    this.athlete.setSessionContext(this.id(), value).subscribe({
+      next: () => {
+        this.savingForm.set(false);
+        this.session.reload(true);
+      },
+      error: () => {
+        this.savingForm.set(false);
+        this.toast.error('Ta forme n’a pas pu être enregistrée.');
+      },
+    });
   }
 
   skip() {

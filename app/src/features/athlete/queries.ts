@@ -269,6 +269,12 @@ export function useAthleteActions() {
   };
 
   return {
+    /** Forme du jour : la fatigue et le type de semaine déclarés décalent les allures de la séance. */
+    async setSessionContext(id: string, body: { fatigue: number | null; weekType: string | null }) {
+      if (!live) return;
+      await api(`/api/planning/${encodeURIComponent(id)}/context`, { method: 'PATCH', body });
+      invalidateApiCache();
+    },
     async skipSession(id: string) {
       await setSessionStatus(id, 'skipped');
     },

@@ -49,3 +49,10 @@ export function mondayOf(isoDay: string): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+/** « Fatigué · semaine vécue : Reprise » : la forme du jour, telle que l'athlète l'a déclarée. */
+export function contextLabel(context: { fatigue: number | null; weekType: ApiWeekType | null } | undefined): string {
+  if (!context || (context.fatigue === null && !context.weekType)) return '';
+  const fatigue = context.fatigue === null ? null : ({ '-2': 'Très fatigué', '-1': 'Fatigué', '0': 'Forme normale', '1': 'En forme', '2': 'Très en forme' }[String(context.fatigue)] ?? null);
+  return [fatigue, context.weekType ? `semaine vécue : ${weekTypeLabel(context.weekType)}` : null].filter(Boolean).join(' · ');
+}

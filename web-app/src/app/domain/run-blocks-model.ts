@@ -1,7 +1,7 @@
 // Modèle de l'éditeur de séance par blocs : même format que les séances planifiées de l'API
 // (échauffement, étapes, blocs « Répéter » à étapes enfants, retour au calme ; allure en zone VMA ou fixe).
 import { parseDurationText } from './run-blocks';
-import type { ApiRunBlock, ApiRunBlockStep } from '../core/api-types';
+import type { ApiRunBlock, ApiRunBlockStep, ApiPaceIndex } from '../core/api-types';
 import { formatDecimal, formatPace } from '../core/format';
 import { PACE_ZONES } from './pace-zones';
 import { formatDuration } from './sessions';
@@ -39,7 +39,16 @@ export function paceFromPercent(vma: number | undefined, percent: number | undef
 
 export function withZone<T extends ApiRunBlockStep>(step: T, zone: string, vma?: number): T {
   const percent = PACE_ZONES[zone]?.percent ?? 70;
-  return { ...step, paceSource: { mode: 'zone', zone, vmaPercent: percent, resolvedFromVma: vma ?? null }, pace: paceFromPercent(vma, percent) };
+  return { ...step, paceSource: { mode: 'zone', zone, vmaPercent: percent, index: step.paceSource?.index ?? null, resolvedFromVma: vma ?? null }, pace: paceFromPercent(vma, percent) };
+}
+
+/**
+ * Indice du calcul d'allure du club sur une étape en zone : « vma », « race » ou aucun.
+ * L'allure affichée dans l'éditeur reste le simple pourcentage ; le calcul du club
+ * s'applique côté serveur, pour chaque athlète, quand la séance type est assignée.
+ */
+export function withIndex<T extends ApiRunBlockStep>(step: T, index: ApiPaceIndex | null): T {
+  return { ...step, paceSource: { ...step.paceSource, index } };
 }
 
 export function withPercent<T extends ApiRunBlockStep>(step: T, percent: number, vma?: number): T {

@@ -61,6 +61,8 @@ export type AthleteFiche = {
   baselineWeeklyVolume: number;
   weeks: (AthleteStatus | null)[]; // 8 dernières semaines, la plus ancienne en premier
   physical: { heightCm?: number; weightKg?: number; vma?: number; fcMax?: number; ftp?: number; css?: number };
+  /** Indices de course (0 à 6) du calcul d'allure du club. */
+  raceIndexes?: import('../core/api-types').ApiRaceIndexes | null;
   running: { level?: string; frequency?: number; injuries?: string };
   competition?: { name: string; dateLabel: string; priority: 'A' | 'B' | 'C'; goal?: string };
   strength: { goal?: string; type?: string; frequency?: number };

@@ -25,3 +25,10 @@ export function withAlpha(hex: string, alpha: number): string {
   const [red, green, blue] = match.slice(1).map((part) => parseInt(part, 16));
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
+
+/** « Fatigué · semaine vécue : Reprise » : la forme du jour, telle que l'athlète l'a déclarée. */
+export function contextLabel(context: { fatigue: number | null; weekType: ApiWeekType | null } | undefined): string {
+  if (!context || (context.fatigue === null && !context.weekType)) return '';
+  const fatigue = context.fatigue === null ? null : ({ '-2': 'Très fatigué', '-1': 'Fatigué', '0': 'Forme normale', '1': 'En forme', '2': 'Très en forme' }[String(context.fatigue)] ?? null);
+  return [fatigue, context.weekType ? `semaine vécue : ${weekTypeLabel(context.weekType)}` : null].filter(Boolean).join(' · ');
+}

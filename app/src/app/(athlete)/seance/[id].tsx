@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { BackBar, Button, FeelingSlider, Field, FormError, Screen, StateView, Text } from '@/components/ui';
 import { isOtherSport } from '@/features/athlete/other-sports';
 import { useAthleteActions, usePlannedSession } from '@/features/athlete/queries';
+import { useSpace } from '@/features/auth/session';
+import { DayForm } from '@/features/sessions/day-form';
 import { PlannedSessionBody } from '@/features/sessions/planned-session-body';
 import { emitAppEvent } from '@/lib/app-events';
 import { parseDecimal } from '@/lib/format';
@@ -14,7 +16,8 @@ export default function PlannedSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { data: session, loading, error, refetch } = usePlannedSession(id);
-  const { skipSession, completeSession, reopenSession, logRun } = useAthleteActions();
+  const { skipSession, completeSession, reopenSession, logRun, setSessionContext } = useAthleteActions();
+  const { hasFeature } = useSpace();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   // Saisie manuelle du réalisé, quand Strava n'a pas importé la sortie.
@@ -127,7 +130,21 @@ export default function PlannedSessionScreen() {
   return (
     <Screen footer={footer}>
       <BackBar />
-      <PlannedSessionBody session={session} plannedByLabel={session.plannedBy === 'coach' ? `Planifiée par ${session.coachName ?? 'ton coach'}` : 'Ajoutée par toi'} />
+      <PlannedSessionBody
+        session={session}
+        plannedByLabel={session.plannedBy === 'coach' ? `Planifiée par ${session.coachName ?? 'ton coach'}` : 'Ajoutée par toi'}
+        afterHeader={
+          session.status === 'planned' && session.adjustable && hasFeature('forme-du-jour') ? (
+            <DayForm
+              value={{ fatigue: session.context?.fatigue ?? null, weekType: session.context?.weekType ?? null }}
+              plannedWeekType={session.prepa?.weekType}
+              coachName={session.coachName}
+              disabled={busy}
+              onChange={(value) => act(() => setSessionContext(session.id, value))}
+            />
+          ) : undefined
+        }
+      />
     </Screen>
   );
 }
