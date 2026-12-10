@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { BackBar, Button, Card, Chip, FormError, Icon, Screen, Section, StateView, Text } from '@/components/ui';
 import { useAlertRules, useCoachActions } from '@/features/coach/queries';
-import type { ApiAlertRules } from '@/lib/api-types';
+import type { ApiAlertRules, ApiFeelingAlert } from '@/lib/api-types';
 import { useTheme } from '@/theme/theme-provider';
 import { layout } from '@/theme/tokens';
 
@@ -33,11 +33,30 @@ export default function CoachAlertsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { data, loading, refetch } = useAlertRules();
-  const { saveAlertRules } = useCoachActions();
+  const { saveAlertRules, saveFeelingAlert } = useCoachActions();
 
   const [edited, setEdited] = useState<ApiAlertRules | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // « Ressentis reçus » : hors des seuils du plan Studio, enregistré à chaque changement.
+  const [feelingEdited, setFeelingEdited] = useState<ApiFeelingAlert | null>(null);
+  const [feelingError, setFeelingError] = useState<string | null>(null);
+  const feelingAlert = feelingEdited ?? data?.feelingAlert ?? null;
+
+  const changeFeeling = async (patch: Partial<ApiFeelingAlert>) => {
+    if (!feelingAlert) return;
+    const previous = feelingAlert;
+    setFeelingEdited({ ...previous, ...patch });
+    setFeelingError(null);
+    try {
+      const saved = await saveFeelingAlert(patch);
+      if (saved) setFeelingEdited(saved);
+    } catch (reason) {
+      setFeelingEdited(previous);
+      setFeelingError(reason instanceof Error ? reason.message : 'Enregistrement impossible.');
+    }
+  };
 
   const editable = data?.editable ?? false;
   // Tant que le coach n'a rien touché, on affiche ce que le serveur a renvoyé.
@@ -188,6 +207,45 @@ export default function CoachAlertsScreen() {
           {stepper('volumeDropPercent', 'orange', '% du volume habituel', !draft.volumeDropEnabled)}
         </Card>
       </Section>
+
+      {feelingAlert ? (
+        <Section style={styles.tight}>
+          <Card style={styles.rule}>
+            <View style={styles.head}>
+              <View style={styles.flex}>
+                <Text variant="sectionTitle">Ressentis reçus</Text>
+                <Text variant="small">Une notification quand un athlète a laissé ce nombre de ressentis : le moment d’aller les lire et d’ajuster son planning.</Text>
+              </View>
+              <Switch value={feelingAlert.enabled} onValueChange={(enabled) => changeFeeling({ enabled })} trackColor={{ true: colors.brand, false: colors.subtle }} />
+            </View>
+            <View style={styles.stepper}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Diminuer"
+                disabled={!feelingAlert.enabled || feelingAlert.threshold <= 1}
+                onPress={() => changeFeeling({ threshold: feelingAlert.threshold - 1 })}
+                style={[styles.round, { borderColor: colors.borderStrong, opacity: feelingAlert.enabled ? 1 : 0.4 }]}>
+                <Icon name="minus" size={16} color={colors.ink} strokeWidth={2} />
+              </Pressable>
+              <Text variant="h3" style={styles.value}>
+                {feelingAlert.threshold}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Augmenter"
+                disabled={!feelingAlert.enabled || feelingAlert.threshold >= 50}
+                onPress={() => changeFeeling({ threshold: feelingAlert.threshold + 1 })}
+                style={[styles.round, { borderColor: colors.borderStrong, opacity: feelingAlert.enabled ? 1 : 0.4 }]}>
+                <Icon name="plus" size={16} color={colors.ink} strokeWidth={2} />
+              </Pressable>
+              <Text variant="caption" style={styles.suffix}>
+                ressentis par athlète
+              </Text>
+            </View>
+            <FormError message={feelingError} />
+          </Card>
+        </Section>
+      ) : null}
 
       <Section>
         {editable ? (

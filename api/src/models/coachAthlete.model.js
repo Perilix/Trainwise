@@ -35,6 +35,12 @@ const coachAthleteSchema = new mongoose.Schema({
     enum: ['invited', 'bronze', 'silver', 'gold'],
     default: 'silver'
   },
+  // Ressentis donnés par l'athlète depuis la dernière alerte « Ressentis reçus »
+  // envoyée à ce coach (voir feelingAlert.service).
+  feelingsSinceAlert: {
+    type: Number,
+    default: 0
+  },
   // Dernier statut de forme calculé par le job quotidien (null = jamais calculé).
   // Sert de référence pour détecter les dégradations et alerter le coach.
   athleteStatus: {

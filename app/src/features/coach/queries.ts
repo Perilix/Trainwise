@@ -11,6 +11,7 @@ import { mapStrengthDone } from '@/features/sessions/strength-done';
 import { api, cachedGet, invalidateApiCache } from '@/lib/api';
 import type {
   ApiAlertRules,
+  ApiFeelingAlert,
   ApiAlertRulesState,
   ApiCalendarData,
   ApiCoachAthlete,
@@ -277,6 +278,13 @@ export function useCoachActions() {
       invalidateApiCache();
     },
     /** Le serveur borne les valeurs et renvoie ce qu'il a retenu. */
+    /** « Ressentis reçus » : enregistré à chaque changement, ouvert à tous les plans. */
+    async saveFeelingAlert(alert: Partial<ApiFeelingAlert>) {
+      if (!live) return null;
+      const state = await api<{ feelingAlert: ApiFeelingAlert }>('/api/coach/feeling-alert', { method: 'PUT', body: alert });
+      invalidateApiCache();
+      return state.feelingAlert;
+    },
     async saveAlertRules(rules: ApiAlertRules) {
       if (!live) return sampleAlertRules;
       const state = await api<ApiAlertRulesState>('/api/coach/alert-rules', { method: 'PUT', body: rules });

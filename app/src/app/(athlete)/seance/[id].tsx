@@ -65,9 +65,11 @@ export default function PlannedSessionScreen() {
     setBusy(true);
     setActionError(null);
     try {
-      await logRun({ date: session.date, distanceKm: km, durationMin: minutes, feeling, notes: notes.trim(), sessionType: session.sessionType });
+      const runId = await logRun({ date: session.date, distanceKm: km, durationMin: minutes, feeling, notes: notes.trim(), sessionType: session.sessionType, plannedId: session.id });
       emitAppEvent('sessions:changed');
-      router.back();
+      // Séance structurée : on enchaîne sur le déroulé, prérempli avec le prévu, pour ajuster bloc par bloc.
+      if (runId && session.blocks.length) router.replace({ pathname: '/detailler/[id]', params: { id: runId } });
+      else router.back();
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Enregistrement impossible.');
       setBusy(false);
@@ -89,7 +91,7 @@ export default function PlannedSessionScreen() {
         <FormError message={actionError} />
         <View style={styles.actions}>
           <Button label="Annuler" variant="secondary" disabled={busy} onPress={() => setDetailing(false)} style={styles.flex} />
-          <Button label={busy ? 'Enregistrement…' : 'Enregistrer'} icon="check" disabled={busy} onPress={saveDone} style={styles.flex} />
+          <Button label={busy ? 'Enregistrement…' : session.blocks.length ? 'Continuer' : 'Enregistrer'} icon="check" disabled={busy} onPress={saveDone} style={styles.flex} />
         </View>
       </View>
     );

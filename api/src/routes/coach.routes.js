@@ -34,6 +34,7 @@ router.post('/billing/portal', billingController.createPortal);
 // Seuils d'alerte : à partir de quand un athlète passe en orange puis en rouge.
 router.get('/alert-rules', billingController.getAlertRules);
 router.put('/alert-rules', billingController.setAlertRules);
+router.put('/feeling-alert', billingController.setFeelingAlert);
 
 // Groupes d'athlètes : une étiquette, un athlète peut en porter plusieurs.
 router.get('/groups', groupController.listGroups);

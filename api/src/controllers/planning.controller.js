@@ -3,6 +3,7 @@ const { WEEK_TYPES } = require('../constants/weekTypes');
 const { contextDelta } = require('../services/clubPace');
 const { shiftPace } = require('../services/paceResolver');
 const PlannedRun = require('../models/plannedRun.model');
+const { recordFeeling } = require('../services/feelingAlert.service');
 const Run = require('../models/run.model');
 const User = require('../models/user.model');
 const StrengthSession = require('../models/strengthSession.model');
@@ -165,6 +166,10 @@ exports.updateStatus = async (req, res) => {
     if (linkedRunId) updateData.linkedRun = linkedRunId;
     if (feeling !== undefined && feeling !== null) updateData.feeling = feeling;
 
+    const before = updateData.feeling !== undefined
+      ? await PlannedRun.findOne({ _id: req.params.id, user: req.user._id }).select('feeling').lean()
+      : null;
+
     const plannedRun = await PlannedRun.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
       updateData,
@@ -174,6 +179,9 @@ exports.updateStatus = async (req, res) => {
     if (!plannedRun) {
       return res.status(404).json({ error: 'Séance planifiée non trouvée' });
     }
+
+    // Premier ressenti sur cette séance : il compte pour l'alerte « Ressentis reçus » du coach.
+    if (before && (before.feeling === undefined || before.feeling === null)) await recordFeeling(req.user._id);
 
     res.json(plannedRun);
   } catch (error) {

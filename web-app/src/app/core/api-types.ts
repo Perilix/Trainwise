@@ -431,6 +431,9 @@ export type ApiRun = {
     targetPace?: string | null;
     description?: string | null;
     runBlocks?: ApiRunBlock[];
+    /** Forme déclarée par l'athlète avant la séance (espace club). */
+    context?: { fatigue: number | null; weekType: ApiWeekType | null } | null;
+    prepa?: { name: string; label?: string; color?: string; week?: number; weekType?: ApiWeekType | null } | null;
   };
   stravaData?: ApiStravaData;
 };

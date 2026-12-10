@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
-import { formatDayLong, formatDecimal, formatHoursMinutes, formatPace } from '../../core/format';
+import { formatDayLong, formatDecimal, formatHoursMinutes, formatPace, toIsoDay } from '../../core/format';
 import { AuthService } from '../../core/auth.service';
 import { load } from '../../core/load';
 import { ToastService } from '../../core/toast.service';
@@ -83,6 +83,9 @@ import { formatMeters } from '../../domain/sport-blocks';
                       Marquer faite
                     </button>
                     <button class="btn btn-outline-light grow" type="button" (click)="skip()">Passer</button>
+                    @if (data.sport === 'running') {
+                      <button class="btn btn-outline-light wide" type="button" (click)="detailDone(data.date, data.sessionType)">Préciser ce que j'ai fait</button>
+                    }
                   } @else {
                     <button class="btn btn-outline-light grow" type="button" (click)="reopen()">Remettre à faire</button>
                   }
@@ -286,8 +289,13 @@ import { formatMeters } from '../../domain/sport-blocks';
 
       .hero-actions {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
         margin-top: 18px;
+      }
+
+      .hero-actions .wide {
+        flex: 1 0 100%;
       }
 
       .profile {
@@ -402,6 +410,11 @@ export class SessionDetailPage {
     if (reps) parts.push(`${reps} reps`);
     if (weight) parts.push(`${weight} kg`);
     return parts.join(' · ') || 'À ton rythme';
+  }
+
+  /** Déclarer la sortie plutôt que cocher : distance, durée, ressenti, puis le déroulé bloc par bloc. */
+  detailDone(date: string, type?: string | null) {
+    void this.router.navigate(['/sorties/nouvelle'], { queryParams: { seance: this.id(), jour: toIsoDay(new Date(date)), type: type || undefined } });
   }
 
   complete() {

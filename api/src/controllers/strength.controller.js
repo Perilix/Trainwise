@@ -6,6 +6,7 @@ const { autoCompletePlannedSessions } = require('../services/planningAutoComplet
 const { createNotification } = require('./notification.controller');
 const { annotateStrengthSession } = require('./strava.controller');
 const { athleteHasCoach } = require('../services/coachRelation.service');
+const { recordFeeling } = require('../services/feelingAlert.service');
 const { getUpcomingCompetitionsForContext } = require('../utils/competitions');
 const aiAnalysis = require('../services/aiAnalysis.service');
 
@@ -29,6 +30,8 @@ exports.createSession = async (req, res) => {
 
     // Marque la dernière activité (pour le ciblage des relances de ré-engagement)
     await User.updateOne({ _id: req.user._id }, { $set: { lastActivityAt: new Date() } });
+
+    if (feeling !== undefined && feeling !== null) await recordFeeling(req.user._id);
 
     // Capture la séance planifiée (si présente) AVANT suppression pour notifier le coach
     let coachPlanned = null;

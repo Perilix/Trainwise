@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
@@ -181,6 +181,11 @@ export class LogRunPage {
 
   readonly types = TYPES;
 
+  /** Arrivée depuis une séance planifiée (« Préciser ce que j'ai fait ») : son identifiant et son jour. */
+  readonly seance = input<string>();
+  readonly jour = input<string>();
+  readonly typeParam = input<string>(undefined, { alias: 'type' });
+
   readonly date = signal(toIsoDay(new Date()));
   readonly type = signal('endurance');
   readonly distance = signal('');
@@ -196,6 +201,13 @@ export class LogRunPage {
     if (!km || !minutes) return '—';
     return `${formatPace((minutes * 60) / km)} /km`;
   });
+
+  ngOnInit() {
+    const day = this.jour();
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) this.date.set(day);
+    const type = this.typeParam();
+    if (type && this.types.some((option) => option.value === type)) this.type.set(type);
+  }
 
   save() {
     const km = Number(this.distance().replace(',', '.'));
@@ -214,11 +226,14 @@ export class LogRunPage {
         feeling: this.feeling(),
         notes: this.notes(),
         sessionType: this.type(),
+        plannedId: this.seance(),
       })
       .subscribe({
-        next: () => {
+        next: (run) => {
           this.saving.set(false);
-          void this.router.navigate(['/sorties']);
+          // Depuis une séance prévue : on enchaîne sur le déroulé, prérempli avec ce que le coach demandait.
+          if (this.seance() && run?._id) void this.router.navigate(['/sorties', run._id, 'deroule'], { replaceUrl: true });
+          else void this.router.navigate(['/sorties']);
         },
         error: () => {
           this.saving.set(false);

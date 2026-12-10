@@ -6,7 +6,32 @@ import type { ApiWeekType } from '@/lib/api-types';
 import { useTheme } from '@/theme/theme-provider';
 import { radius } from '@/theme/tokens';
 
-import { prepaTint, weekTypeLabel, weekTypeTone } from './prepas';
+import { useSpace } from '@/features/auth/session';
+
+import { contextLabel, prepaTint, weekTypeLabel, weekTypeTone, withAlpha } from './prepas';
+
+/**
+ * Forme et type de semaine déclarés par l'athlète avant sa séance, en lecture
+ * seule. Fonctionnalité de l'espace club : la carte prend sa couleur.
+ */
+export function DeclaredForm({ context, done }: { context: { fatigue: number | null; weekType: ApiWeekType | null } | null | undefined; done?: boolean }) {
+  const { colors } = useTheme();
+  const { color } = useSpace();
+  const label = contextLabel(context ?? undefined);
+  if (!context || !label) return null;
+  const tint = color ?? colors.primary;
+  const eased = context.fatigue === -2 ? 4 : context.fatigue === -1 ? 2 : 0;
+
+  return (
+    <View style={[styles.declared, { backgroundColor: withAlpha(tint, 0.09), borderColor: withAlpha(tint, 0.26) }]}>
+      <Text variant="overline" style={{ color: tint }}>
+        {done ? 'Forme déclarée avant la séance' : 'Forme déclarée'}
+      </Text>
+      <Text variant="h3">{label[0].toUpperCase() + label.slice(1)}</Text>
+      {eased ? <Text variant="small">Allures allégées de {eased} % de sa VMA sur les blocs principaux{done ? ' : le prévu en tient compte' : ''}.</Text> : null}
+    </View>
+  );
+}
 
 /** Lettre d'une prépa (A, B…) : ce qui distingue deux prépas menées en parallèle. */
 export function PrepaLetter({ label, size = 22, color }: { label: string; size?: number; color?: string }) {
@@ -50,6 +75,7 @@ export function PrepaTag({ prepa }: { prepa: PrepaMark }) {
 }
 
 const styles = StyleSheet.create({
+  declared: { gap: 2, paddingHorizontal: 16, paddingVertical: 14, borderRadius: radius.lg, borderWidth: 1 },
   letter: { alignItems: 'center', justifyContent: 'center' },
   weekType: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingLeft: 8, paddingRight: 10, borderRadius: radius.pill, borderWidth: 1 },
   swatch: { width: 10, height: 10, borderRadius: 3 },

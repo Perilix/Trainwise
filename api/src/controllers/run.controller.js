@@ -2,6 +2,7 @@ const axios = require('axios');
 const Run = require('../models/run.model');
 const User = require('../models/user.model');
 const CoachAthlete = require('../models/coachAthlete.model');
+const { recordFeeling } = require('../services/feelingAlert.service');
 const { autoCompletePlannedSessions } = require('../services/planningAutoComplete');
 const { createNotification } = require('./notification.controller');
 const { athleteHasCoach } = require('../services/coachRelation.service');
@@ -66,8 +67,11 @@ const formatRunsForContext = (runs) => {
 // Créer une nouvelle course et demander l'analyse
 exports.createRun = async (req, res) => {
   try {
+    // `plannedId` : la séance prévue depuis laquelle l'athlète déclare sa sortie
+    // (jour « au choix » : c'est elle, et pas l'autre prépa, qu'on fige dans la sortie).
+    const { plannedId, ...body } = req.body;
     const run = new Run({
-      ...req.body,
+      ...body,
       user: req.user._id
     });
     await run.save();
@@ -85,10 +89,14 @@ exports.createRun = async (req, res) => {
 
     await notifyRecords(run);
 
+    if (run.feeling !== undefined && run.feeling !== null) await recordFeeling(req.user._id);
+
     // Compléter automatiquement les séances planifiées du même jour
     // Récupère les séances effacées pour : (1) figer un snapshot dans le Run, (2) notifier le coach
     const matchedPlanned = await autoCompletePlannedSessions(req.user._id, run.date, 'running');
-    const coachPlanned = matchedPlanned.find(p => p.generatedBy === 'coach' && p.createdBy);
+    const fromCoach = (p) => p.generatedBy === 'coach' && p.createdBy;
+    const coachPlanned = matchedPlanned.find(p => plannedId && String(p._id) === String(plannedId) && fromCoach(p))
+      || matchedPlanned.find(fromCoach);
 
     if (coachPlanned) {
       // Snapshot figé de ce que le coach avait prévu
@@ -100,6 +108,14 @@ exports.createRun = async (req, res) => {
         targetPace: coachPlanned.targetPace,
         description: coachPlanned.description,
         runBlocks: (coachPlanned.runBlocks || []).map(mapRunBlockPlain),
+    // Forme déclarée par l'athlète avant la séance et repère de prépa : la séance
+    // prévue est supprimée une fois faite, le coach doit pouvoir les relire ici.
+    context: coachPlanned.context && (coachPlanned.context.fatigue !== null && coachPlanned.context.fatigue !== undefined || coachPlanned.context.weekType)
+      ? { fatigue: coachPlanned.context.fatigue ?? null, weekType: coachPlanned.context.weekType ?? null }
+      : null,
+    prepa: coachPlanned.prepa && coachPlanned.prepa.name
+      ? { name: coachPlanned.prepa.name, label: coachPlanned.prepa.label, color: coachPlanned.prepa.color, week: coachPlanned.prepa.week, weekType: coachPlanned.prepa.weekType }
+      : null,
         coach: coachPlanned.createdBy
       };
       await run.save();
@@ -524,6 +540,11 @@ exports.updateRun = async (req, res) => {
     // Dès que l'athlète édite ses blocs, ils ne sont plus "auto" → le resync ne les écrasera plus
     if (req.body.runBlocks !== undefined) updates.blocksAutoReconstructed = false;
 
+    // Un premier ressenti sur cette sortie compte pour l'alerte « Ressentis reçus » ; une correction, non.
+    const before = updates.feeling !== undefined && updates.feeling !== null
+      ? await Run.findOne({ _id: req.params.id, user: req.user._id }).select('feeling').lean()
+      : null;
+
     const run = await Run.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
       updates,
@@ -531,6 +552,8 @@ exports.updateRun = async (req, res) => {
     );
 
     if (!run) return res.status(404).json({ error: 'Course non trouvée' });
+
+    if (before && (before.feeling === undefined || before.feeling === null)) await recordFeeling(req.user._id);
 
     // Si l'athlète a édité ses blocs et a un coach, notifier le coach
     if (req.body.runBlocks !== undefined) {

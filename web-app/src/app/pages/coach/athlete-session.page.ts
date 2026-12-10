@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { Location } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { formatClock, formatDayShort, formatDecimal, formatPace, paceToSeconds } from '../../core/format';
@@ -7,7 +7,8 @@ import { load } from '../../core/load';
 import { SocketService } from '../../core/socket.service';
 import { ChatService } from '../../data/chat.service';
 import { CoachService } from '../../data/coach.service';
-import { blocksToSegments } from '../../domain/run-blocks';
+import { contextLabel } from '../../domain/prepas';
+import { blocksToSegments, describeBlocks } from '../../domain/run-blocks';
 import { totals } from '../../domain/sessions';
 import { CoachFeedbackComponent } from '../../ui/coach-feedback.component';
 import { HeartRateChartComponent } from '../../ui/heart-rate-chart.component';
@@ -25,6 +26,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     CoachFeedbackComponent,
     HeartRateChartComponent,
     IconComponent,
@@ -90,6 +92,16 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
 
         <div class="cols">
           <div class="col">
+            @if (declaredForm(); as form) {
+              <section class="declared">
+                <span class="overline">Forme déclarée avant la séance</span>
+                <span class="h3">{{ form.label }}</span>
+                @if (form.effect) {
+                  <span class="small">{{ form.effect }}</span>
+                }
+              </section>
+            }
+
             @if (data.snapshot) {
               <section class="card card-pad">
                 <span class="h2">Prévu vs réalisé</span>
@@ -137,39 +149,55 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
               </section>
             }
 
-            @if (data.detail.blocks.length) {
+            @if (data.detail.blocks.length || plannedBlocks().length) {
               <section class="card card-pad">
-                <div class="spread">
-                  <span class="h2">Déroulé réalisé</span>
-                  @if (data.detail.blocksAuto) {
-                    <span class="chip">Reconstruit depuis les tours Strava</span>
+                <div class="unfold" [class.two]="plannedBlocks().length && data.detail.blocks.length">
+                  @if (plannedBlocks().length) {
+                    <div class="unfold-col">
+                      <span class="h2">Déroulé prévu</span>
+                      <ng-container [ngTemplateOutlet]="blockList" [ngTemplateOutletContext]="{ $implicit: plannedBlocks(), done: false }" />
+                    </div>
                   }
-                </div>
-                <div class="blocks">
-                  @for (block of data.detail.blocks; track block.key) {
-                    <div class="block">
-                      <div class="block-head">
-                        <span class="chip chip-accent">{{ block.roleLabel }}</span>
-                        @if (block.repetitions > 1) {
-                          <span class="chip">{{ block.repetitions }} ×</span>
+                  @if (data.detail.blocks.length) {
+                    <div class="unfold-col">
+                      <div class="spread">
+                        <span class="h2">Déroulé réalisé</span>
+                        @if (data.detail.blocksAuto) {
+                          <span class="chip">Reconstruit depuis les tours Strava</span>
                         }
                       </div>
-                      @for (step of block.steps; track step.key) {
-                        <div class="step">
-                          <span class="h3">{{ step.label }}</span>
-                          @if (step.paceLabel) {
-                            <span class="small num accent-text">{{ step.paceLabel }}</span>
-                          }
-                          @if (step.recoveryLabel) {
-                            <span class="small muted">récup {{ step.recoveryLabel }}</span>
-                          }
-                        </div>
-                      }
+                      <ng-container [ngTemplateOutlet]="blockList" [ngTemplateOutletContext]="{ $implicit: data.detail.blocks, done: true }" />
                     </div>
                   }
                 </div>
               </section>
             }
+
+            <ng-template #blockList let-blocks let-done="done">
+              <div class="blocks">
+                @for (block of blocks; track block.key) {
+                  <div class="block">
+                    <div class="block-head">
+                      <span class="chip" [class.chip-accent]="done">{{ block.roleLabel }}</span>
+                      @if (block.repetitions > 1) {
+                        <span class="chip">{{ block.repetitions }} ×</span>
+                      }
+                    </div>
+                    @for (step of block.steps; track step.key) {
+                      <div class="step">
+                        <span class="h3">{{ step.label }}</span>
+                        @if (step.paceLabel) {
+                          <span class="small num" [class.accent-text]="done" [class.muted]="!done">{{ step.paceLabel }}</span>
+                        }
+                        @if (step.recoveryLabel) {
+                          <span class="small muted">récup {{ step.recoveryLabel }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </ng-template>
           </div>
 
           <div class="col">
@@ -336,6 +364,36 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
         border-top: 1px solid var(--border);
       }
 
+      /* Fonctionnalité de l'espace club : à sa couleur. */
+      .declared {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 14px 16px;
+        border-radius: var(--r-lg);
+        background: var(--space-soft);
+        border: 1px solid var(--space-line);
+        color: var(--space-ink);
+      }
+
+      .declared .overline {
+        color: var(--space-ink);
+      }
+
+      .declared .h3 {
+        color: var(--ink);
+      }
+
+      .unfold {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+
+      .unfold.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
       .blocks {
         display: flex;
         flex-direction: column;
@@ -472,6 +530,26 @@ export class CoachAthleteSessionPage {
     const vma = this.fiche.data()?.physical.vma;
     // Les blocs prévus se déplient comme ceux réalisés, avec la VMA de l'athlète.
     return blocksToSegments(snapshot.runBlocks, vma);
+  });
+
+  /** Ce que le coach avait demandé, bloc par bloc, à lire à côté du réalisé. */
+  readonly plannedBlocks = computed(() => {
+    const blocks = this.run.data()?.snapshot?.runBlocks;
+    return blocks?.length ? describeBlocks(blocks, this.fiche.data()?.physical.vma) : [];
+  });
+
+  /** Forme et type de semaine déclarés par l'athlète avant de partir (espace club). */
+  readonly declaredForm = computed(() => {
+    const context = this.run.data()?.snapshot?.context;
+    const label = contextLabel(context ?? undefined);
+    if (!context || !label) return null;
+    const effect =
+      context.fatigue === -2
+        ? 'Allures allégées de 4 % de sa VMA sur les blocs principaux : le « prévu » ci-dessous en tient compte.'
+        : context.fatigue === -1
+          ? 'Allures allégées de 2 % de sa VMA sur les blocs principaux : le « prévu » ci-dessous en tient compte.'
+          : '';
+    return { label: label[0].toUpperCase() + label.slice(1), effect };
   });
 
   readonly gapRows = computed(() => {

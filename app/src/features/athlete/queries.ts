@@ -125,9 +125,13 @@ export function useRunBlocksDraft(id: string) {
 const runBlocksDraft = (run: ApiRun) => ({
   title: run.stravaData?.name || SESSION_TYPE_LABELS[run.sessionType ?? ''] || 'Sortie',
   auto: Boolean(run.blocksAutoReconstructed),
+  // Sans déroulé saisi, on repart de la séance prévue par le coach : l'athlète corrige ce qu'il a fait autrement.
+  fromPlan: !run.runBlocks?.length && Boolean(run.plannedSnapshot?.runBlocks?.length),
   blocks: run.runBlocks?.length
     ? run.runBlocks
-    : ([{ role: 'main', mode: 'distance', distance: run.distance ?? null, pace: run.averagePace ?? null, repetitions: 1, order: 0 }] as ApiRunBlock[]),
+    : run.plannedSnapshot?.runBlocks?.length
+      ? run.plannedSnapshot.runBlocks
+      : ([{ role: 'main', mode: 'distance', distance: run.distance ?? null, pace: run.averagePace ?? null, repetitions: 1, order: 0 }] as ApiRunBlock[]),
 });
 
 export function useAthleteProfile() {
@@ -256,7 +260,7 @@ export type CompetitionPayload = { name: string; date: string; discipline: strin
 export type OnboardingPatch = SportProfilePatch & { disciplines?: string[]; strengthGoal?: string; strengthFrequency?: number };
 
 /** Sortie réalisée saisie à la main depuis une séance prévue. */
-export type DoneRunPayload = { date: string; distanceKm?: number; durationMin?: number; feeling?: number; notes?: string; sessionType?: string };
+export type DoneRunPayload = { date: string; distanceKm?: number; durationMin?: number; feeling?: number; notes?: string; sessionType?: string; /** Séance prévue depuis laquelle la sortie est déclarée. */ plannedId?: string };
 
 export function useAthleteActions() {
   const { status, user, updateUser } = useSession();
@@ -319,10 +323,11 @@ export function useAthleteActions() {
      * Sortie saisie à la main, quand Strava ne l'a pas importée. L'API complète
      * d'elle-même la séance prévue du même jour et prévient le coach.
      */
-    async logRun(payload: DoneRunPayload) {
-      if (!live) return;
+    /** Rend l'identifiant de la sortie créée (rien en mode démo). */
+    async logRun(payload: DoneRunPayload): Promise<string | undefined> {
+      if (!live) return undefined;
       const pace = payload.distanceKm && payload.durationMin ? formatPace((payload.durationMin * 60) / payload.distanceKm) : undefined;
-      await api('/api/runs', {
+      const run = await api<ApiRun>('/api/runs', {
         method: 'POST',
         body: {
           date: new Date(`${payload.date}T12:00:00`).toISOString(),
@@ -332,10 +337,12 @@ export function useAthleteActions() {
           feeling: payload.feeling,
           notes: payload.notes || undefined,
           sessionType: payload.sessionType,
+          plannedId: payload.plannedId,
         },
       });
       invalidateApiCache();
       emitAppEvent('sessions:changed');
+      return run?._id;
     },
     /** Déroulé réalisé : l'API prévient le coach et cesse de le réécrire depuis Strava. */
     async saveRunBlocks(id: string, runBlocks: ApiRunBlock[]) {

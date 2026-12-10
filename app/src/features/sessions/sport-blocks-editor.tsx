@@ -23,7 +23,7 @@ import { formatDuration, totals } from '@/lib/sessions';
 import { useTheme } from '@/theme/theme-provider';
 import { layout, radius } from '@/theme/tokens';
 
-import { DecimalField, Stepper } from './run-blocks-editor';
+import { DecimalField, DurationField, Stepper } from './run-blocks-editor';
 import { StepActions } from './step-actions';
 import {
   newSportChild,
@@ -178,10 +178,8 @@ export function SportBlocksEditor({ sport, blocks, onChange, reference }: Props)
       <View style={styles.fields}>
         {bike ? (
           <>
-            <DecimalField
+            <DurationField
               key={`${step.key}-min`}
-              label="Durée"
-              unit="min"
               value={step.duration ? step.duration / 60 : null}
               onChange={(minutes) => onStep({ ...step, duration: minutes ? Math.round(minutes * 60) : null })}
             />

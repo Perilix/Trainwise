@@ -1,4 +1,4 @@
-import { PrepaTag } from '@/features/prepas/prepa-badges';
+import { DeclaredForm, PrepaTag } from '@/features/prepas/prepa-badges';
 import { contextLabel } from '@/features/prepas/prepas';
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -71,7 +71,7 @@ export function PlannedSessionBody({ session, plannedByLabel, hideHeader, hero, 
       ) : contextLabel(session.context) ? (
         // Lecture seule (coach, ou séance déjà faite) : la forme telle que l'athlète l'a déclarée.
         <Section style={styles.tight}>
-          <Chip label={`Forme déclarée : ${contextLabel(session.context)}`} tone="neutral" icon="activity" />
+          <DeclaredForm context={session.context} />
         </Section>
       ) : null}
 

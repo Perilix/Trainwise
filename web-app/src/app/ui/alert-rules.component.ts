@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ApiError } from '../core/api.service';
 import { load } from '../core/load';
-import { BillingService, type AlertRules } from '../data/billing.service';
+import { BillingService, type AlertRules, type FeelingAlert } from '../data/billing.service';
 import { IconComponent } from './icon.component';
 
 type Field = keyof AlertRules;
@@ -141,6 +141,35 @@ type Field = keyof AlertRules;
             <span class="link">Voir les plans</span>
           </a>
         }
+
+        @if (feeling(); as alert) {
+          <div class="rule received">
+            <div class="stack grow">
+              <span class="h3">Ressentis reçus</span>
+              <span class="small muted">
+                Une notification quand un athlète a laissé ce nombre de ressentis : le moment d'aller les lire et d'ajuster son planning.
+              </span>
+              @if (feelingError()) {
+                <span class="small err">{{ feelingError() }}</span>
+              }
+            </div>
+            <label class="step">
+              <span class="caption muted">tous les</span>
+              <input class="input" type="number" min="1" max="50" [value]="alert.threshold" [disabled]="!alert.enabled" (change)="setFeelingThreshold($event)" />
+              <span class="caption muted">ressentis</span>
+            </label>
+            <button
+              type="button"
+              class="switch"
+              [class.on]="alert.enabled"
+              [attr.aria-pressed]="alert.enabled"
+              aria-label="Activer l'alerte Ressentis reçus"
+              (click)="saveFeeling({ enabled: !alert.enabled })"
+            >
+              <span class="knob"></span>
+            </button>
+          </div>
+        }
       }
     </section>
   `,
@@ -257,6 +286,10 @@ type Field = keyof AlertRules;
       .note {
         margin: 12px 0 0;
       }
+      .received {
+        margin-top: 14px;
+        padding-bottom: 0;
+      }
     `,
   ],
 })
@@ -270,6 +303,9 @@ export class AlertRulesComponent {
   readonly saved = signal(false);
   readonly error = signal('');
 
+  /** « Ressentis reçus » : enregistré à chaque changement, sans passer par le brouillon des seuils. */
+  readonly feeling = signal<FeelingAlert | null>(null);
+  readonly feelingError = signal('');
   readonly editable = computed(() => Boolean(this.state.data()?.editable));
 
   readonly dirty = computed(() => {
@@ -284,7 +320,9 @@ export class AlertRulesComponent {
     effect(() => {
       const rules = this.state.data()?.rules;
       if (!rules) return;
+      const feelingAlert = this.state.data()?.feelingAlert;
       untracked(() => {
+        if (feelingAlert && !this.feeling()) this.feeling.set({ ...feelingAlert });
         if (!this.draft() || !this.dirty()) this.draft.set({ ...rules });
       });
     });
@@ -295,6 +333,25 @@ export class AlertRulesComponent {
     if (!Number.isFinite(value)) return;
     this.draft.update((rules) => (rules ? { ...rules, [field]: Math.round(value) } : rules));
     this.saved.set(false);
+  }
+
+  setFeelingThreshold(event: Event) {
+    const value = Math.round(Number((event.target as HTMLInputElement).value));
+    if (Number.isFinite(value) && value >= 1) this.saveFeeling({ threshold: Math.min(50, value) });
+  }
+
+  saveFeeling(patch: Partial<FeelingAlert>) {
+    const previous = this.feeling();
+    if (!previous) return;
+    this.feeling.set({ ...previous, ...patch });
+    this.feelingError.set('');
+    this.billing.saveFeelingAlert(patch).subscribe({
+      next: (state) => this.feeling.set({ ...state.feelingAlert }),
+      error: (err: unknown) => {
+        this.feeling.set(previous);
+        this.feelingError.set(err instanceof ApiError ? err.message : 'Enregistrement impossible.');
+      },
+    });
   }
 
   toggleVolume() {

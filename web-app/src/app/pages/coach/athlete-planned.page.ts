@@ -60,7 +60,7 @@ import { formatMeters } from '../../domain/sport-blocks';
                     <span class="chip chip-on-brand">Prépa {{ prepa.label }} · {{ prepa.name }}@if (prepa.week) { · S{{ prepa.week }} }</span>
                   }
                   @if (formLabel(data.context); as form) {
-                    <span class="chip chip-on-brand">Forme déclarée : {{ form }}</span>
+                    <span class="chip chip-space">Forme déclarée : {{ form }}</span>
                   }
                 </div>
                 @if (data.expectedFeeling; as expected) {

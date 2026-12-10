@@ -18,6 +18,14 @@ function buildPlannedSnapshot(planned) {
     description: planned.description,
     // mapRunBlockPlain préserve les groupes « Répéter » (children)
     runBlocks: (planned.runBlocks || []).map(mapRunBlockPlain),
+    // Forme déclarée par l'athlète avant la séance et repère de prépa : la séance
+    // prévue est supprimée une fois faite, le coach doit pouvoir les relire ici.
+    context: planned.context && (planned.context.fatigue !== null && planned.context.fatigue !== undefined || planned.context.weekType)
+      ? { fatigue: planned.context.fatigue ?? null, weekType: planned.context.weekType ?? null }
+      : null,
+    prepa: planned.prepa && planned.prepa.name
+      ? { name: planned.prepa.name, label: planned.prepa.label, color: planned.prepa.color, week: planned.prepa.week, weekType: planned.prepa.weekType }
+      : null,
     coach: planned.createdBy || null
   };
 }

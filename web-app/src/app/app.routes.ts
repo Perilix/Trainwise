@@ -49,6 +49,11 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/auth/forgot-password.page').then((m) => m.ForgotPasswordPage),
   },
+  // Lien du mail de réinitialisation (l'API écrit cette adresse) ; sans garde : il doit marcher même connecté.
+  {
+    path: 'reset-password/:token',
+    loadComponent: () => import('./pages/auth/reset-password.page').then((m) => m.ResetPasswordPage),
+  },
 
   // Arrivée depuis le back-office (« Se connecter en tant que »), sans garde : elle remplace la session en cours.
   {

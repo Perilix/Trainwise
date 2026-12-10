@@ -10,7 +10,7 @@ import { formatDecimal, formatHoursMinutes, formatPace } from '../../core/format
 import { load } from '../../core/load';
 import { CoachService } from '../../data/coach.service';
 import { SESSION_TYPE_LABELS } from '../../domain/athlete.mappers';
-import { blocksToSegments } from '../../domain/run-blocks';
+import { blocksToSegments, minutesInput, parseMinutesInput } from '../../domain/run-blocks';
 import {
   ROLE_LABELS,
   ZONE_CHOICES,
@@ -36,7 +36,7 @@ import {
   type EditableBlock,
   type EditableStep,
 } from '../../domain/run-blocks-model';
-import { paceFor, totals } from '../../domain/sessions';
+import { formatDuration, paceFor, totals } from '../../domain/sessions';
 import { templateRunBlocks, toTemplateBlocks } from '../../domain/templates';
 import { AvatarComponent } from '../../ui/avatar.component';
 import { ExpectedFeelingComponent } from '../../ui/expected-feeling.component';
@@ -292,8 +292,8 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
           </div>
         } @else {
           <div class="field">
-            <label>Durée (min)</label>
-            <input class="input" inputmode="numeric" [value]="step.duration ?? ''" (input)="patch(step.key, parent, { duration: number($event) })" />
+            <label>Durée (min, ou min:s)</label>
+            <input class="input" placeholder="5 ou 1:20" [value]="minutesInput(step.duration)" (change)="patch(step.key, parent, { duration: minutes($event) })" />
           </div>
         }
         <div class="field">
@@ -1062,6 +1062,13 @@ export class CoachSessionEditorPage {
     return (event.target as HTMLTextAreaElement).value;
   }
 
+  readonly minutesInput = minutesInput;
+
+  /** Durée d'une étape : « 5 », « 1:20 », « 1min20 » → minutes. */
+  minutes(event: Event) {
+    return parseMinutesInput((event.target as HTMLInputElement).value);
+  }
+
   number(event: Event) {
     const parsed = Number((event.target as HTMLInputElement).value);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
@@ -1074,6 +1081,6 @@ export class CoachSessionEditorPage {
       const seconds = step.distance * paceFor(vma, percent);
       return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')} / rép.`;
     }
-    return step.duration ? `${step.duration} min` : '';
+    return step.duration ? formatDuration(step.duration * 60) : '';
   }
 }

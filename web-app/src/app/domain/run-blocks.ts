@@ -25,6 +25,23 @@ export function parseDurationText(text?: string | null): number | undefined {
   return Number.isFinite(bare) && value !== '' ? Math.round(bare) : undefined;
 }
 
+/** Durée d'une étape saisie par le coach, rendue en minutes : « 5 », « 1,5 », « 1:20 », « 1min20 », « 80s ». Un nombre seul compte en minutes. */
+export function parseMinutesInput(text: string): number | null {
+  const value = text.trim().replace(',', '.');
+  if (!value) return null;
+  const bare = Number(value);
+  if (Number.isFinite(bare)) return bare > 0 ? bare : null;
+  const seconds = parseDurationText(value);
+  return seconds && seconds > 0 ? seconds / 60 : null;
+}
+
+/** Durée en minutes telle qu'on la retape dans le champ : « 5 », « 1:20 ». */
+export function minutesInput(minutes?: number | null): string {
+  if (!minutes) return '';
+  const sec = Math.round(minutes * 60);
+  return sec % 60 === 0 ? String(sec / 60) : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
 const clampPct = (pct: number) => Math.min(115, Math.max(40, Math.round(pct)));
 
 export const fallbackPct = (role: ApiRunBlockStep['role']) => (role === 'main' ? 85 : 62);
