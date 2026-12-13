@@ -314,7 +314,7 @@ export default function AthleteFicheScreen() {
         {confirmRemove ? (
           <Card style={styles.removeCard}>
             <Text variant="h3">Retirer {fiche.name} de vos athlètes ?</Text>
-            <Text variant="body2">Vous n’aurez plus accès à son planning ni à ses séances. L’athlète garde son compte et son historique.</Text>
+            <Text variant="body2">Vous n’aurez plus accès à son planning ni à ses séances, et l’athlète sort de vos groupes. Il est prévenu, et garde son compte, ses sorties et ses séances déjà programmées.</Text>
             <FormError message={removeError} />
             <View style={styles.actions}>
               <Button label="Annuler" variant="secondary" disabled={removing} onPress={() => setConfirmRemove(false)} style={styles.flex} />

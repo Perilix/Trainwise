@@ -252,12 +252,22 @@ const finishImport = (result: StravaImportResult) => {
 };
 
 /** Champs du profil sportif modifiables depuis l'app. */
-export type SportProfilePatch = Pick<ApiUser, 'runningLevel' | 'weeklyFrequency' | 'vma' | 'fcmax' | 'height' | 'weight' | 'injuries' | 'availableDays' | 'preferredTime'>;
+export type SportProfilePatch = Pick<ApiUser, 'runningLevel' | 'weeklyFrequency' | 'vma' | 'fcmax' | 'height' | 'weight' | 'injuries' | 'availableDays' | 'preferredTime'> & {
+  disciplines?: string[];
+  strengthGoal?: string;
+  strengthFrequency?: number;
+  cyclingTypes?: string[];
+  cyclingFrequency?: number;
+  ftp?: number;
+  swimmingPlaces?: string[];
+  swimmingFrequency?: number;
+  css?: number;
+};
 
 export type CompetitionPayload = { name: string; date: string; discipline: string; targetTime?: string | null; priority: 'A' | 'B' | 'C' };
 
 /** Profil renseigné à la mise en route : le profil sportif, plus ce qui n'existe qu'ici. */
-export type OnboardingPatch = SportProfilePatch & { disciplines?: string[]; strengthGoal?: string; strengthFrequency?: number };
+export type OnboardingPatch = Partial<SportProfilePatch>;
 
 /** Sortie réalisée saisie à la main depuis une séance prévue. */
 export type DoneRunPayload = { date: string; distanceKm?: number; durationMin?: number; feeling?: number; notes?: string; sessionType?: string; /** Séance prévue depuis laquelle la sortie est déclarée. */ plannedId?: string };
@@ -296,6 +306,12 @@ export function useAthleteActions() {
     async joinCoach(code: string) {
       if (!live) return;
       await api(`/api/athlete/join/${encodeURIComponent(code.trim().toUpperCase())}`, { method: 'POST' });
+      invalidateApiCache();
+    },
+    /** Fin du suivi décidée par l'athlète : le coach est prévenu. */
+    async leaveCoach() {
+      if (!live) return;
+      await api('/api/athlete/coach', { method: 'DELETE' });
       invalidateApiCache();
     },
     async answerInvitation(id: string, accept: boolean) {
@@ -378,13 +394,18 @@ export function useAthleteActions() {
       invalidateApiCache();
     },
     /** Fin de la mise en route : le profil et la première compétition, en une fois. */
-    async completeOnboarding(patch: OnboardingPatch, competition?: CompetitionPayload) {
+    async completeOnboarding(patch: OnboardingPatch, competition?: CompetitionPayload, tourSeen?: string) {
       if (!user) return;
+      // La visite refusée se note dans la même mise à jour : deux mises à jour
+      // à la suite repartiraient du même profil et la seconde effacerait la première.
+      const toursSeen = tourSeen ? [...(user.toursSeen ?? []), tourSeen] : user.toursSeen;
       if (!live) {
-        updateUser({ ...user, ...patch, hasCompletedOnboarding: true });
+        updateUser({ ...user, ...patch, hasCompletedOnboarding: true, toursSeen });
         return;
       }
-      updateUser(await api<ApiUser>('/api/auth/profile', { method: 'PATCH', body: { ...patch, hasCompletedOnboarding: true } }));
+      const saved = await api<ApiUser>('/api/auth/profile', { method: 'PATCH', body: { ...patch, hasCompletedOnboarding: true } });
+      updateUser({ ...saved, toursSeen });
+      if (tourSeen) await api('/api/auth/tours', { method: 'POST', body: { pageId: tourSeen } }).catch(() => undefined);
       if (competition) await api('/api/competitions', { method: 'POST', body: competition }).catch(() => undefined);
       invalidateApiCache();
     },

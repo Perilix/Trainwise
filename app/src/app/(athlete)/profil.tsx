@@ -135,7 +135,7 @@ export default function ProfileScreen() {
             iconBackground={colors.violetSoft}
             title="Mon coach"
             subtitle={profile.coach ? `${profile.coach.name} · depuis ${profile.coach.since}` : 'Rejoindre un coach avec un code'}
-            onPress={() => router.push(profile.coach ? '/coach' : '/rejoindre-coach')}
+            onPress={() => router.push(profile.coach ? '/mon-coach' : '/rejoindre-coach')}
             divided
           />
         </Card>

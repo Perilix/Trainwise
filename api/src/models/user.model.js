@@ -267,12 +267,34 @@ const userSchema = new mongoose.Schema({
   },
   strengthGoal: {
     type: String,
-    enum: ['force', 'hypertrophie', 'endurance_musculaire', 'remise_en_forme', 'fonctionnel', 'calisthenie'],
+    enum: ['force', 'hypertrophie', 'endurance_musculaire', 'remise_en_forme', 'fonctionnel', 'calisthenie', 'renfo_sport'],
     default: null
   },
   strengthType: {
     type: String,
     enum: ['poids_libres', 'machines', 'bodyweight', 'crossfit', 'mixte'],
+    default: null
+  },
+  // Vélo : terrains pratiqués et sorties par semaine (mise en route)
+  cyclingTypes: {
+    type: [{ type: String, enum: ['route', 'gravel', 'vtt', 'home_trainer'] }],
+    default: []
+  },
+  cyclingFrequency: {
+    type: Number,
+    min: 0,
+    max: 14,
+    default: null
+  },
+  // Natation : où l'athlète nage et séances par semaine (mise en route)
+  swimmingPlaces: {
+    type: [{ type: String, enum: ['bassin_25', 'bassin_50', 'eau_libre'] }],
+    default: []
+  },
+  swimmingFrequency: {
+    type: Number,
+    min: 0,
+    max: 14,
     default: null
   },
   // Intégration Strava

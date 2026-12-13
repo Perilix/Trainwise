@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef, type RefObject } from 'react';
-import { findNodeHandle, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { findNodeHandle, Platform, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 
 /**
  * La zone de défilement de l'écran courant.
@@ -20,6 +20,8 @@ export function useBringIntoView() {
   const scroll = useContext(ScrollContext);
 
   return (input: TextInputInstance | null) => {
+    // Pas de clavier à l'écran dans un navigateur, et `findNodeHandle` y lève une erreur.
+    if (Platform.OS === 'web') return;
     if (!scroll?.current || !input) return;
     const node = findNodeHandle(input);
     if (node == null) return;

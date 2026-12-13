@@ -21,6 +21,38 @@ const LEVELS = [
   { value: 'expert', label: 'Expert' },
 ];
 
+const SPORTS = [
+  { value: 'running', label: 'Course à pied' },
+  { value: 'bike', label: 'Vélo' },
+  { value: 'swim', label: 'Natation' },
+  { value: 'fitness', label: 'Musculation' },
+];
+const CYCLING_TYPES = [
+  { value: 'route', label: 'Route' },
+  { value: 'gravel', label: 'Gravel' },
+  { value: 'vtt', label: 'VTT' },
+  { value: 'home_trainer', label: 'Home trainer' },
+];
+const SWIMMING_PLACES = [
+  { value: 'bassin_25', label: 'Bassin 25 m' },
+  { value: 'bassin_50', label: 'Bassin 50 m' },
+  { value: 'eau_libre', label: 'Eau libre' },
+];
+const STRENGTH_GOALS = [
+  { value: 'force', label: 'Force' },
+  { value: 'hypertrophie', label: 'Hypertrophie' },
+  { value: 'endurance_musculaire', label: 'Endurance musculaire' },
+  { value: 'remise_en_forme', label: 'Remise en forme' },
+  { value: 'renfo_sport', label: 'Renfo pour mon sport' },
+  { value: 'fonctionnel', label: 'Fonctionnel' },
+  { value: 'calisthenie', label: 'Calisthénie' },
+];
+
+/** Allure aux 100 m : secondes vers « 1:45 ». */
+const paceText = (seconds?: number | null) => (seconds ? `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}` : '');
+const labelsOf = (values: string[] | undefined, options: { value: string; label: string }[]) =>
+  (values ?? []).map((value) => options.find((option) => option.value === value)?.label ?? value).join(', ');
+
 @Component({
   selector: 'tw-athlete-profile',
   standalone: true,
@@ -58,16 +90,26 @@ const LEVELS = [
               @if (editing()) {
                 <div class="form">
                   <div class="field">
-                    <label for="level">Niveau</label>
+                    <span class="group-label">Sports pratiqués</span>
+                    <div class="toggles">
+                      @for (sport of sportOptions; track sport.value) {
+                        <button type="button" class="toggle" role="checkbox" [attr.aria-checked]="sports().includes(sport.value)" [class.on]="sports().includes(sport.value)" (click)="toggle(sports, sport.value)">
+                          {{ sport.label }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="level">Niveau en course à pied</label>
                     <select id="level" class="input" [value]="draft().runningLevel ?? ''" (change)="patch('runningLevel', value($event))">
                       @for (level of levels; track level.value) {
-                        <option [value]="level.value">{{ level.label }}</option>
+                        <option [value]="level.value" [selected]="level.value === draft().runningLevel">{{ level.label }}</option>
                       }
                     </select>
                   </div>
                   <div class="two">
                     <div class="field">
-                      <label for="freq">Séances / semaine</label>
+                      <label for="freq">Sorties course / semaine</label>
                       <input id="freq" class="input" inputmode="numeric" [value]="draft().weeklyFrequency ?? ''" (input)="patchNumber('weeklyFrequency', $event)" />
                     </div>
                     <div class="field">
@@ -99,10 +141,74 @@ const LEVELS = [
                       </select>
                     </div>
                   </div>
+                  @if (sports().includes('bike')) {
+                    <div class="field">
+                      <span class="group-label">Vélo</span>
+                      <div class="toggles">
+                        @for (option of cyclingOptions; track option.value) {
+                          <button type="button" class="toggle" role="checkbox" [attr.aria-checked]="cyclingTypes().includes(option.value)" [class.on]="cyclingTypes().includes(option.value)" (click)="toggle(cyclingTypes, option.value)">
+                            {{ option.label }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                    <div class="two">
+                      <div class="field">
+                        <label for="bikeFreq">Sorties vélo / semaine</label>
+                        <input id="bikeFreq" class="input" inputmode="numeric" [value]="draft().cyclingFrequency ?? ''" (input)="patchNumber('cyclingFrequency', $event)" />
+                      </div>
+                      <div class="field">
+                        <label for="ftp">FTP (W)</label>
+                        <input id="ftp" class="input" inputmode="numeric" [value]="draft().ftp ?? ''" (input)="patchNumber('ftp', $event)" />
+                      </div>
+                    </div>
+                  }
+                  @if (sports().includes('swim')) {
+                    <div class="field">
+                      <span class="group-label">Natation</span>
+                      <div class="toggles">
+                        @for (option of swimmingOptions; track option.value) {
+                          <button type="button" class="toggle" role="checkbox" [attr.aria-checked]="swimmingPlaces().includes(option.value)" [class.on]="swimmingPlaces().includes(option.value)" (click)="toggle(swimmingPlaces, option.value)">
+                            {{ option.label }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                    <div class="two">
+                      <div class="field">
+                        <label for="swimFreq">Séances natation / semaine</label>
+                        <input id="swimFreq" class="input" inputmode="numeric" [value]="draft().swimmingFrequency ?? ''" (input)="patchNumber('swimmingFrequency', $event)" />
+                      </div>
+                      <div class="field">
+                        <label for="css">Allure aux 100 m</label>
+                        <input id="css" class="input" placeholder="1:45" [value]="cssText()" (input)="cssText.set(text($event))" />
+                      </div>
+                    </div>
+                  }
+                  @if (sports().includes('fitness')) {
+                    <div class="two">
+                      <div class="field">
+                        <label for="strengthGoal">Objectif musculation</label>
+                        <select id="strengthGoal" class="input" [value]="draft().strengthGoal ?? ''" (change)="patch('strengthGoal', value($event))">
+                          <option value="">—</option>
+                          @for (goal of strengthGoals; track goal.value) {
+                            <option [value]="goal.value" [selected]="goal.value === draft().strengthGoal">{{ goal.label }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="strengthFreq">Séances muscu / semaine</label>
+                        <input id="strengthFreq" class="input" inputmode="numeric" [value]="draft().strengthFrequency ?? ''" (input)="patchNumber('strengthFrequency', $event)" />
+                      </div>
+                    </div>
+                  }
                   <div class="field">
                     <label for="injuries">Blessures ou contraintes</label>
                     <textarea id="injuries" class="input" rows="2" [value]="draft().injuries ?? ''" (input)="patch('injuries', text($event))"></textarea>
                   </div>
+                  @if (profileError()) {
+                    <p class="small form-error" role="alert">{{ profileError() }}</p>
+                  }
                   <button class="btn btn-primary btn-block" type="button" [disabled]="savingProfile()" (click)="saveProfile()">
                     {{ savingProfile() ? 'Enregistrement…' : 'Enregistrer' }}
                   </button>
@@ -136,25 +242,14 @@ const LEVELS = [
                 </div>
                 <tw-icon name="chevron-right" [size]="18" />
               </a>
-              <div class="connector bordered">
+              <a class="connector bordered" routerLink="/mon-coach">
                 <span class="tile coach"><tw-icon name="user" [size]="20" /></span>
                 <div class="stack grow">
                   <span class="h3">Mon coach</span>
-                  <span class="small muted">{{ data.coach ? data.coach.name + ' · ' + data.coach.since : 'Aucun coach' }}</span>
+                  <span class="small muted">{{ data.coach ? data.coach.name + ' · ' + data.coach.since : 'Aucun coach : rejoins-en un avec son code' }}</span>
                 </div>
-                @if (!data.coach) {
-                  <button class="btn btn-ghost btn-sm" type="button" (click)="joining.set(true)">Rejoindre</button>
-                }
-              </div>
-              @if (joining()) {
-                <div class="join">
-                  <input class="input" placeholder="Code du coach" [value]="joinCode()" (input)="joinCode.set(value($event))" />
-                  <button class="btn btn-primary" type="button" [disabled]="!joinCode()" (click)="joinCoach()">Valider</button>
-                </div>
-                @if (joinError()) {
-                  <p class="err small">{{ joinError() }}</p>
-                }
-              }
+                <tw-icon name="chevron-right" [size]="18" />
+              </a>
             </section>
 
             <section class="card links">
@@ -359,6 +454,42 @@ const LEVELS = [
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 12px;
+      }
+
+      .group-label {
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: var(--text2);
+      }
+
+      .toggles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .toggle {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: var(--r-md);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .toggle.on {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--on-primary);
+        font-weight: 600;
+      }
+
+      .form-error {
+        margin: 0;
+        color: var(--danger);
       }
 
       .connector {
@@ -628,10 +759,17 @@ export class AthleteProfilePage {
   readonly editing = signal(false);
   readonly savingProfile = signal(false);
   readonly draft = signal<Record<string, string | number | undefined>>({});
+  // Choix multiples et allure de nage du formulaire, à part du brouillon (ni texte ni nombre simples).
+  readonly sports = signal<string[]>([]);
+  readonly cyclingTypes = signal<string[]>([]);
+  readonly swimmingPlaces = signal<string[]>([]);
+  readonly cssText = signal('');
+  readonly profileError = signal('');
+  protected readonly sportOptions = SPORTS;
+  protected readonly cyclingOptions = CYCLING_TYPES;
+  protected readonly swimmingOptions = SWIMMING_PLACES;
+  protected readonly strengthGoals = STRENGTH_GOALS;
 
-  readonly joining = signal(false);
-  readonly joinCode = signal('');
-  readonly joinError = signal('');
 
   readonly competitionOpen = signal(false);
   readonly competitionId = signal<string | null>(null);
@@ -640,7 +778,17 @@ export class AthleteProfilePage {
   readonly specs = computed(() => {
     const data = this.profile.data();
     if (!data) return [];
+    const user = this.auth.user();
+    const perWeek = (count?: number | null) => (count ? `${count}/sem.` : '');
+    const line = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ') || '—';
+    const sports = user?.disciplines ?? [];
     return [
+      ...(sports.length ? [{ label: 'Sports', value: labelsOf(sports, SPORTS) }] : []),
+      ...(sports.includes('bike') ? [{ label: 'Vélo', value: line(labelsOf(user?.cyclingTypes, CYCLING_TYPES), perWeek(user?.cyclingFrequency), user?.ftp ? `FTP ${user.ftp} W` : '') }] : []),
+      ...(sports.includes('swim') ? [{ label: 'Natation', value: line(labelsOf(user?.swimmingPlaces, SWIMMING_PLACES), perWeek(user?.swimmingFrequency), user?.css ? `${paceText(user.css)} /100 m` : '') }] : []),
+      ...(sports.includes('fitness')
+        ? [{ label: 'Musculation', value: line(STRENGTH_GOALS.find((goal) => goal.value === user?.strengthGoal)?.label, perWeek(user?.strengthFrequency)) }]
+        : []),
       { label: 'Niveau', value: data.level },
       { label: 'Fréquence', value: data.runsPerWeek ? `${data.runsPerWeek} séances/sem.` : '—' },
       { label: 'VMA', value: data.vma ? `${formatDecimal(data.vma, 1)} km/h` : '—' },
@@ -676,8 +824,23 @@ export class AthleteProfilePage {
       weight: user?.weight,
       preferredTime: user?.preferredTime,
       injuries: user?.injuries,
+      cyclingFrequency: user?.cyclingFrequency ?? undefined,
+      ftp: user?.ftp ?? undefined,
+      swimmingFrequency: user?.swimmingFrequency ?? undefined,
+      strengthGoal: user?.strengthGoal ?? undefined,
+      strengthFrequency: user?.strengthFrequency ?? undefined,
     });
+    // Sans sport enregistré (compte d'avant le choix des sports), on part de la course à pied.
+    this.sports.set(user?.disciplines?.length ? [...user.disciplines] : ['running']);
+    this.cyclingTypes.set([...(user?.cyclingTypes ?? [])]);
+    this.swimmingPlaces.set([...(user?.swimmingPlaces ?? [])]);
+    this.cssText.set(paceText(user?.css));
+    this.profileError.set('');
     this.editing.set(true);
+  }
+
+  toggle(list: { (): string[]; set(value: string[]): void }, value: string) {
+    list.set(list().includes(value) ? list().filter((item) => item !== value) : [...list(), value]);
   }
 
   patch(key: string, value: string) {
@@ -691,28 +854,38 @@ export class AthleteProfilePage {
   }
 
   saveProfile() {
+    const pace = /^(\d{1,2})\s*[:'.,]\s*(\d{2})$/.exec(this.cssText().trim());
+    const css = pace && Number(pace[2]) < 60 ? Number(pace[1]) * 60 + Number(pace[2]) : undefined;
+    if (this.sports().includes('swim') && this.cssText().trim() && (css === undefined || css < 50 || css > 300)) {
+      this.profileError.set('L’allure aux 100 m s’écrit comme 1:45, entre 0:50 et 5:00.');
+      return;
+    }
+    this.profileError.set('');
     this.savingProfile.set(true);
-    this.auth.updateProfile(this.draft()).subscribe({
-      next: () => {
-        this.savingProfile.set(false);
-        this.editing.set(false);
-        this.profile.reload(true);
-      },
-      error: () => this.savingProfile.set(false),
-    });
+    const { strengthGoal, ...draft } = this.draft();
+    this.auth
+      .updateProfile({
+        ...draft,
+        disciplines: this.sports(),
+        cyclingTypes: this.cyclingTypes(),
+        swimmingPlaces: this.swimmingPlaces(),
+        ...(css === undefined ? null : { css }),
+        // Une liste vide ne peut pas être enregistrée comme objectif : on ne l'envoie que choisi.
+        ...(strengthGoal ? { strengthGoal: String(strengthGoal) } : null),
+      })
+      .subscribe({
+        next: () => {
+          this.savingProfile.set(false);
+          this.editing.set(false);
+          this.profile.reload(true);
+        },
+        error: (err: unknown) => {
+          this.savingProfile.set(false);
+          this.profileError.set(err instanceof Error ? err.message : 'Enregistrement impossible.');
+        },
+      });
   }
 
-  joinCoach() {
-    this.joinError.set('');
-    this.athlete.joinCoach(this.joinCode()).subscribe({
-      next: () => {
-        this.joining.set(false);
-        this.joinCode.set('');
-        this.profile.reload(true);
-      },
-      error: () => this.joinError.set("Ce code ne correspond à aucun coach."),
-    });
-  }
 
   openCompetition(id: string | null) {
     const existing = id ? this.profile.data()?.competitions.find((item) => item.id === id) : null;

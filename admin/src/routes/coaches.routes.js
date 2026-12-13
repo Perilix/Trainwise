@@ -1,9 +1,11 @@
 const express = require('express');
+const { isValidObjectId } = require('mongoose');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const User = require('../models/user.model');
 const CoachAthlete = require('../models/coachAthlete.model');
 const CoachGroup = require('../models/coachGroup.model');
+const { endRelation, attachAthlete } = require('../services/coachRelation');
 const { PLANS, FREE_PLAN_ID, planById, effectivePlan, isGranted, STATUS_LABELS, PLAN_COLORS } = require('../config/plans');
 
 router.get('/', requireAuth, async (req, res) => {
@@ -82,8 +84,30 @@ router.get('/:id', requireAuth, async (req, res) => {
     statusLabels: STATUS_LABELS,
     planColors: PLAN_COLORS,
     saved: req.query.plan === 'ok',
-    blocked: req.query.plan === 'stripe'
+    blocked: req.query.plan === 'stripe',
+    relationNotice: req.query.suivi || null
   });
+});
+
+// Mettre fin à un suivi (ou retirer une invitation) à la place du coach.
+router.post('/:id/relations/:relationId/remove', requireAuth, async (req, res) => {
+  const { id, relationId } = req.params;
+  if (!isValidObjectId(id)) return res.redirect('/coaches');
+  const relation = isValidObjectId(relationId) ? await CoachAthlete.findOne({ _id: relationId, coach: id }) : null;
+  if (relation) await endRelation(relation);
+
+  // Depuis la fiche de l'athlète, on y retourne.
+  if (req.body.from === 'user' && relation) return res.redirect(`/users/${relation.athlete}?suivi=retire`);
+  res.redirect(`/coaches/${req.params.id}?suivi=${relation ? 'retire' : 'introuvable'}`);
+});
+
+// Rattacher un athlète à ce coach par son e-mail, sans passer par une invitation.
+router.post('/:id/relations', requireAuth, async (req, res) => {
+  const coach = isValidObjectId(req.params.id) ? await User.findById(req.params.id) : null;
+  if (!coach || coach.role !== 'coach') return res.redirect('/coaches');
+
+  const problem = await attachAthlete(coach, req.body.email);
+  res.redirect(`/coaches/${coach._id}?suivi=${problem || 'ajoute'}`);
 });
 
 // Poser un plan à la main : pour offrir un accès, ou pour tester avant Stripe.

@@ -259,13 +259,89 @@ const TRENDS: Record<'improving' | 'declining' | 'stable', { label: string; icon
                 <span class="caption muted mt-sm">Créneau préféré : {{ data.availability.preferredTime }}</span>
               }
             </section>
+
+            <section class="card card-pad end">
+              <span class="h2">Fin du suivi</span>
+              <p class="small muted">{{ data.name }} garde ses sorties et ses séances déjà programmées, mais vous ne les verrez plus et ne pourrez plus lui en programmer.</p>
+              <button class="btn btn-danger btn-sm" type="button" (click)="confirmRemove.set(true)">Retirer de mes athlètes</button>
+            </section>
           </div>
         </div>
+
+        @if (confirmRemove()) {
+          <div class="scrim" (click)="cancelRemove()">
+            <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="remove-title" (click)="$event.stopPropagation()">
+              <h2 class="h2" id="remove-title">Retirer {{ data.name }} de vos athlètes ?</h2>
+              <ul class="body muted">
+                <li>Vous ne verrez plus ses séances et ne pourrez plus lui en programmer.</li>
+                <li>Il ou elle sort de vos groupes et de leurs discussions, et reçoit une notification.</li>
+                <li>Ses sorties et les séances déjà programmées restent dans son compte.</li>
+                <li>Pour reprendre le suivi, il faudra une nouvelle invitation.</li>
+              </ul>
+              @if (removeError()) {
+                <p class="small remove-error" role="alert">{{ removeError() }}</p>
+              }
+              <div class="modal-actions">
+                <button class="btn btn-ghost" type="button" [disabled]="removing()" (click)="cancelRemove()">Annuler</button>
+                <button class="btn btn-danger" type="button" [disabled]="removing()" (click)="remove()">{{ removing() ? 'Retrait…' : 'Retirer' }}</button>
+              </div>
+            </div>
+          </div>
+        }
       }
     </main>
   `,
   styles: [
     `
+      .end {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .end .btn {
+        align-self: flex-start;
+      }
+
+      .scrim {
+        position: fixed;
+        inset: 0;
+        background: var(--overlay);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 40;
+      }
+
+      .modal {
+        width: 480px;
+        max-width: calc(100vw - 48px);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .modal ul {
+        margin: 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 6px;
+      }
+
+      .remove-error {
+        margin: 0;
+        color: var(--danger);
+      }
+
       .page {
         flex: 1;
         min-width: 0;
@@ -616,6 +692,30 @@ export class CoachAthletePage {
   readonly days = DAYS;
 
   readonly fiche = load(() => this.coach.athlete$(this.id()));
+
+  readonly confirmRemove = signal(false);
+  readonly removing = signal(false);
+  readonly removeError = signal('');
+
+  cancelRemove() {
+    if (this.removing()) return;
+    this.removeError.set('');
+    this.confirmRemove.set(false);
+  }
+
+  /** Fin du suivi décidée par le coach : l'athlète est prévenu, puis retour à la liste. */
+  remove() {
+    if (this.removing()) return;
+    this.removing.set(true);
+    this.removeError.set('');
+    this.coach.removeAthlete(this.id()).subscribe({
+      next: () => void this.router.navigate(['/coach'], { replaceUrl: true }),
+      error: (err: unknown) => {
+        this.removing.set(false);
+        this.removeError.set(err instanceof ApiError ? err.message : 'Retrait impossible pour le moment.');
+      },
+    });
+  }
 
   readonly editingVma = signal(false);
   readonly vmaDraft = signal('');

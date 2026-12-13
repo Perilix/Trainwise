@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { athleteGuard, authGuard, coachGuard, guestGuard, featureGuard, verifyEmailGuard } from './core/guards';
+import { athleteGuard, authGuard, coachGuard, guestGuard, featureGuard, onboardingGuard, verifyEmailGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -67,6 +67,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/impersonate.page').then((m) => m.ImpersonatePage),
   },
 
+  // Mise en route de l'athlète à sa première connexion, en plein écran (sans la barre latérale).
+  {
+    path: 'bienvenue',
+    canActivate: [onboardingGuard],
+    loadComponent: () => import('./pages/athlete/onboarding.page').then((m) => m.OnboardingPage),
+  },
+
   // ---- Application connectée ----
   {
     path: '',
@@ -123,6 +130,11 @@ export const routes: Routes = [
         path: 'compte',
         canActivate: [athleteGuard],
         loadComponent: () => import('./pages/athlete/account.page').then((m) => m.AthleteAccountPage),
+      },
+      {
+        path: 'mon-coach',
+        canActivate: [athleteGuard],
+        loadComponent: () => import('./pages/athlete/my-coach.page').then((m) => m.AthleteMyCoachPage),
       },
       {
         path: 'connecteurs',

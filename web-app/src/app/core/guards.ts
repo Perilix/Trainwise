@@ -33,7 +33,19 @@ export const athleteGuard: CanActivateFn = () => {
   const router = inject(Router);
   const redirect = entryRedirect(auth, router);
   if (redirect) return redirect;
-  return auth.isCoach() ? router.createUrlTree(['/coach']) : true;
+  if (auth.isCoach()) return router.createUrlTree(['/coach']);
+  // Première connexion d'un athlète : la mise en route, une seule fois (« Plus tard » la clôt aussi).
+  return auth.user()?.hasCompletedOnboarding === false ? router.createUrlTree(['/bienvenue']) : true;
+};
+
+/** Mise en route : réservée à l'athlète qui ne l'a pas encore faite. */
+export const onboardingGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const redirect = entryRedirect(auth, router);
+  if (redirect) return redirect;
+  if (auth.isCoach()) return router.createUrlTree(['/coach']);
+  return auth.user()?.hasCompletedOnboarding === false ? true : router.createUrlTree(['/accueil']);
 };
 
 /** Écrans de connexion : un utilisateur déjà connecté est renvoyé chez lui, ou vers la confirmation de son adresse. */

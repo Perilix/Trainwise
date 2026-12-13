@@ -11,6 +11,19 @@
 <% if (saved) { %>
   <div class="alert alert-success"><i class="fa-solid fa-circle-check"></i> Plan mis à jour.</div>
 <% } %>
+<% const RELATION_NOTICES = {
+  retire: ['success', 'Suivi arrêté : l\'athlète est sorti des groupes de ce coach.'],
+  ajoute: ['success', 'Athlète rattaché à ce coach.'],
+  introuvable: ['warning', 'Cette relation n\'existe plus.'],
+  unknown: ['warning', 'Aucun compte avec cette adresse e-mail.'],
+  coach: ['warning', 'Ce compte est un compte coach : il ne peut pas être suivi.'],
+  taken: ['warning', 'Cet athlète a déjà un coach. Retirez-le d\'abord de son coach actuel.'],
+  same: ['warning', 'Cet athlète est déjà suivi par ce coach.']
+};
+const relNotice = relationNotice ? RELATION_NOTICES[relationNotice] : null; %>
+<% if (relNotice) { %>
+  <div class="alert alert-<%= relNotice[0] %>"><i class="fa-solid fa-<%= relNotice[0] === 'success' ? 'circle-check' : 'triangle-exclamation' %>"></i> <%= relNotice[1] %></div>
+<% } %>
 <% if (blocked) { %>
   <div class="alert alert-warning"><i class="fa-solid fa-lock"></i> Ce coach paie un abonnement Stripe : son plan ne se change pas depuis ici.</div>
 <% } %>
@@ -95,10 +108,17 @@
 </div>
 
 <div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fa-solid fa-users" style="color:var(--blue);margin-right:6px;"></i>Athlètes</span>
+    <form method="POST" action="/coaches/<%= coach._id %>/relations" style="margin:0;display:flex;gap:8px;align-items:center;">
+      <input type="email" name="email" required placeholder="E-mail de l'athlète à rattacher" class="form-control" style="width:260px;padding:0.4rem 0.6rem;font-size:0.8rem;">
+      <button type="submit" class="btn btn-secondary" style="font-size:0.8rem;"><i class="fa-solid fa-user-plus"></i> Rattacher</button>
+    </form>
+  </div>
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Athlète</th><th>Statut</th><th>Package</th><th>Invité le</th></tr>
+        <tr><th>Athlète</th><th>Statut</th><th>Package</th><th>Invité le</th><th></th></tr>
       </thead>
       <tbody>
         <% relations.forEach(r => { %>
@@ -118,7 +138,7 @@
           </td>
           <td>
             <span class="badge" style="background:<%= r.status === 'accepted' ? 'rgba(16,185,129,0.1)' : r.status === 'pending' ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)' %>;color:<%= r.status === 'accepted' ? '#059669' : r.status === 'pending' ? '#d97706' : '#ef4444' %>;">
-              <%= r.status === 'accepted' ? '✓ Accepté' : r.status === 'pending' ? '⏳ En attente' : '✗ Refusé' %>
+              <%= r.status === 'accepted' ? '✓ Accepté' : r.status === 'pending' ? '⏳ Invitation envoyée' : r.status === 'requested' ? '⏳ Demande reçue' : '✗ Refusé' %>
             </span>
           </td>
           <td>
@@ -134,10 +154,15 @@
             </form>
           </td>
           <td class="text-muted text-small"><%= new Date(r.invitedAt || r.createdAt).toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' }) %></td>
+          <td style="text-align:right;">
+            <form method="POST" action="/coaches/<%= coach._id %>/relations/<%= r._id %>/remove" style="margin:0;" onsubmit="return confirm('<%= r.status === 'accepted' ? 'Arrêter ce suivi ? L\'athlète sort des groupes du coach ; ses séances et ses sorties restent dans son compte. Personne n\'est notifié.' : 'Retirer cette ligne ?' %>');">
+              <button type="submit" class="btn btn-secondary" style="font-size:0.75rem;color:var(--danger);"><i class="fa-solid fa-user-minus"></i> <%= r.status === 'accepted' ? 'Arrêter le suivi' : 'Retirer' %></button>
+            </form>
+          </td>
         </tr>
         <% }); %>
         <% if (!relations.length) { %>
-        <tr><td colspan="4"><div class="empty-state"><i class="fa-solid fa-users"></i><p>Aucun athlète</p></div></td></tr>
+        <tr><td colspan="5"><div class="empty-state"><i class="fa-solid fa-users"></i><p>Aucun athlète</p></div></td></tr>
         <% } %>
       </tbody>
     </table>
