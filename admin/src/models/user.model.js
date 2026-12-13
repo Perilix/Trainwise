@@ -12,6 +12,19 @@ const userSchema = new mongoose.Schema({
   // Espace (club, structure) du compte. Voir models/space.model.js.
   space: { type: mongoose.Schema.Types.ObjectId, ref: 'Space', default: null },
   coachRequestedAt: { type: Date, default: null },
+  googleId: { type: String },
+  appleId: { type: String },
+  signupIp: { type: String, default: null },
+  signupIpChain: { type: String, default: null },
+  signupUserAgent: { type: String, default: null },
+  signupLanguage: { type: String, default: null },
+  signupCountry: { type: String, default: null },
+  // Localisation de l'IP d'inscription, cherchée une fois à l'ouverture de la fiche.
+  signupGeo: { type: mongoose.Schema.Types.Mixed, default: null },
+  lastLoginAt: { type: Date, default: null },
+  lastLoginIp: { type: String, default: null },
+  // Adresse confirmée par code. Absent = compte d'avant la vérification, tenu pour confirmé.
+  emailVerified: { type: Boolean },
   coachInviteCode: { type: String, unique: true, sparse: true },
   runningLevel: { type: String, default: null },
   weeklyFrequency: { type: Number, default: null },

@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const User = require('../models/user.model');
+const ipTrace = require('../services/ipTrace');
 const Run = require('../models/run.model');
 const CoachAthlete = require('../models/coachAthlete.model');
 
@@ -119,8 +120,32 @@ router.get('/:id', requireAuth, async (req, res) => {
       .populate('coach', 'firstName lastName email')
   ]);
 
+  // Traçabilité : d'où vient l'inscription, et quels autres comptes en viennent.
+  const ip = user.signupIp;
+  let geo = user.signupGeo;
+  const [located, hostname, sameIpUsers] = await Promise.all([
+    ip && !geo ? ipTrace.locate(ip) : null,
+    ip ? ipTrace.reverseName(ip) : null,
+    ip
+      ? User.find({ signupIp: ip, _id: { $ne: user._id } }).sort({ createdAt: -1 }).limit(30).select('firstName lastName email createdAt')
+      : []
+  ]);
+  if (located) {
+    geo = located;
+    User.updateOne({ _id: user._id }, { signupGeo: located }).catch(() => undefined);
+  }
+  const trace = {
+    ip,
+    geo,
+    hostname,
+    kind: ipTrace.connectionKind(geo, hostname),
+    agent: ipTrace.describeAgent(user.signupUserAgent),
+    sameIpUsers
+  };
+
   res.render('user-edit', {
     user,
+    trace,
     coachRelation,
     runCount,
     totalKm: Math.round(runsAgg[0]?.totalKm || 0),
@@ -129,6 +154,12 @@ router.get('/:id', requireAuth, async (req, res) => {
     success: req.query.success === '1',
     error: null
   });
+});
+
+// ── Valider l'adresse à la main (mail de code jamais reçu) ───
+router.post('/:id/verify-email', requireAuth, async (req, res) => {
+  await User.updateOne({ _id: req.params.id }, { emailVerified: true });
+  res.redirect(`/users/${req.params.id}?success=1`);
 });
 
 // ── Update user ──────────────────────────────────────────────

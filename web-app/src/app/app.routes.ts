@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { athleteGuard, authGuard, coachGuard, guestGuard, featureGuard } from './core/guards';
+import { athleteGuard, authGuard, coachGuard, guestGuard, featureGuard, verifyEmailGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -48,6 +48,12 @@ export const routes: Routes = [
     path: 'mot-de-passe-oublie',
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/auth/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  // Après une inscription par mot de passe : code à 6 chiffres reçu par mail, à saisir avant d'entrer.
+  {
+    path: 'verification-email',
+    canActivate: [verifyEmailGuard],
+    loadComponent: () => import('./pages/auth/verify-email.page').then((m) => m.VerifyEmailPage),
   },
   // Lien du mail de réinitialisation (l'API écrit cette adresse) ; sans garde : il doit marcher même connecté.
   {

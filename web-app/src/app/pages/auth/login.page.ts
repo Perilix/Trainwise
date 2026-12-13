@@ -184,9 +184,9 @@ export class LoginPage {
     this.error.set('');
     this.busy.set(true);
     this.auth.googleSignIn(idToken).subscribe({
-      next: (res) => {
+      next: () => {
         this.busy.set(false);
-        void this.router.navigate([res.user.role === 'coach' ? '/coach' : '/accueil']);
+        void this.router.navigate([this.auth.homeUrl()]);
       },
       error: (err: unknown) => {
         this.busy.set(false);
@@ -200,9 +200,9 @@ export class LoginPage {
     this.error.set('');
     this.busy.set(true);
     this.auth.login(this.email.trim(), this.password).subscribe({
-      next: (res) => {
+      next: () => {
         this.busy.set(false);
-        void this.router.navigate([res.user.role === 'coach' ? '/coach' : '/accueil']);
+        void this.router.navigate([this.auth.homeUrl()]);
       },
       error: (err: unknown) => {
         this.busy.set(false);

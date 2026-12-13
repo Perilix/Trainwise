@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components/ui';
-import { isCoach, SessionProvider, useSession } from '@/features/auth/session';
+import { isCoach, needsEmailVerification, SessionProvider, useSession } from '@/features/auth/session';
 import { AppThemeProvider, useTheme } from '@/theme/theme-provider';
 
 SplashScreen.preventAutoHideAsync();
@@ -49,8 +49,11 @@ function ThemedNavigation() {
 
   if (status === 'loading') return null;
   const signedIn = status === 'signedIn' || status === 'demo';
-  const coach = signedIn && isCoach(user);
-  const home = !signedIn ? '/login' : coach ? '/pro' : '/';
+  // Adresse à confirmer : le compte est connecté mais n'entre dans aucun espace tant que le code n'est pas saisi.
+  const unverified = needsEmailVerification(status, user);
+  const entered = signedIn && !unverified;
+  const coach = entered && isCoach(user);
+  const home = !signedIn ? '/login' : unverified ? '/verify-email' : coach ? '/pro' : '/';
 
   return (
     <NavigationThemeProvider
@@ -61,7 +64,7 @@ function ThemedNavigation() {
       }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Protected guard={signedIn && !coach} redirectTo={home}>
+        <Stack.Protected guard={entered && !coach} redirectTo={home}>
           <Stack.Screen name="(athlete)" />
         </Stack.Protected>
         <Stack.Protected guard={coach} redirectTo={home}>
@@ -69,6 +72,9 @@ function ThemedNavigation() {
         </Stack.Protected>
         <Stack.Protected guard={!signedIn} redirectTo={home}>
           <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={unverified} redirectTo={home}>
+          <Stack.Screen name="verify-email" />
         </Stack.Protected>
         <Stack.Screen name="design-system" />
       </Stack>

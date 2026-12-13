@@ -243,6 +243,79 @@
     </div>
   </div>
 
+  <!-- Traçabilité : d'où vient ce compte -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fa-solid fa-location-crosshairs" style="color:var(--blue);margin-right:6px;"></i>Traçabilité</span>
+    </div>
+    <div class="card-body">
+      <%
+        const fmtDateTime = (d) => d ? new Date(d).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : null;
+        const g = trace.geo;
+        const place = g ? [g.city, g.region, g.country].filter(Boolean).join(', ') : null;
+        const operator = g ? [g.isp, g.org && g.org !== g.isp ? g.org : null].filter(Boolean).join(' · ') : null;
+        const traceFields = [
+          { icon: 'fa-clock',          label: 'Inscrit le',        value: fmtDateTime(user.createdAt) },
+          { icon: 'fa-envelope-circle-check', label: 'Adresse e-mail', value: user.emailVerified === false ? 'Non confirmée' : (user.emailVerified === true ? 'Confirmée' : 'Compte antérieur à la vérification') },
+          { icon: 'fa-key',            label: 'Méthode',           value: user.googleId ? 'Google' : (user.appleId ? 'Apple' : 'E-mail et mot de passe') },
+          { icon: 'fa-network-wired',  label: 'Adresse IP',        value: trace.ip },
+          { icon: 'fa-map-location-dot', label: 'Localisation approximative', value: place || (user.signupCountry ? 'Pays : ' + user.signupCountry : null) },
+          { icon: 'fa-tower-cell',     label: 'Opérateur',         value: operator },
+          { icon: 'fa-server',         label: 'Nom de machine',    value: trace.hostname },
+          { icon: 'fa-plug',           label: 'Type de connexion', value: trace.kind },
+          { icon: 'fa-mobile-screen',  label: 'Logiciel',          value: trace.agent },
+          { icon: 'fa-language',       label: 'Langue',            value: user.signupLanguage },
+          { icon: 'fa-right-to-bracket', label: 'Dernière connexion', value: user.lastLoginAt ? fmtDateTime(user.lastLoginAt) + (user.lastLoginIp ? ' · ' + user.lastLoginIp : '') : null }
+        ];
+      %>
+      <% if (!trace.ip) { %>
+      <p style="color:var(--text-muted);font-size:0.85rem;margin:0 0 14px;">Compte créé avant l'enregistrement de l'origine des inscriptions : pas d'adresse IP connue.</p>
+      <% } %>
+      <div class="field-list">
+        <% traceFields.forEach(f => { %>
+        <div class="field-row">
+          <span class="field-label"><i class="fa-solid <%= f.icon %>"></i><%= f.label %></span>
+          <span class="field-value"><%= f.value || '—' %></span>
+        </div>
+        <% }); %>
+      </div>
+
+      <% if (g && g.latitude !== null && g.longitude !== null) { %>
+      <p style="margin:14px 0 0;font-size:0.85rem;">
+        <a href="https://www.openstreetmap.org/?mlat=<%= g.latitude %>&mlon=<%= g.longitude %>#map=10/<%= g.latitude %>/<%= g.longitude %>" target="_blank" rel="noopener">Voir la zone sur une carte</a>
+      </p>
+      <% } %>
+
+      <% if (user.signupUserAgent || user.signupIpChain) { %>
+      <details style="margin-top:14px;font-size:0.8rem;color:var(--text-muted);">
+        <summary style="cursor:pointer;">Données brutes</summary>
+        <% if (user.signupUserAgent) { %><p style="margin:8px 0 0;word-break:break-all;">Logiciel : <%= user.signupUserAgent %></p><% } %>
+        <% if (user.signupIpChain) { %><p style="margin:8px 0 0;word-break:break-all;">Chaîne de relais : <%= user.signupIpChain %></p><% } %>
+      </details>
+      <% } %>
+
+      <% if (trace.sameIpUsers.length) { %>
+      <p style="margin:18px 0 8px;font-weight:600;font-size:0.9rem;">
+        <%= trace.sameIpUsers.length %> autre<%= trace.sameIpUsers.length > 1 ? 's' : '' %> compte<%= trace.sameIpUsers.length > 1 ? 's' : '' %> créé<%= trace.sameIpUsers.length > 1 ? 's' : '' %> depuis cette adresse IP
+      </p>
+      <div class="field-list">
+        <% trace.sameIpUsers.forEach(o => { %>
+        <div class="field-row">
+          <span class="field-label"><a href="/users/<%= o._id %>"><%= o.firstName %> <%= o.lastName %></a> · <%= o.email %></span>
+          <span class="field-value"><%= fmtDateTime(o.createdAt) %></span>
+        </div>
+        <% }); %>
+      </div>
+      <% } %>
+
+      <% if (user.emailVerified === false) { %>
+      <form method="POST" action="/users/<%= user._id %>/verify-email" style="margin-top:16px;">
+        <button type="submit" class="btn">Confirmer l'adresse à la main</button>
+      </form>
+      <% } %>
+    </div>
+  </div>
+
   <!-- Profil readonly -->
   <div class="card">
     <div class="card-header">

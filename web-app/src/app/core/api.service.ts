@@ -8,6 +8,10 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Code machine de l'API (`CODE_INVALID`, `EMAIL_NOT_VERIFIED`…), quand elle en donne un. */
+    readonly code?: string,
+    /** Délai d'attente en secondes, sur un 429 qui le précise. */
+    readonly retryAfter?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -80,12 +84,20 @@ function toParams(query?: Query): HttpParams {
 
 function toApiError(error: unknown) {
   if (error instanceof HttpErrorResponse) {
-    const body = error.error as { error?: string; message?: string } | null;
+    const body = error.error as { error?: string; message?: string; code?: string; retryAfter?: number } | null;
     const message =
       error.status === 0
         ? 'Impossible de joindre le serveur. Vérifie ta connexion.'
         : body?.error || body?.message || `Erreur ${error.status}`;
-    return throwError(() => new ApiError(error.status, message));
+    return throwError(
+      () =>
+        new ApiError(
+          error.status,
+          message,
+          typeof body?.code === 'string' ? body.code : undefined,
+          typeof body?.retryAfter === 'number' ? body.retryAfter : undefined,
+        ),
+    );
   }
   return throwError(() => new ApiError(0, 'Erreur inattendue'));
 }

@@ -5,10 +5,25 @@ const authController = require('../controllers/auth.controller');
 const { protect } = require('../middleware/auth.middleware');
 const { uploadAvatar } = require('../config/cloudinary');
 
+const { rateLimitKey } = require('../utils/clientIp');
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 10,
+  keyGenerator: rateLimitKey,
   message: { error: 'Trop de tentatives, réessayez dans 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Créer un compte : 5 par heure et par adresse IP. Seules les inscriptions
+// abouties comptent, une faute de frappe dans le formulaire ne bloque personne.
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  keyGenerator: rateLimitKey,
+  skipFailedRequests: true,
+  message: { error: 'Trop de comptes créés depuis cette connexion, réessayez dans une heure.' },
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -59,7 +74,7 @@ const authLimiter = rateLimit({
  *       500:
  *         description: Server error
  */
-router.post('/register', authLimiter, authController.register);
+router.post('/register', authLimiter, registerLimiter, authController.register);
 
 /**
  * @swagger
@@ -184,6 +199,10 @@ router.post('/google', authLimiter, authController.googleSignIn);
  *         description: Jeton invalide
  */
 router.post('/apple', authLimiter, authController.appleSignIn);
+
+// Confirmation de l'adresse à l'inscription (code à 6 chiffres reçu par mail)
+router.post('/verify-email', authLimiter, protect, authController.verifyEmail);
+router.post('/resend-verification', authLimiter, protect, authController.resendVerification);
 
 router.post('/forgot-password', authLimiter, authController.forgotPassword);
 

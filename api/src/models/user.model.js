@@ -64,6 +64,24 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  // Adresse confirmée par le code à 6 chiffres envoyé à l'inscription. Absent
+  // sur les comptes d'avant cette vérification : ils sont tenus pour confirmés.
+  // Seul `false` bloque.
+  emailVerified: { type: Boolean },
+  emailVerificationCode: { type: String, select: false },
+  emailVerificationExpires: { type: Date, select: false },
+  emailVerificationAttempts: { type: Number, default: 0, select: false },
+  emailVerificationSentAt: { type: Date, select: false },
+  // Origine de l'inscription (adresse IP, chaîne de relais, navigateur ou app),
+  // visible dans le back-office uniquement : sert à comprendre un abus.
+  signupIp: { type: String, default: null, select: false },
+  signupIpChain: { type: String, default: null, select: false },
+  signupUserAgent: { type: String, default: null, select: false },
+  signupLanguage: { type: String, default: null, select: false },
+  signupCountry: { type: String, default: null, select: false },
+  // Dernière connexion par mot de passe, Google ou Apple.
+  lastLoginAt: { type: Date, default: null, select: false },
+  lastLoginIp: { type: String, default: null, select: false },
   // Code d'invitation pour les coachs
   coachInviteCode: {
     type: String,

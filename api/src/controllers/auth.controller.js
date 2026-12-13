@@ -5,6 +5,7 @@ const { verifyGoogleToken, verifyAppleToken } = require('../services/socialAuth.
 const { cloudinary } = require('../config/cloudinary');
 const emailService = require('../services/email.service');
 const { spaceFor } = require('../services/space.service');
+const { signupTrace, clientIp } = require('../utils/clientIp');
 
 // Generate JWT token
 const publicUser = (user) => ({
@@ -31,7 +32,8 @@ const publicUser = (user) => ({
   ftp: user.ftp,
   css: user.css,
   fcmax: user.fcmax,
-  hasCompletedOnboarding: user.hasCompletedOnboarding,
+  emailVerified: user.emailVerified !== false,
+        hasCompletedOnboarding: user.hasCompletedOnboarding,
   toursSeen: user.toursSeen,
   trainCoins: user.trainCoins,
   subscriptionStatus: user.subscriptionStatus,
@@ -43,6 +45,38 @@ const generateToken = (userId) => {
     expiresIn: process.env.JWT_EXPIRE || '7d'
   });
 };
+
+// ---- Vérification de l'adresse par un code à 6 chiffres ----
+const VERIFICATION_TTL_MS = 30 * 60 * 1000;
+const VERIFICATION_MAX_ATTEMPTS = 5;
+const VERIFICATION_RESEND_DELAY_MS = 60 * 1000;
+
+const hashCode = (code) => crypto.createHash('sha256').update(String(code)).digest('hex');
+
+// Pose un nouveau code sur le compte et l'envoie. L'échec de l'envoi ne casse
+// pas l'inscription : l'écran de saisie propose de renvoyer le code.
+const issueVerificationCode = async (user, { wait = true } = {}) => {
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  user.emailVerified = false;
+  user.emailVerificationCode = hashCode(code);
+  user.emailVerificationExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
+  user.emailVerificationAttempts = 0;
+  user.emailVerificationSentAt = new Date();
+  await user.save({ validateBeforeSave: false });
+  const sending = emailService.sendVerificationCodeEmail(user.email, code, user.firstName).then(
+    () => true,
+    (error) => {
+      console.error('[auth] Mail de vérification:', error.message);
+      return false;
+    }
+  );
+  // À l'inscription on n'attend pas le serveur de mail pour répondre.
+  return wait ? sending : true;
+};
+
+const noteLogin = (user, req) =>
+  User.updateOne({ _id: user._id }, { lastLoginAt: new Date(), lastLoginIp: clientIp(req).slice(0, 64) || null })
+    .catch(() => undefined);
 
 // Register new user
 exports.register = async (req, res) => {
@@ -60,8 +94,12 @@ exports.register = async (req, res) => {
     const wantsCoach = role === 'coach';
     const user = await User.create({
       email, password, firstName, lastName, phone,
-      coachRequestedAt: wantsCoach ? new Date() : null
+      coachRequestedAt: wantsCoach ? new Date() : null,
+      emailVerified: false,
+      ...signupTrace(req)
     });
+    await issueVerificationCode(user, { wait: false });
+    console.log(`[auth] Inscription ${user.email} depuis ${user.signupIp || 'IP inconnue'}`);
 
     if (wantsCoach) {
       emailService.sendCoachRequestEmail(user).catch((error) => {
@@ -99,6 +137,7 @@ exports.register = async (req, res) => {
         ftp: user.ftp,
         css: user.css,
         fcmax: user.fcmax,
+        emailVerified: user.emailVerified !== false,
         hasCompletedOnboarding: user.hasCompletedOnboarding,
         toursSeen: user.toursSeen,
         trainCoins: user.trainCoins,
@@ -133,6 +172,8 @@ exports.login = async (req, res) => {
       return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
     }
 
+    noteLogin(user, req);
+
     // Generate token
     const token = generateToken(user._id);
 
@@ -163,6 +204,7 @@ exports.login = async (req, res) => {
         ftp: user.ftp,
         css: user.css,
         fcmax: user.fcmax,
+        emailVerified: user.emailVerified !== false,
         hasCompletedOnboarding: user.hasCompletedOnboarding,
         toursSeen: user.toursSeen,
         trainCoins: user.trainCoins,
@@ -177,7 +219,7 @@ exports.login = async (req, res) => {
 
 // Connexion via Google ou Apple : on vérifie le jeton d'identité, puis on relie
 // le compte existant (même email) ou on en crée un.
-const socialSignIn = async ({ res, provider, profile, fallbackName }) => {
+const socialSignIn = async ({ req, res, provider, profile, fallbackName }) => {
   const idField = provider === 'google' ? 'googleId' : 'appleId';
   const email = (profile.email || '').toLowerCase();
 
@@ -188,6 +230,8 @@ const socialSignIn = async ({ res, provider, profile, fallbackName }) => {
     // Compte créé par mot de passe : on y rattache le fournisseur.
     if (user) {
       user[idField] = profile.providerId;
+      // Google ou Apple garantit l'adresse : plus besoin du code.
+      if (user.emailVerified === false) user.emailVerified = true;
       await user.save();
     }
   }
@@ -201,10 +245,14 @@ const socialSignIn = async ({ res, provider, profile, fallbackName }) => {
       [idField]: profile.providerId,
       firstName: profile.firstName || fallbackName.firstName || 'Athlète',
       lastName: profile.lastName || fallbackName.lastName || '',
-      profilePicture: profile.picture || null
+      profilePicture: profile.picture || null,
+      emailVerified: true,
+      ...signupTrace(req)
     });
+    console.log(`[auth] Inscription ${provider} ${user.email} depuis ${user.signupIp || 'IP inconnue'}`);
   }
 
+  noteLogin(user, req);
   res.json({ token: generateToken(user._id), user: { ...publicUser(user), space: await spaceFor(user) } });
 };
 
@@ -212,7 +260,7 @@ const socialSignIn = async ({ res, provider, profile, fallbackName }) => {
 exports.googleSignIn = async (req, res) => {
   try {
     const profile = await verifyGoogleToken(req.body.idToken);
-    await socialSignIn({ res, provider: 'google', profile, fallbackName: {} });
+    await socialSignIn({ req, res, provider: 'google', profile, fallbackName: {} });
   } catch (error) {
     console.error('[auth] Google:', error.message);
     res.status(401).json({ error: 'Connexion Google impossible' });
@@ -225,7 +273,7 @@ exports.appleSignIn = async (req, res) => {
   try {
     const profile = await verifyAppleToken(req.body.identityToken);
     const { givenName, familyName } = req.body.fullName || {};
-    await socialSignIn({ res, provider: 'apple', profile, fallbackName: { firstName: givenName, lastName: familyName } });
+    await socialSignIn({ req, res, provider: 'apple', profile, fallbackName: { firstName: givenName, lastName: familyName } });
   } catch (error) {
     console.error('[auth] Apple:', error.message);
     res.status(401).json({ error: 'Connexion Apple impossible' });
@@ -265,7 +313,8 @@ exports.getMe = async (req, res) => {
       ftp: user.ftp,
       css: user.css,
       fcmax: user.fcmax,
-      hasCompletedOnboarding: user.hasCompletedOnboarding,
+      emailVerified: user.emailVerified !== false,
+        hasCompletedOnboarding: user.hasCompletedOnboarding,
       toursSeen: user.toursSeen,
       trainCoins: user.trainCoins,
       subscriptionStatus: user.subscriptionStatus,
@@ -362,6 +411,7 @@ exports.changeEmail = async (req, res) => {
 
     user.email = normalized;
     await user.save();
+    if (user.emailVerified === false) await issueVerificationCode(user);
 
     res.json({ email: user.email });
   } catch (error) {
@@ -444,7 +494,8 @@ exports.updateProfile = async (req, res) => {
       ftp: user.ftp,
       css: user.css,
       fcmax: user.fcmax,
-      hasCompletedOnboarding: user.hasCompletedOnboarding,
+      emailVerified: user.emailVerified !== false,
+        hasCompletedOnboarding: user.hasCompletedOnboarding,
       toursSeen: user.toursSeen,
       trainCoins: user.trainCoins,
       subscriptionStatus: user.subscriptionStatus,
@@ -691,6 +742,69 @@ exports.resetPassword = async (req, res) => {
     await user.save();
 
     res.status(200).json({ message: 'Mot de passe réinitialisé avec succès.' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Confirmer son adresse avec le code reçu par mail
+exports.verifyEmail = async (req, res) => {
+  try {
+    const code = String(req.body.code || '').replace(/\D/g, '');
+    const user = await User.findById(req.user._id)
+      .select('+emailVerificationCode +emailVerificationExpires +emailVerificationAttempts');
+
+    if (user.emailVerified !== false) {
+      return res.json({ emailVerified: true });
+    }
+    if (!user.emailVerificationCode || !user.emailVerificationExpires || user.emailVerificationExpires < new Date()) {
+      return res.status(400).json({ error: 'Code expiré : il faut en demander un nouveau.', code: 'CODE_EXPIRED' });
+    }
+    if (user.emailVerificationAttempts >= VERIFICATION_MAX_ATTEMPTS) {
+      return res.status(429).json({ error: 'Trop d\'essais : il faut demander un nouveau code.', code: 'TOO_MANY_ATTEMPTS' });
+    }
+
+    const expected = Buffer.from(user.emailVerificationCode, 'hex');
+    const given = Buffer.from(hashCode(code), 'hex');
+    if (code.length !== 6 || !crypto.timingSafeEqual(expected, given)) {
+      user.emailVerificationAttempts += 1;
+      await user.save({ validateBeforeSave: false });
+      const left = VERIFICATION_MAX_ATTEMPTS - user.emailVerificationAttempts;
+      return res.status(400).json({
+        error: left > 0 ? `Code incorrect, encore ${left} essai${left > 1 ? 's' : ''}.` : 'Code incorrect : il faut demander un nouveau code.',
+        code: 'CODE_INVALID'
+      });
+    }
+
+    user.emailVerified = true;
+    user.emailVerificationCode = undefined;
+    user.emailVerificationExpires = undefined;
+    user.emailVerificationAttempts = 0;
+    await user.save({ validateBeforeSave: false });
+
+    res.json({ emailVerified: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// Renvoyer un code (un par minute au plus)
+exports.resendVerification = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('+emailVerificationSentAt');
+    if (user.emailVerified !== false) {
+      return res.json({ emailVerified: true });
+    }
+    const since = user.emailVerificationSentAt ? Date.now() - user.emailVerificationSentAt.getTime() : Infinity;
+    if (since < VERIFICATION_RESEND_DELAY_MS) {
+      const wait = Math.ceil((VERIFICATION_RESEND_DELAY_MS - since) / 1000);
+      return res.status(429).json({ error: `Encore ${wait} s avant de pouvoir demander un nouveau code.`, code: 'RESEND_TOO_SOON', retryAfter: wait });
+    }
+    const sent = await issueVerificationCode(user);
+    if (!sent) {
+      return res.status(500).json({ error: "Le mail n'a pas pu être envoyé, à réessayer dans un instant." });
+    }
+    res.json({ sent: true, email: user.email });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

@@ -19,6 +19,9 @@ exports.senderAddress = senderAddress;
 /** Envoie un mail depuis l'adresse de l'application. */
 exports.send = (options) => transporter.sendMail({ from: `"Trainwise" <${senderAddress()}>`, ...options });
 
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+
 exports.sendPasswordResetEmail = async (email, resetUrl) => {
   const mailOptions = {
     from: `"Trainwise" <${senderAddress()}>`,
@@ -70,8 +73,38 @@ exports.sendPasswordResetEmail = async (email, resetUrl) => {
   await transporter.sendMail(mailOptions);
 };
 
-const escapeHtml = (value) =>
-  String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+// Code à 6 chiffres qui confirme l'adresse à l'inscription.
+exports.sendVerificationCodeEmail = async (email, code, firstName) => {
+  const hello = firstName ? `Bonjour ${escapeHtml(firstName)},` : 'Bonjour,';
+  await transporter.sendMail({
+    from: `"Trainwise" <${senderAddress()}>`,
+    to: email,
+    subject: `${code} est votre code Trainwise`,
+    text: `${firstName ? `Bonjour ${firstName},` : 'Bonjour,'}\n\nVotre code de confirmation Trainwise : ${code}\n\nIl est valable 30 minutes. Si vous n'avez pas créé de compte, ignorez ce message.`,
+    html: `
+      <!DOCTYPE html>
+      <html lang="fr">
+      <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+      <body style="font-family:'Helvetica Neue',Arial,sans-serif;background-color:#051923;margin:0;padding:0;">
+        <div style="max-width:560px;margin:40px auto;background:#ffffff;border-radius:16px;overflow:hidden;">
+          <div style="background:#051923;padding:32px;text-align:center;">
+            <h1 style="color:#00a6fb;font-size:28px;margin:0;letter-spacing:1px;">Trainwise</h1>
+          </div>
+          <div style="padding:40px 32px;">
+            <p style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 16px;">${hello}</p>
+            <p style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 16px;">Voici le code qui confirme votre adresse e-mail. Saisissez-le dans l'application pour terminer votre inscription :</p>
+            <p style="font-size:34px;font-weight:700;letter-spacing:8px;color:#051923;text-align:center;margin:28px 0;">${code}</p>
+            <p style="color:#6b7280;font-size:13px;line-height:1.6;margin:0;">Ce code est valable 30 minutes. Si vous n'avez pas créé de compte Trainwise, ignorez ce message.</p>
+          </div>
+          <div style="background:#f9fafb;padding:20px 32px;text-align:center;">
+            <p style="color:#9ca3af;font-size:12px;margin:0;">© ${new Date().getFullYear()} Trainwise. Tous droits réservés.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  });
+};
 
 // Prévient l'équipe qu'un inscrit a choisi « Coach » : le compte reste athlète
 // tant qu'un admin ne l'a pas passé en coach depuis le back-office.

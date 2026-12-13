@@ -28,6 +28,7 @@ const betaFeedbackRoutes = require('./routes/betaFeedback.routes');
 const competitionRoutes = require('./routes/competition.routes');
 const contactRoutes = require('./routes/contact.routes');
 const { initializeSocket } = require('./socket/index');
+const { rateLimitKey } = require('./utils/clientIp');
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -95,6 +96,7 @@ app.post(
 app.use('/api', rateLimit({
   windowMs: 60 * 1000,
   max: 200,
+  keyGenerator: rateLimitKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Trop de requêtes, réessayez dans une minute.' }

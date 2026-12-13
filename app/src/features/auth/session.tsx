@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { api, ApiError, getAuthToken, invalidateApiCache, onUnauthorized, setAuthToken, tokenStorage } from '@/lib/api';
+import { api, ApiError, getAuthToken, invalidateApiCache, onEmailNotVerified, onUnauthorized, setAuthToken, tokenStorage } from '@/lib/api';
 import type { ApiUser, AuthResponse } from '@/lib/api-types';
 import { clearQueryCache } from '@/lib/use-query';
 
@@ -32,6 +32,9 @@ const DEMO_USERS: Record<DemoRole, ApiUser> = {
 /** Un compte coach ouvre l'espace coach ; tout autre rôle, l'espace athlète. */
 export const isCoach = (user: ApiUser | null) => user?.role === 'coach';
 
+/** Compte connecté dont l'adresse reste à confirmer : seul l'écran de saisie du code lui est ouvert. Jamais en mode démo. */
+export const needsEmailVerification = (status: SessionStatus, user: ApiUser | null) => status === 'signedIn' && user?.emailVerified === false;
+
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn' | 'demo';
 
 export type SignUpInput = { firstName: string; lastName: string; email: string; password: string };
@@ -44,6 +47,10 @@ type SessionValue = {
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Confirme l'adresse du compte avec le code à 6 chiffres reçu par mail. */
+  verifyEmail: (code: string) => Promise<void>;
+  /** Renvoie un code par mail ; répond l'adresse à laquelle il est parti. */
+  resendVerification: () => Promise<string>;
   enterDemo: (role?: DemoRole) => void;
   /** Remplace le profil en mémoire (après une modification du profil). */
   updateUser: (user: ApiUser) => void;
@@ -123,6 +130,34 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signInWithApple = useCallback(async () => startSession(await signInWithAppleToken()), [startSession]);
 
+  // L'API a refusé une route faute d'adresse confirmée : la session reste ouverte, l'écran du code prend la main.
+  useEffect(
+    () =>
+      onEmailNotVerified(() =>
+        setState((current) =>
+          current.status === 'signedIn' && current.user && current.user.emailVerified !== false
+            ? { ...current, user: { ...current.user, emailVerified: false } }
+            : current,
+        ),
+      ),
+    [],
+  );
+
+  const verifyEmail = useCallback(async (code: string) => {
+    await api<{ emailVerified: boolean }>('/api/auth/verify-email', { method: 'POST', body: { code } });
+    setState((current) => {
+      if (current.status !== 'signedIn' || !current.user) return current;
+      const user = { ...current.user, emailVerified: true };
+      AsyncStorage.setItem(USER_KEY, JSON.stringify(user)).catch(() => undefined);
+      return { ...current, user };
+    });
+  }, []);
+
+  const resendVerification = useCallback(async () => {
+    const { email } = await api<{ sent: boolean; email: string }>('/api/auth/resend-verification', { method: 'POST' });
+    return email;
+  }, []);
+
   const enterDemo = useCallback((role: DemoRole = 'athlete') => {
     if (DEMO_ENABLED) setState({ status: 'demo', user: DEMO_USERS[role] });
   }, []);
@@ -133,8 +168,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ...state, signIn, signUp, signInWithGoogle, signInWithApple, signOut, enterDemo, updateUser }),
-    [state, signIn, signUp, signInWithGoogle, signInWithApple, signOut, enterDemo, updateUser],
+    () => ({ ...state, signIn, signUp, signInWithGoogle, signInWithApple, signOut, verifyEmail, resendVerification, enterDemo, updateUser }),
+    [state, signIn, signUp, signInWithGoogle, signInWithApple, signOut, verifyEmail, resendVerification, enterDemo, updateUser],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
