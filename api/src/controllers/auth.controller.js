@@ -47,7 +47,7 @@ const generateToken = (userId) => {
 };
 
 // ---- Vérification de l'adresse par un code à 6 chiffres ----
-const VERIFICATION_TTL_MS = 30 * 60 * 1000;
+const VERIFICATION_TTL_MS = emailService.VALIDITY_MINUTES * 60 * 1000;
 const VERIFICATION_MAX_ATTEMPTS = 5;
 const VERIFICATION_RESEND_DELAY_MS = 60 * 1000;
 
@@ -640,7 +640,7 @@ exports.forgotPassword = async (req, res) => {
     const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
     user.passwordResetToken = hashedToken;
-    user.passwordResetExpires = Date.now() + 30 * 60 * 1000;
+    user.passwordResetExpires = Date.now() + emailService.VALIDITY_MINUTES * 60 * 1000;
     await user.save({ validateBeforeSave: false });
 
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${token}`;

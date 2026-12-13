@@ -100,7 +100,7 @@ export default function VerifyEmailScreen() {
             value={code}
             onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
           />
-          <Text variant="small">Le code est valable 30 minutes. Pense à regarder dans tes indésirables.</Text>
+          <Text variant="small">Le code est valable 10 minutes. Pense à regarder dans tes indésirables.</Text>
         </View>
         <FormError message={error} style={styles.error} />
         {notice ? (

@@ -47,7 +47,7 @@ export default function ForgotPasswordScreen() {
             </View>
             <Text variant="h2">Vérifie ta boîte mail</Text>
             <Text variant="body2">{sentMessage}</Text>
-            <Text variant="small">Le lien est valable 30 minutes et s’ouvre dans ton navigateur pour choisir un nouveau mot de passe.</Text>
+            <Text variant="small">Le lien est valable 10 minutes et s’ouvre dans ton navigateur pour choisir un nouveau mot de passe.</Text>
             <Button label="Retour à la connexion" fullWidth onPress={() => router.back()} style={styles.back} />
           </Card>
         ) : (

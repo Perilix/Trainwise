@@ -9,7 +9,7 @@ import { AuthLayoutComponent } from './auth-layout.component';
 
 /**
  * Après une inscription par mot de passe : le compte existe, mais l'adresse reste à confirmer
- * avec le code à 6 chiffres reçu par mail (valable 30 minutes, 5 essais par code).
+ * avec le code à 6 chiffres reçu par mail (valable 10 minutes, 5 essais par code).
  */
 @Component({
   selector: 'tw-verify-email',
@@ -22,7 +22,7 @@ import { AuthLayoutComponent } from './auth-layout.component';
         <h1>Confirme ton adresse email</h1>
         <p class="body muted">
           On a envoyé un code à 6 chiffres à <strong class="address">{{ auth.user()?.email }}</strong
-          >. Il est valable 30 minutes.
+          >. Il est valable 10 minutes.
         </p>
       </div>
 
