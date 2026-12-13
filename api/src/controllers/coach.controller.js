@@ -1,4 +1,5 @@
 const User = require('../models/user.model');
+const { endRelation } = require('../services/coachRelation.service');
 const CoachAthlete = require('../models/coachAthlete.model');
 const PlannedRun = require('../models/plannedRun.model');
 const Run = require('../models/run.model');
@@ -1090,14 +1091,16 @@ exports.removeAthlete = async (req, res) => {
   try {
     const { athleteId } = req.params;
 
-    const result = await CoachAthlete.findOneAndDelete({
+    const relation = await CoachAthlete.findOne({
       coach: req.user._id,
       athlete: athleteId
     });
 
-    if (!result) {
+    if (!relation) {
       return res.status(404).json({ error: 'Relation non trouvée' });
     }
+
+    await endRelation(relation, 'coach');
 
     res.json({ message: 'Athlète retiré avec succès' });
   } catch (error) {

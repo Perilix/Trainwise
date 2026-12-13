@@ -16,6 +16,9 @@ const DISCIPLINES = [
   { value: 'ultra', label: 'Ultra' },
   { value: 'cross_country', label: 'Cross' },
   { value: 'piste', label: 'Piste' },
+  { value: 'triathlon', label: 'Triathlon' },
+  { value: 'velo', label: 'Vélo' },
+  { value: 'natation', label: 'Natation' },
   { value: 'autre', label: 'Autre' },
 ];
 

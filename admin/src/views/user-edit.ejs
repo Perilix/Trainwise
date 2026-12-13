@@ -9,6 +9,11 @@
     <i class="fa-solid fa-circle-check"></i> Modifications enregistrées.
   </div>
 <% } %>
+<% if (locals.relationEnded) { %>
+  <div class="alert alert-success">
+    <i class="fa-solid fa-circle-check"></i> Suivi arrêté : cet athlète n'a plus de coach.
+  </div>
+<% } %>
 <% if (error) { %>
   <div class="alert alert-error">
     <i class="fa-solid fa-triangle-exclamation"></i> <%= error %>
@@ -237,8 +242,17 @@
             <span class="field-value"><%= fmtDate(coachRelation.respondedAt) %></span>
           </div>
         </div>
+        <% if (coachRelation.coach && coachRelation.status !== 'rejected') { %>
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+            <a href="/coaches/<%= coachRelation.coach._id %>" class="btn btn-secondary" style="font-size:0.8rem;"><i class="fa-solid fa-user-tie"></i> Fiche du coach</a>
+            <form method="POST" action="/coaches/<%= coachRelation.coach._id %>/relations/<%= coachRelation._id %>/remove" style="margin:0;" onsubmit="return confirm('<%= coachRelation.status === 'accepted' ? 'Arrêter ce suivi ? L\'athlète sort des groupes du coach ; ses séances et ses sorties restent dans son compte. Personne n\'est notifié.' : 'Retirer cette demande ?' %>');">
+              <input type="hidden" name="from" value="user">
+              <button type="submit" class="btn btn-secondary" style="font-size:0.8rem;color:var(--danger);"><i class="fa-solid fa-user-minus"></i> <%= coachRelation.status === 'accepted' ? 'Arrêter le suivi' : 'Retirer' %></button>
+            </form>
+          </div>
+        <% } %>
       <% } else { %>
-        <p style="color:var(--text-muted);font-size:0.85rem;margin:0;">Aucune demande ni relation de coaching.</p>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin:0;">Aucune demande ni relation de coaching.<% if (user.role !== 'coach') { %> Pour rattacher cet athlète à un coach, passez par la fiche du coach.<% } %></p>
       <% } %>
     </div>
   </div>
@@ -319,15 +333,31 @@
   <!-- Profil readonly -->
   <div class="card">
     <div class="card-header">
-      <span class="card-title"><i class="fa-solid fa-id-card" style="color:var(--text-muted);margin-right:6px;"></i>Profil coureur</span>
+      <span class="card-title"><i class="fa-solid fa-id-card" style="color:var(--text-muted);margin-right:6px;"></i>Profil sportif</span>
     </div>
     <div class="card-body">
       <div class="field-list">
+        <%
+          const SPORTS = { running: 'Course à pied', bike: 'Vélo', swim: 'Natation', fitness: 'Musculation' };
+          const BIKE = { route: 'Route', gravel: 'Gravel', vtt: 'VTT', home_trainer: 'Home trainer' };
+          const SWIM = { bassin_25: 'Bassin 25 m', bassin_50: 'Bassin 50 m', eau_libre: 'Eau libre' };
+          const GOALS = { force: 'Force', hypertrophie: 'Hypertrophie', endurance_musculaire: 'Endurance musculaire', remise_en_forme: 'Remise en forme', fonctionnel: 'Fonctionnel', calisthenie: 'Calisthénie', renfo_sport: 'Renfo pour son sport' };
+          const list = (values, labels) => (values || []).map(v => labels[v] || v).join(', ') || null;
+          const perWeek = n => (n ? n + 'x / sem.' : null);
+          const join = parts => parts.filter(Boolean).join(' · ') || null;
+          const pace = s => (s ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') + ' /100 m' : null);
+        %>
         <% const fields = [
+          { icon: 'fa-medal',         label: 'Sports',         value: list(user.disciplines, SPORTS) },
           { icon: 'fa-gauge-high',    label: 'Niveau',         value: user.runningLevel },
           { icon: 'fa-cake-candles',  label: 'Âge',            value: user.age },
           { icon: 'fa-venus-mars',    label: 'Genre',          value: user.gender },
-          { icon: 'fa-calendar-days', label: 'Fréquence',      value: user.weeklyFrequency ? user.weeklyFrequency + 'x / sem.' : null },
+          { icon: 'fa-person-running', label: 'Course',        value: perWeek(user.weeklyFrequency) },
+          { icon: 'fa-person-biking', label: 'Vélo',           value: join([list(user.cyclingTypes, BIKE), perWeek(user.cyclingFrequency), user.ftp ? 'FTP ' + user.ftp + ' W' : null]) },
+          { icon: 'fa-person-swimming', label: 'Natation',     value: join([list(user.swimmingPlaces, SWIM), perWeek(user.swimmingFrequency), pace(user.css)]) },
+          { icon: 'fa-dumbbell',      label: 'Musculation',    value: join([GOALS[user.strengthGoal] || user.strengthGoal, perWeek(user.strengthFrequency)]) },
+          { icon: 'fa-calendar-days', label: 'Disponibilités', value: join([(user.availableDays || []).join(', '), user.preferredTime]) },
+          { icon: 'fa-ruler-vertical', label: 'Taille / poids', value: join([user.height ? user.height + ' cm' : null, user.weight ? user.weight + ' kg' : null]) },
           { icon: 'fa-bolt',          label: 'VMA',            value: user.vma ? user.vma + ' km/h' : null },
           { icon: 'fa-heart',         label: 'FC max',         value: user.fcmax ? user.fcmax + ' bpm' : null },
           { icon: 'fa-circle-check',  label: 'Onboarding',     value: user.hasCompletedOnboarding ? 'Complété' : 'Non complété' },

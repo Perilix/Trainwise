@@ -1,6 +1,7 @@
 const User = require('../models/user.model');
 const CoachAthlete = require('../models/coachAthlete.model');
 const { createNotification } = require('./notification.controller');
+const { endRelation } = require('../services/coachRelation.service');
 const { sendPushNotification } = require('../services/pushNotification.service');
 const { athleteRoom } = require('../services/coachPlan.service');
 
@@ -261,14 +262,16 @@ exports.getCurrentCoach = async (req, res) => {
 // Quitter le coach actuel
 exports.leaveCoach = async (req, res) => {
   try {
-    const result = await CoachAthlete.findOneAndDelete({
+    const relation = await CoachAthlete.findOne({
       athlete: req.user._id,
       status: 'accepted'
     });
 
-    if (!result) {
+    if (!relation) {
       return res.status(404).json({ error: 'Vous n\'avez pas de coach actuellement' });
     }
+
+    await endRelation(relation, 'athlete');
 
     res.json({ message: 'Vous avez quitté votre coach' });
   } catch (error) {

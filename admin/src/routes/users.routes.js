@@ -152,6 +152,7 @@ router.get('/:id', requireAuth, async (req, res) => {
     avgFeeling: runsAgg[0]?.avgFeeling ? (Math.round(runsAgg[0].avgFeeling * 10) / 10) : '-',
     tourPages: TOUR_PAGES,
     success: req.query.success === '1',
+    relationEnded: req.query.suivi === 'retire',
     error: null
   });
 });

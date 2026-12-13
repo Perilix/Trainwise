@@ -23,12 +23,20 @@ export type ApiUser = {
   availableDays?: string[];
   /** Créneau préféré : 'matin', 'midi', 'soir'. */
   preferredTime?: string;
+  /** Vélo : terrains pratiqués ('route', 'gravel', 'vtt', 'home_trainer') et sorties par semaine. */
+  cyclingTypes?: string[];
+  cyclingFrequency?: number | null;
+  /** Natation : lieux ('bassin_25', 'bassin_50', 'eau_libre') et séances par semaine. */
+  swimmingPlaces?: string[];
+  swimmingFrequency?: number | null;
+  strengthGoal?: string | null;
+  strengthFrequency?: number | null;
   hasCompletedOnboarding?: boolean;
   /** `false` : adresse à confirmer par un code reçu par mail. `true` ou absent : rien à faire. */
   emailVerified?: boolean;
   /** Visites guidées déjà vues, par identifiant d'écran. */
   toursSeen?: string[];
-  // Profil coach
+  /** Athlète : sports pratiqués ('running', 'bike', 'swim', 'fitness'). Coach : disciplines encadrées. */
   disciplines?: string[];
   diplomas?: string[];
   experience?: number;

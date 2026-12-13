@@ -6,6 +6,7 @@ const coachAthleteSchema = new mongoose.Schema({
   status: { type: String, enum: ['pending', 'requested', 'accepted', 'rejected'], default: 'pending' },
   invitedAt: { type: Date, default: Date.now },
   respondedAt: { type: Date, default: null },
+  inviteMethod: { type: String, enum: ['code', 'direct', 'request'] },
   packageType: { type: String, enum: ['invited', 'bronze', 'silver', 'gold'], default: 'silver' }
 }, { timestamps: true });
 module.exports = mongoose.model('CoachAthlete', coachAthleteSchema);

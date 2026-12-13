@@ -26,6 +26,8 @@ const competitionSchema = new mongoose.Schema({
       'hyrox', 'crossfit', 'obstacle_race',
       // Athlétisme
       'cross_country', 'piste',
+      // Autres sports d'endurance
+      'velo', 'natation', 'triathlon',
       // Fallback
       'autre'
     ],
