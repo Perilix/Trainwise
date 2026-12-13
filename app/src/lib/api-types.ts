@@ -24,6 +24,8 @@ export type ApiUser = {
   /** Créneau préféré : 'matin', 'midi', 'soir'. */
   preferredTime?: string;
   hasCompletedOnboarding?: boolean;
+  /** `false` : adresse à confirmer par un code reçu par mail. `true` ou absent : rien à faire. */
+  emailVerified?: boolean;
   /** Visites guidées déjà vues, par identifiant d'écran. */
   toursSeen?: string[];
   // Profil coach

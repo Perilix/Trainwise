@@ -14,6 +14,10 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Code d'erreur de l'API (`CODE_INVALID`, `RESEND_TOO_SOON`…), quand elle en donne un. */
+    readonly code: string | null = null,
+    /** Corps de la réponse d'erreur, pour les champs propres à une route (`retryAfter`…). */
+    readonly data: unknown = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -46,6 +50,16 @@ export const setAuthToken = (token: string | null) => {
 };
 
 export const getAuthToken = () => authToken;
+
+let emailNotVerifiedHandler: (() => void) | null = null;
+
+/** Appelé quand l'API refuse une route parce que l'adresse du compte n'est pas confirmée (403, la session reste ouverte). */
+export function onEmailNotVerified(handler: () => void) {
+  emailNotVerifiedHandler = handler;
+  return () => {
+    if (emailNotVerifiedHandler === handler) emailNotVerifiedHandler = null;
+  };
+}
 
 /** Appelé quand l'API rejette le jeton courant (expiré ou invalide). */
 export function onUnauthorized(handler: () => void) {
@@ -97,7 +111,9 @@ export async function api<T>(path: string, { method = 'GET', body, query, token:
   if (!response.ok) {
     if (response.status === 401 && !explicitToken && authToken) unauthorizedHandler?.();
     const message = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' ? data.error : `Erreur ${response.status}`;
-    throw new ApiError(response.status, message);
+    const code = data && typeof data === 'object' && 'code' in data && typeof data.code === 'string' ? data.code : null;
+    if (response.status === 403 && code === 'EMAIL_NOT_VERIFIED' && !explicitToken && authToken) emailNotVerifiedHandler?.();
+    throw new ApiError(response.status, message, code, data);
   }
   return data as T;
 }

@@ -45,6 +45,6 @@ export class ImpersonatePage implements OnInit {
       this.error.set('Le jeton est invalide ou expiré (1 h). Relance la connexion depuis le back-office.');
       return;
     }
-    void this.router.navigate([this.auth.isCoach() ? '/coach' : '/accueil'], { replaceUrl: true });
+    void this.router.navigate([this.auth.homeUrl()], { replaceUrl: true });
   }
 }

@@ -30,6 +30,16 @@ export class AuthService {
   });
   /** Espace (club, structure) du compte, ou `null` : l'application standard. */
   readonly space = computed(() => this._user()?.space ?? null);
+  /** Compte connecté dont l'adresse reste à confirmer. Absent ou `true` : rien à faire (anciens comptes, Google, Apple). */
+  readonly needsEmailVerification = computed(() => this._user()?.emailVerified === false);
+  /** Écran d'arrivée du compte : la confirmation d'adresse tant qu'elle est due, sinon l'accueil de son rôle. */
+  readonly homeUrl = computed(() => {
+    if (this.needsEmailVerification()) return '/verification-email';
+    return this.isCoach() ? '/coach' : '/accueil';
+  });
+
+  /** Heure du dernier envoi de code connu de cette page, pour le compte à rebours du renvoi. */
+  private codeSentAt = 0;
 
   constructor() {
     // La couleur de l'espace teinte ses fonctionnalités réservées (`--space` dans styles.scss).
@@ -99,7 +109,36 @@ export class AuthService {
   }
 
   register(body: { email: string; password: string; firstName: string; lastName: string; role: 'athlete' | 'coach' }) {
-    return this.api.post<AuthResponse>('/api/auth/register', body).pipe(tap((res) => this.accept(res)));
+    return this.api.post<AuthResponse>('/api/auth/register', body).pipe(
+      tap((res) => {
+        this.accept(res);
+        // L'inscription vient d'envoyer le premier code.
+        if (res.user.emailVerified === false) this.codeSentAt = Date.now();
+      }),
+    );
+  }
+
+  /** Confirme l'adresse avec le code à 6 chiffres reçu par mail. */
+  verifyEmail(code: string) {
+    return this.api.post<{ emailVerified: boolean }>('/api/auth/verify-email', { code }).pipe(
+      tap(() => {
+        const user = this._user();
+        if (user) this._user.set({ ...user, emailVerified: true });
+        this.api.invalidate();
+      }),
+    );
+  }
+
+  /** Renvoie un code. L'API refuse (429 `RESEND_TOO_SOON`) moins de 60 s après le dernier envoi. */
+  resendVerification() {
+    return this.api
+      .post<{ sent: boolean; email: string }>('/api/auth/resend-verification')
+      .pipe(tap(() => (this.codeSentAt = Date.now())));
+  }
+
+  /** Secondes à attendre avant de pouvoir redemander un code, d'après le dernier envoi connu. */
+  resendWait(): number {
+    return Math.max(0, 60 - Math.floor((Date.now() - this.codeSentAt) / 1000));
   }
 
   forgotPassword(email: string) {
@@ -126,6 +165,8 @@ export class AuthService {
       tap(({ email: saved }) => {
         const user = this._user();
         if (user) this._user.set({ ...user, email: saved ?? email });
+        // Compte non confirmé : l'API vient d'envoyer un nouveau code à la nouvelle adresse.
+        if (user?.emailVerified === false) this.codeSentAt = Date.now();
       }),
     );
   }
@@ -140,6 +181,7 @@ export class AuthService {
   }
 
   logout() {
+    this.codeSentAt = 0;
     this.clearToken();
     this._user.set(null);
     this.api.invalidate();
@@ -152,6 +194,14 @@ export class AuthService {
     this.clearToken();
     this._user.set(null);
     void this.router.navigate(['/connexion']);
+  }
+
+  /** L'API refuse l'accès tant que l'adresse n'est pas confirmée (403 `EMAIL_NOT_VERIFIED`). */
+  onEmailNotVerified() {
+    const user = this._user();
+    if (!user) return;
+    if (user.emailVerified !== false) this._user.set({ ...user, emailVerified: false });
+    void this.router.navigate(['/verification-email']);
   }
 
   private accept(res: AuthResponse) {

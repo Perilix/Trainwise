@@ -1,6 +1,14 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
 
+const UNVERIFIED_ALLOWED = new Set([
+  'GET /api/auth/me',
+  'POST /api/auth/verify-email',
+  'POST /api/auth/resend-verification',
+  'PATCH /api/auth/email',
+  'DELETE /api/auth/account'
+]);
+
 // Protect routes - verify JWT token
 exports.protect = async (req, res, next) => {
   try {
@@ -26,6 +34,22 @@ exports.protect = async (req, res, next) => {
 
     // Add user to request
     req.user = user;
+
+    // Adresse pas encore confirmée : seuls le profil, la saisie du code, la
+    // correction de l'adresse et la suppression du compte restent ouverts.
+    // Le blocage ne s'active qu'avec REQUIRE_EMAIL_VERIFICATION=true, une fois
+    // les versions de l'app qui connaissent l'écran de saisie publiées.
+    if (
+      user.emailVerified === false &&
+      process.env.REQUIRE_EMAIL_VERIFICATION === 'true' &&
+      !UNVERIFIED_ALLOWED.has(`${req.method} ${req.baseUrl}${req.path}`.replace(/\/$/, ''))
+    ) {
+      return res.status(403).json({
+        error: 'Adresse e-mail à confirmer avec le code reçu par mail.',
+        code: 'EMAIL_NOT_VERIFIED'
+      });
+    }
+
     next();
   } catch (error) {
     return res.status(401).json({ error: 'Non autorisé - Token invalide' });

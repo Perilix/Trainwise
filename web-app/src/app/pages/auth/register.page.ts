@@ -183,7 +183,7 @@ export class RegisterPage {
           if (this.role() === 'coach' && res.user.role !== 'coach') {
             this.toast.success('Demande coach envoyée : on active ton compte sous 24 h.');
           }
-          void this.router.navigate([res.user.role === 'coach' ? '/coach' : '/accueil']);
+          void this.router.navigate([this.auth.homeUrl()]);
         },
         error: (err: unknown) => {
           this.busy.set(false);
