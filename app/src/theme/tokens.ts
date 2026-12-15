@@ -93,6 +93,9 @@ export const intensityRamp: Record<ColorScheme, readonly string[]> = {
   dark: ['#173447', '#1D5577', '#1E80B8', '#2AAAF0', '#8AD8FF'],
 };
 
+// Aplat rouge portant du blanc (suppression) : le même dans les deux thèmes, le rouge clair du sombre ne le porterait pas.
+export const DELETE_RED = '#DC2626';
+
 export const radius = { sm: 10, md: 12, lg: 16, xl: 20, pill: 999 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;

@@ -16,6 +16,7 @@ import { OtherActivityComponent } from '../../ui/other-activity.component';
 import { StateViewComponent } from '../../ui/state-view.component';
 import { ApiError } from '../../core/api.service';
 import { ToastService } from '../../core/toast.service';
+import { DeleteSessionsComponent } from './delete-sessions.component';
 
 const WEEKDAYS = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
 
@@ -39,7 +40,7 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
   selector: 'tw-coach-planning',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent, ExpectedFeelingComponent, IconComponent, OtherActivityComponent, StateViewComponent],
+  imports: [AvatarComponent, DeleteSessionsComponent, ExpectedFeelingComponent, IconComponent, OtherActivityComponent, StateViewComponent],
   template: `
     <main class="page">
       <header>
@@ -67,14 +68,25 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
                 <tw-icon name="chevron-right" [size]="18" />
               </button>
             </div>
-            <button class="btn btn-ghost" type="button" (click)="assignFromLibrary()">
-              <tw-icon name="folder" [size]="18" [strokeWidth]="2" />
-              Depuis la bibliothèque
-            </button>
-            <button class="btn btn-primary" type="button" (click)="openCreate()">
-              <tw-icon name="plus" [size]="18" [strokeWidth]="2" />
-              Ajouter une séance
-            </button>
+            @if (deleting()) {
+              <button class="btn btn-ghost" type="button" [disabled]="removing()" (click)="stopDeleting()">
+                <tw-icon name="close" [size]="18" [strokeWidth]="2" />
+                Quitter la sélection
+              </button>
+            } @else {
+              <button class="btn btn-ghost" type="button" (click)="startDeleting()">
+                <tw-icon name="trash" [size]="18" [strokeWidth]="2" />
+                Supprimer
+              </button>
+              <button class="btn btn-ghost" type="button" (click)="assignFromLibrary()">
+                <tw-icon name="folder" [size]="18" [strokeWidth]="2" />
+                Depuis la bibliothèque
+              </button>
+              <button class="btn btn-primary" type="button" (click)="openCreate()">
+                <tw-icon name="plus" [size]="18" [strokeWidth]="2" />
+                Ajouter une séance
+              </button>
+            }
           </div>
         </div>
       </header>
@@ -112,16 +124,28 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
                       class="pill"
                       [class.done]="session.status === 'done'"
                       [class.coach]="session.plannedBy === 'coach'"
-                      (click)="openSession(session.id); $event.stopPropagation()"
+                      [class.picked]="isPicked(session.id)"
+                      [disabled]="deleting() && session.status === 'done'"
+                      [attr.aria-pressed]="deleting() ? isPicked(session.id) : null"
+                      [attr.title]="session.title"
+                      (click)="deleting() ? togglePicked(session) : openSession(session.id); $event.stopPropagation()"
                     >
                       <span class="pill-head">
-                        <tw-icon [name]="sportIcon(session.sport)" [size]="12" [strokeWidth]="2" />
+                        @if (deleting() && session.status !== 'done') {
+                          <span class="tick">
+                            @if (isPicked(session.id)) {
+                              <tw-icon name="check" [size]="10" [strokeWidth]="3.5" />
+                            }
+                          </span>
+                        } @else {
+                          <tw-icon [name]="sportIcon(session.sport)" [size]="12" [strokeWidth]="2" />
+                        }
                         <span class="truncate">{{ session.title }}</span>
                       </span>
                     </button>
                   }
                   @for (activity of cell.activities; track activity.id) {
-                    <button type="button" class="pill done" (click)="openActivity(activity); $event.stopPropagation()">
+                    <button type="button" class="pill done" [disabled]="deleting()" (click)="openActivity(activity); $event.stopPropagation()">
                       <span class="pill-head">
                         <tw-icon [name]="activity.sport === 'strength' ? 'dumbbell' : 'run'" [size]="12" [strokeWidth]="2" />
                         <span class="truncate">{{ activity.title }}</span>
@@ -130,7 +154,7 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
                   }
                   @for (other of cell.others; track other.id) {
                     <!-- Pas de page de détail : le clic sélectionne le jour, le panneau montre l'activité. -->
-                    <button type="button" class="pill done">
+                    <button type="button" class="pill done" [disabled]="deleting()">
                       <span class="pill-head">
                         <tw-icon [name]="otherIcon(other.family)" [size]="12" [strokeWidth]="2" />
                         <span class="truncate">{{ other.title }}</span>
@@ -144,59 +168,73 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
           </div>
 
           <aside class="side">
-            <section class="card card-pad">
-              <span class="h2">{{ selectedLabel() }}</span>
+            @if (deleting()) {
+              <tw-delete-sessions
+                [sessions]="picked()"
+                [from]="selected()"
+                [athlete]="fiche.data()?.name || 'l’athlète'"
+                [busy]="removing()"
+                [loadingFrom]="loadingFrom()"
+                (removed)="togglePicked($event)"
+                (cleared)="picked.set([])"
+                (takeFrom)="pickFrom()"
+                (confirmed)="removePicked()"
+              />
+            } @else {
+              <section class="card card-pad">
+                <span class="h2">{{ selectedLabel() }}</span>
 
-              @if (selectedSessions().length) {
-                <div class="rows">
-                  @for (session of selectedSessions(); track session.id) {
-                    <div class="row">
-                      <div class="stack grow">
-                        <span class="h3">{{ session.title }}</span>
-                        <span class="small muted">{{ meta(session) }}</span>
+                @if (selectedSessions().length) {
+                  <div class="rows">
+                    @for (session of selectedSessions(); track session.id) {
+                      <div class="row">
+                        <div class="stack grow">
+                          <span class="h3">{{ session.title }}</span>
+                          <span class="small muted">{{ meta(session) }}</span>
+                        </div>
+                        <button class="icon-btn" type="button" (click)="openSession(session.id)" aria-label="Ouvrir">
+                          <tw-icon name="chevron-right" [size]="18" />
+                        </button>
+                        <button class="icon-btn" type="button" (click)="remove(session.id)" aria-label="Supprimer">
+                          <tw-icon name="trash" [size]="18" />
+                        </button>
                       </div>
-                      <button class="icon-btn" type="button" (click)="openSession(session.id)" aria-label="Ouvrir">
-                        <tw-icon name="chevron-right" [size]="18" />
-                      </button>
-                      <button class="icon-btn" type="button" (click)="remove(session.id)" aria-label="Supprimer">
-                        <tw-icon name="trash" [size]="18" />
-                      </button>
-                    </div>
-                  }
-                </div>
-              } @else {
-                <tw-state kind="empty" icon="calendar" message="Rien de prévu ce jour." />
-              }
-
-              @for (activity of selectedActivities(); track activity.id) {
-                <div class="row" (click)="openRun(activity.id)">
-                  <span class="chip chip-done">Réalisée</span>
-                  <div class="stack grow">
-                    <span class="h3">{{ activity.title }}</span>
-                    <span class="small muted">{{ activityMeta(activity) }}</span>
+                    }
                   </div>
-                  <tw-icon name="chevron-right" [size]="18" />
+                } @else {
+                  <tw-state kind="empty" icon="calendar" message="Rien de prévu ce jour." />
+                }
+
+                @for (activity of selectedActivities(); track activity.id) {
+                  <div class="row" (click)="openRun(activity.id)">
+                    <span class="chip chip-done">Réalisée</span>
+                    <div class="stack grow">
+                      <span class="h3">{{ activity.title }}</span>
+                      <span class="small muted">{{ activityMeta(activity) }}</span>
+                    </div>
+                    <tw-icon name="chevron-right" [size]="18" />
+                  </div>
+                }
+
+                @for (other of selectedOthers(); track other.id) {
+                  <tw-other-activity class="other" [activity]="other" />
+                }
+
+                <button class="btn btn-ghost btn-block mt" type="button" (click)="openCreate()">
+                  <tw-icon name="plus" [size]="18" [strokeWidth]="2" />
+                  Ajouter ce jour-là
+                </button>
+              </section>
+
+              <section class="card card-pad">
+                <span class="h2">Ce mois</span>
+                <div class="rows">
+                  <div class="line"><span class="grow body muted">Planifiées</span><span class="h3">{{ data.stats.planned }}</span></div>
+                  <div class="line"><span class="grow body muted">Effectuées</span><span class="h3">{{ data.stats.done }}</span></div>
+                  <div class="line"><span class="grow body muted">Distance</span><span class="h3 num">{{ km(data.stats.distanceKm) }} km</span></div>
                 </div>
-              }
-
-              @for (other of selectedOthers(); track other.id) {
-                <tw-other-activity class="other" [activity]="other" />
-              }
-
-              <button class="btn btn-ghost btn-block mt" type="button" (click)="openCreate()">
-                <tw-icon name="plus" [size]="18" [strokeWidth]="2" />
-                Ajouter ce jour-là
-              </button>
-            </section>
-
-            <section class="card card-pad">
-              <span class="h2">Ce mois</span>
-              <div class="rows">
-                <div class="line"><span class="grow body muted">Planifiées</span><span class="h3">{{ data.stats.planned }}</span></div>
-                <div class="line"><span class="grow body muted">Effectuées</span><span class="h3">{{ data.stats.done }}</span></div>
-                <div class="line"><span class="grow body muted">Distance</span><span class="h3 num">{{ km(data.stats.distanceKm) }} km</span></div>
-              </div>
-            </section>
+              </section>
+            }
           </aside>
         </div>
       }
@@ -488,6 +526,34 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
       .pill.done {
         background: var(--success-soft);
         color: var(--success-ink);
+      }
+
+      .pill.picked {
+        background: #dc2626;
+        color: #ffffff;
+      }
+
+      button.pill:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        filter: none;
+      }
+
+      .tick {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        border: 1.5px solid currentColor;
+      }
+
+      .picked .tick {
+        background: #ffffff;
+        border-color: #ffffff;
+        color: #dc2626;
       }
 
       .pill-meta {
@@ -808,6 +874,13 @@ export class CoachAthletePlanningPage {
   readonly monthIndex = signal(new Date().getMonth());
   readonly selected = signal(this.today);
 
+  /** Mode suppression : on choisit des séances dans le calendrier, d'un mois à l'autre. */
+  readonly deleting = signal(false);
+  readonly picked = signal<PlannedSession[]>([]);
+  readonly removing = signal(false);
+  readonly loadingFrom = signal(false);
+  private readonly pickedIds = computed(() => new Set(this.picked().map((session) => session.id)));
+
   readonly creating = signal(false);
   readonly saving = signal(false);
   readonly sports = SPORTS;
@@ -979,6 +1052,70 @@ export class CoachAthletePlanningPage {
 
   remove(planId: string) {
     this.coach.deleteSession(this.id(), planId).subscribe({ next: () => this.planning.reload(true) });
+  }
+
+  startDeleting() {
+    this.picked.set([]);
+    this.deleting.set(true);
+  }
+
+  stopDeleting() {
+    this.deleting.set(false);
+    this.picked.set([]);
+  }
+
+  isPicked(id: string) {
+    return this.pickedIds().has(id);
+  }
+
+  togglePicked(session: PlannedSession) {
+    if (session.status === 'done' || this.removing()) return;
+    if (this.isPicked(session.id)) this.picked.update((list) => list.filter((item) => item.id !== session.id));
+    else this.addPicked([session]);
+  }
+
+  /** Tout ce qui est prévu à partir du jour choisi, y compris les mois pas encore affichés. */
+  pickFrom() {
+    if (this.loadingFrom()) return;
+    const day = this.selected();
+    this.loadingFrom.set(true);
+    this.coach.removableFrom$(this.id(), day).subscribe({
+      next: (sessions) => {
+        this.loadingFrom.set(false);
+        if (!this.deleting()) return;
+        if (sessions.length) this.addPicked(sessions);
+        else this.toast.error(`Aucune séance à supprimer à partir du ${formatDayLong(day).toLowerCase()}.`);
+      },
+      error: (err: unknown) => {
+        this.loadingFrom.set(false);
+        this.toast.error(err instanceof ApiError ? err.message : 'Chargement impossible.');
+      },
+    });
+  }
+
+  removePicked() {
+    const ids = this.picked().map((session) => session.id);
+    if (!ids.length || this.removing()) return;
+    this.removing.set(true);
+    this.coach.deleteSessions(this.id(), ids).subscribe({
+      next: ({ deleted }) => {
+        this.removing.set(false);
+        this.stopDeleting();
+        this.planning.reload(true);
+        this.toast.success(deleted > 1 ? `${deleted} séances supprimées.` : `${deleted} séance supprimée.`);
+      },
+      error: (err: unknown) => {
+        this.removing.set(false);
+        this.toast.error(err instanceof ApiError ? err.message : 'Suppression impossible.');
+      },
+    });
+  }
+
+  private addPicked(sessions: PlannedSession[]) {
+    this.picked.update((list) => {
+      const known = new Set(list.map((item) => item.id));
+      return [...list, ...sessions.filter((item) => !known.has(item.id))].sort((a, b) => a.date.localeCompare(b.date));
+    });
   }
 
   openSession(planId: string) {

@@ -1,14 +1,16 @@
 // Accès aux données de l'espace coach. En mode démo, les données d'exemple remplacent l'API.
-import { buildPlanning, mapRunDetail } from '@/features/athlete/mappers';
+import { buildPlanning, mapPlanned, mapRunDetail } from '@/features/athlete/mappers';
 import { samplePlannedDetails, samplePlanning } from '@/features/athlete/sample-data';
 import { mapPlannedDetail } from '@/features/athlete/session-detail';
-import type { NewPlannedSession } from '@/features/athlete/types';
+import type { NewPlannedSession, PlannedSession } from '@/features/athlete/types';
 import { useSession } from '@/features/auth/session';
 import { useSessionQuery } from '@/features/auth/use-session-query';
 import { getConversations, mapConversationRows } from '@/features/chat/conversations';
 import { useDirectChat } from '@/features/chat/use-direct-chat';
 import { mapStrengthDone } from '@/features/sessions/strength-done';
 import { api, cachedGet, invalidateApiCache } from '@/lib/api';
+import { addDays } from '@/lib/dates';
+import { parseDay, toIsoDay } from '@/lib/format';
 import type {
   ApiAlertRules,
   ApiFeelingAlert,
@@ -375,6 +377,22 @@ export function useCoachActions() {
       if (!live) return;
       await api(`${athletePath(athleteId)}/planning/${encodeURIComponent(planId)}`, { method: 'DELETE' });
       invalidateApiCache();
+    },
+    /** Les séances supprimables à partir d'un jour, tous mois confondus (jamais une séance réalisée). */
+    async removableSessionsFrom(athleteId: string, isoDay: string): Promise<PlannedSession[]> {
+      const removable = (session: PlannedSession) => session.date >= isoDay && session.status !== 'done';
+      if (!live) return Object.values(samplePlanning.sessionsByDay).flat().filter(removable);
+      // La veille en borne basse : la date est ensuite comparée en jour local, comme dans le calendrier.
+      const startDate = toIsoDay(addDays(parseDay(isoDay), -1));
+      const rows = await api<ApiPlannedRunDetail[]>(`${athletePath(athleteId)}/planning`, { query: { startDate } });
+      return rows.map((row) => mapPlanned(row)).filter(removable);
+    },
+    /** Supprime plusieurs séances en une requête ; renvoie le nombre réellement supprimé. */
+    async deleteAthleteSessions(athleteId: string, ids: string[]) {
+      if (!live) return ids.length;
+      const { deleted } = await api<{ deleted: number }>(`${athletePath(athleteId)}/planning/delete-many`, { method: 'POST', body: { ids } });
+      invalidateApiCache();
+      return deleted;
     },
     /** Planifie une séance type : l'API calcule les allures à partir de la VMA de l'athlète. */
     async assignTemplate(templateId: string, athleteId: string, isoDay: string) {
