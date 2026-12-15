@@ -4,6 +4,7 @@ import { Card, Divider, IconButton, StateView, Text } from '@/components/ui';
 import type { CalendarMarker, PlanningMonth } from '@/features/athlete/types';
 import { formatMonthYear, toIsoDay, WEEKDAY_INITIALS } from '@/lib/format';
 import { useTheme } from '@/theme/theme-provider';
+import { DELETE_RED } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
 
 type Props = {
@@ -19,6 +20,8 @@ type Props = {
   loading: boolean;
   error: string | null;
   onRetry?: () => void;
+  /** Mode suppression : jours dont les séances sont toutes choisies, ou seulement en partie. */
+  picked?: Record<string, 'all' | 'some'>;
 };
 
 type Cell = { iso: string; day: number; inMonth: boolean };
@@ -34,7 +37,7 @@ function buildCells(year: number, monthIndex: number): Cell[] {
 }
 
 // Calendrier mensuel du planning (athlète et coach) : navigation, jours marqués, légende.
-export function MonthCalendar({ year, monthIndex, month, selected, onSelect, onShiftMonth, labels, loading, error, onRetry }: Props) {
+export function MonthCalendar({ year, monthIndex, month, selected, onSelect, onShiftMonth, labels, loading, error, onRetry, picked }: Props) {
   return (
     <Card style={styles.card}>
       <View style={styles.nav}>
@@ -44,7 +47,7 @@ export function MonthCalendar({ year, monthIndex, month, selected, onSelect, onS
       </View>
       {month ? (
         <>
-          <MonthGrid month={month} selected={selected} onSelect={onSelect} />
+          <MonthGrid month={month} selected={selected} onSelect={onSelect} picked={picked} />
           <Divider style={styles.divider} />
           <Legend labels={labels} />
         </>
@@ -55,7 +58,7 @@ export function MonthCalendar({ year, monthIndex, month, selected, onSelect, onS
   );
 }
 
-function MonthGrid({ month, selected, onSelect }: { month: PlanningMonth; selected: string; onSelect: (iso: string) => void }) {
+function MonthGrid({ month, selected, onSelect, picked }: { month: PlanningMonth; selected: string; onSelect: (iso: string) => void; picked?: Props['picked'] }) {
   const { colors } = useTheme();
   const markerColor: Record<CalendarMarker, string> = { done: colors.success, coach: colors.violet, athlete: colors.primary, competition: colors.primary };
 
@@ -77,12 +80,14 @@ function MonthGrid({ month, selected, onSelect }: { month: PlanningMonth; select
           const isSelected = cell.iso === selected;
           const priority = month.competitionPriority[cell.iso];
           const outlined = !isToday && (isSelected || marker === 'competition');
+          const pick = picked?.[cell.iso];
+          const filled = isToday || pick === 'all';
           return (
-            <Pressable key={cell.iso} accessibilityRole="button" accessibilityState={{ selected: isSelected }} onPress={() => onSelect(cell.iso)} style={styles.cell}>
-              <View style={[styles.dayNumber, isToday && { backgroundColor: colors.primary }, outlined && { borderWidth: 1.5, borderColor: colors.primary }]}>
+            <Pressable key={cell.iso} accessibilityRole="button" accessibilityState={{ selected: picked ? !!pick : isSelected }} onPress={() => onSelect(cell.iso)} style={styles.cell}>
+              <View style={[styles.dayNumber, isToday && { backgroundColor: colors.primary }, outlined && { borderWidth: 1.5, borderColor: colors.primary }, pick === 'all' && { backgroundColor: DELETE_RED }, pick && { borderWidth: 2, borderColor: DELETE_RED }]}>
                 <Text
                   tabular
-                  style={{ fontSize: 14, fontFamily: isToday ? fontFamily.semibold : fontFamily.medium, color: isToday ? colors.onPrimary : cell.inMonth ? colors.ink : colors.text3 }}>
+                  style={{ fontSize: 14, fontFamily: filled ? fontFamily.semibold : fontFamily.medium, color: pick === 'all' ? '#FFFFFF' : isToday ? colors.onPrimary : cell.inMonth ? colors.ink : colors.text3 }}>
                   {cell.day}
                 </Text>
               </View>

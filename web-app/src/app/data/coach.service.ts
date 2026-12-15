@@ -23,7 +23,9 @@ import type {
   GroupColor,
 } from '../core/api-types';
 import { ApiService } from '../core/api.service';
-import { mapRunDetail } from '../domain/athlete.mappers';
+import { addDays } from '../core/dates';
+import { parseDay, toIsoDay } from '../core/format';
+import { mapPlanned, mapRunDetail } from '../domain/athlete.mappers';
 import { buildAthleteFiche, buildCoachHome, buildInviteOverview, mapAthleteList, mapGroups, mapSearchResults } from '../domain/coach.mappers';
 import type { ApiAthleteForm, ApiFormSummary } from '../domain/form';
 import { mapPlannedDetail } from '../domain/session-detail';
@@ -246,6 +248,21 @@ export class CoachService {
   deleteSession(athleteId: string, planId: string) {
     return this.api
       .delete(`/api/coach/athletes/${encodeURIComponent(athleteId)}/planning/${encodeURIComponent(planId)}`)
+      .pipe(this.refresh());
+  }
+
+  /** Les séances supprimables à partir d'un jour, tous mois confondus (jamais une séance réalisée). */
+  removableFrom$(athleteId: string, isoDay: string) {
+    // La veille en borne basse : la date est ensuite comparée en jour local, comme dans le calendrier.
+    const startDate = toIsoDay(addDays(parseDay(isoDay), -1));
+    return this.api
+      .get<ApiPlannedRunDetail[]>(`/api/coach/athletes/${encodeURIComponent(athleteId)}/planning`, { startDate })
+      .pipe(map((rows) => rows.map((row) => mapPlanned(row, 'vous')).filter((session) => session.date >= isoDay && session.status !== 'done')));
+  }
+
+  deleteSessions(athleteId: string, ids: string[]) {
+    return this.api
+      .post<{ deleted: number }>(`/api/coach/athletes/${encodeURIComponent(athleteId)}/planning/delete-many`, { ids })
       .pipe(this.refresh());
   }
 

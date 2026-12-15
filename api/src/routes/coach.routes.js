@@ -423,6 +423,44 @@ router.delete('/athletes/:athleteId/planning/:planId', coachController.deleteAth
 
 /**
  * @swagger
+ * /api/coach/athletes/{athleteId}/planning/delete-many:
+ *   post:
+ *     tags: [Coach]
+ *     summary: Delete several planned sessions of an athlete
+ *     description: Completed sessions are never deleted.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: athleteId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [ids]
+ *             properties:
+ *               ids:
+ *                 type: array
+ *                 maxItems: 500
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       200:
+ *         description: Number of deleted sessions
+ *       400:
+ *         description: Invalid ids
+ *       403:
+ *         description: Not one of your athletes
+ */
+router.post('/athletes/:athleteId/planning/delete-many', coachController.deleteAthleteSessions);
+
+/**
+ * @swagger
  * /api/coach/athletes/{athleteId}/planning/{planId}/duplicate:
  *   post:
  *     summary: Duplicate a planned session to another date

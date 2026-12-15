@@ -668,6 +668,45 @@ exports.deleteAthleteSession = async (req, res) => {
   }
 };
 
+// Supprimer plusieurs séances d'un athlète en une requête (mode sélection du planning).
+// Une séance réalisée n'est jamais supprimée, même si son identifiant est envoyé.
+const BULK_DELETE_MAX = 500;
+
+exports.deleteAthleteSessions = async (req, res) => {
+  try {
+    const { athleteId } = req.params;
+    const { ids } = req.body || {};
+
+    if (!Array.isArray(ids) || !ids.length || ids.length > BULK_DELETE_MAX) {
+      return res.status(400).json({ error: `Indiquez entre 1 et ${BULK_DELETE_MAX} séances à supprimer.` });
+    }
+    if (!ids.every((id) => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id))) {
+      return res.status(400).json({ error: 'Identifiant de séance invalide.' });
+    }
+
+    // Vérifier que l'athlète appartient au coach
+    const relationship = await CoachAthlete.findOne({
+      coach: req.user._id,
+      athlete: athleteId,
+      status: 'accepted'
+    });
+
+    if (!relationship) {
+      return res.status(403).json({ error: 'Cet athlète ne fait pas partie de vos athlètes' });
+    }
+
+    const { deletedCount } = await PlannedRun.deleteMany({
+      _id: { $in: ids },
+      user: athleteId,
+      status: { $ne: 'completed' }
+    });
+
+    res.json({ deleted: deletedCount });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 // ── Code d'invitation choisi par le coach ──
 //
 // Le code est un identifiant public : l'athlète le tape à la main pour rejoindre
