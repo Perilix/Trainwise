@@ -125,7 +125,7 @@ import { PageHeaderComponent } from '../../ui/page-header.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -187,6 +187,38 @@ import { PageHeaderComponent } from '../../ui/page-header.component';
       .ok {
         color: var(--success);
         margin: 10px 0 0;
+      }
+
+      /* Téléphone : un champ par ligne, boutons en pleine largeur. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .cols,
+        .col {
+          gap: 16px;
+        }
+
+        .two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .card > .btn {
+          width: 100%;
+        }
+
+        .row {
+          flex-wrap: wrap;
+        }
+
+        .row .btn {
+          flex: 1 1 auto;
+        }
+
+        .mt-xs {
+          overflow-wrap: anywhere;
+        }
       }
     `,
   ],

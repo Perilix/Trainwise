@@ -94,6 +94,10 @@
   --p-rouge-soft: #fbe4e2;
   --p-rouge-ink: #ab3f37;
   --sidebar-w: 248px;
+  /* Mise en page : marges d'écran, gouttière et barre d'onglets des petits écrans. */
+  --page-pad: 32px 40px 40px;
+  --gutter: 40px;
+  --tabbar-h: 66px;
 
   /* Espace (club) : `--space` est posée par AuthService quand le compte en a un.
      Sans espace, ces jetons retombent sur le navy. */
@@ -239,7 +243,7 @@ a:hover {
 /* Le composant d'écran est inséré comme frère du <router-outlet> : son hôte n'a
    pas de display propre, il resterait donc en ligne et l'écran se tasserait à
    gauche au lieu d'occuper toute la place laissée par la barre latérale. */
-.shell > *:not(tw-sidebar):not(router-outlet) {
+.shell > *:not(tw-sidebar):not(tw-mobile-nav):not(router-outlet) {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -713,4 +717,50 @@ body:has(.scrim) {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ---------- Petits écrans ---------- */
+
+/* En fin de fichier : à spécificité égale, ces règles doivent passer après celles de base. */
+/* Petits écrans (téléphone, tablette en portrait) : la grammaire de l'app mobile.
+   Gouttière de 16 px, titres à l'échelle de l'app, zones tactiles de 44 px. */
+@media (max-width: 900px) {
+  :root {
+    --page-pad: 8px 16px 24px;
+    --gutter: 16px;
+  }
+
+  .display {
+    font-size: 23px;
+    line-height: 30px;
+  }
+
+  .h1 {
+    font-size: 22px;
+    line-height: 29px;
+  }
+
+  .card-pad {
+    padding: 16px;
+  }
+
+  /* iOS zoome sur un champ dont le texte fait moins de 16 px. */
+  .input {
+    font-size: 16px;
+  }
+
+  /* Où poser ce qui flotte en bas (barre d'action, toasts) : au-dessus de la barre d'onglets. */
+  body {
+    --float-bottom: calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom));
+  }
+
+  /* Comme dans l'app, un écran plein cadre ou à barre d'action (fil de discussion, éditeurs)
+     pose [data-hide-tabbar] : la barre d'onglets s'efface et lui laisse le bas de l'écran. */
+  body:has([data-hide-tabbar]) {
+    --float-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  body:has([data-hide-tabbar]) tw-mobile-nav .tabs {
+    display: none;
+  }
 }

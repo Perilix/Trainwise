@@ -404,7 +404,7 @@ const labelsOf = (values: string[] | undefined, options: { value: string; label:
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -741,6 +741,111 @@ const labelsOf = (values: string[] | undefined, options: { value: string; label:
         display: flex;
         gap: 10px;
         margin-top: 20px;
+      }
+
+      /* Téléphone : identité, profil et réglages d'abord, statistiques et compétitions dessous. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .col {
+          gap: 16px;
+        }
+
+        .identity {
+          gap: 12px;
+        }
+
+        .identity .small {
+          overflow-wrap: anywhere;
+        }
+
+        .spec .h3 {
+          overflow-wrap: anywhere;
+        }
+
+        .two {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: end;
+        }
+
+        .two .field,
+        .two .input {
+          min-width: 0;
+          width: 100%;
+        }
+
+        .toggle {
+          height: 44px;
+        }
+
+        .connector {
+          min-height: 44px;
+        }
+
+        .links {
+          padding: 0 16px;
+        }
+
+        .seg {
+          height: 40px;
+        }
+
+        .spread {
+          flex-wrap: wrap;
+        }
+
+        .headline {
+          flex-wrap: wrap;
+          gap: 8px 14px;
+          margin: 14px 0 10px;
+        }
+
+        .totals {
+          gap: 8px;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .comp {
+          gap: 8px;
+        }
+
+        .comp .icon-btn {
+          margin: -6px -4px 0 0;
+        }
+
+        .comp .icon-btn + .icon-btn {
+          margin-left: -8px;
+        }
+
+        /* Fenêtre en feuille basse, au-dessus de la barre d'onglets. */
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+        }
+
+        .modal .spread {
+          flex-wrap: nowrap;
+        }
       }
     `,
   ],

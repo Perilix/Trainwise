@@ -25,7 +25,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent, StatComponent, StateViewComponent],
   template: `
-    <main class="page">
+    <main class="page" data-hide-tabbar>
       @if (session.loading()) {
         <tw-state kind="loading" />
       } @else if (session.error()) {
@@ -204,7 +204,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -432,6 +432,97 @@ import { StateViewComponent } from '../../ui/state-view.component';
       .mt-sm {
         margin-top: 12px;
         display: block;
+      }
+
+      /* Téléphone : exercices puis récapitulatif en une colonne ; l'enregistrement reste sous le pouce. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+          /* Place de la barre d'enregistrement fixe. */
+          padding-bottom: 96px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: 0;
+        }
+
+        .title-line {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+        }
+
+        .chips {
+          flex-wrap: wrap;
+        }
+
+        /* Barre d'action posée au-dessus de la barre d'onglets. */
+        .actions {
+          position: fixed;
+          left: 16px;
+          right: 16px;
+          bottom: var(--float-bottom);
+          z-index: 30;
+          padding: 8px;
+          border-radius: var(--r-lg);
+          border: 1px solid var(--border);
+          background: color-mix(in srgb, var(--surface) 86%, transparent);
+          -webkit-backdrop-filter: blur(16px);
+          backdrop-filter: blur(16px);
+        }
+
+        .actions .btn {
+          padding: 0 16px;
+        }
+
+        .actions .btn-primary {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .side {
+          gap: 16px;
+        }
+
+        .ex-head {
+          gap: 12px;
+        }
+
+        .grid {
+          grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) minmax(40px, auto) 44px;
+          column-gap: 6px;
+        }
+
+        .cell,
+        .check {
+          height: 52px;
+        }
+
+        /* 16 px : en dessous, iOS zoome à la saisie. */
+        .mini {
+          height: 42px;
+          font-size: 16px;
+          padding: 0 8px;
+          min-width: 0;
+        }
+
+        .add {
+          height: 44px;
+        }
+
+        .spread {
+          flex-wrap: wrap;
+        }
+
+        .slider {
+          height: 32px;
+        }
       }
     `,
   ],

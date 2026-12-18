@@ -96,6 +96,28 @@ import { IconComponent } from './icon.component';
           transform: translateY(8px);
         }
       }
+
+      /* Petit écran : plus de barre latérale, et la pile passe au-dessus de la barre d'onglets. */
+      @media (max-width: 900px) {
+        .stack {
+          left: var(--gutter);
+          right: var(--gutter);
+          bottom: var(--float-bottom);
+          transform: none;
+          align-items: stretch;
+        }
+
+        .toast {
+          min-width: 0;
+          max-width: none;
+        }
+
+        .close {
+          width: 44px;
+          height: 44px;
+          margin: -8px -8px -8px 0;
+        }
+      }
     `,
   ],
 })

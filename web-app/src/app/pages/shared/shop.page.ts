@@ -125,7 +125,7 @@ type Status = { trainCoins: number; subscriptionStatus: 'pro' | 'free'; subscrip
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -294,6 +294,54 @@ type Status = { trainCoins: number; subscriptionStatus: 'pro' | 'free'; subscrip
         border-radius: var(--r-md);
         background: var(--subtle);
         color: var(--text2);
+      }
+
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .coins {
+          align-self: flex-start;
+        }
+
+        .notice {
+          flex-wrap: wrap;
+          padding: 16px;
+        }
+
+        .notice .stack {
+          flex-basis: 0;
+          min-width: 0;
+        }
+
+        .notice .btn {
+          width: 100%;
+          min-height: 44px;
+        }
+
+        .offers {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .offer-head .line {
+          flex-wrap: wrap;
+        }
+
+        .price {
+          min-width: 0;
+          padding: 12px;
+        }
+
+        .amount {
+          flex-wrap: wrap;
+        }
+
+        .amount .num {
+          font-size: 20px;
+          line-height: 28px;
+        }
       }
     `,
   ],

@@ -132,7 +132,7 @@ const PERIODS: { value: RunsPeriod; label: string }[] = [
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -335,6 +335,85 @@ const PERIODS: { value: RunsPeriod; label: string }[] = [
       @media (max-width: 1280px) {
         .cards {
           grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      /* Téléphone : volume, tuiles de stats 2 × 2, puis les sorties en une colonne. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .segmented {
+          width: 100%;
+        }
+
+        .seg {
+          height: 38px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .volume {
+          padding: 16px;
+        }
+
+        .top {
+          gap: 8px;
+        }
+
+        .big .num {
+          font-size: 34px;
+          line-height: 40px;
+        }
+
+        .bars {
+          gap: 5px;
+          height: 150px;
+          margin-top: 16px;
+        }
+
+        .bar-col {
+          height: 150px;
+          min-width: 0;
+        }
+
+        .bar-label,
+        .bar-value {
+          font-size: 10px;
+          white-space: nowrap;
+        }
+
+        .side-stats {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          column-gap: 16px;
+          padding: 2px 16px;
+        }
+
+        .side-stats .line {
+          padding: 12px 0;
+          min-width: 0;
+        }
+
+        .side-stats .line:nth-child(-n + 2) {
+          border-top: 0;
+        }
+
+        .cards {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
+
+        .mini {
+          gap: 6px;
+        }
+
+        .mini-val {
+          flex-wrap: wrap;
         }
       }
     `,

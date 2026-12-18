@@ -165,6 +165,53 @@ import { GoogleButtonComponent } from './google-button.component';
       .foot a {
         font-weight: 600;
       }
+
+      @media (max-width: 900px) {
+        /* Titre à l'échelle de l'app mobile. */
+        h1 {
+          font-family: 'GulfsDisplay', 'Poppins', sans-serif;
+          font-size: 28px;
+          line-height: 36px;
+          font-weight: 400;
+        }
+
+        form {
+          margin-top: 28px;
+        }
+
+        /* iOS zoome sur un champ dont le texte fait moins de 16 px. */
+        .wrap input {
+          font-size: 16px;
+        }
+
+        .wrap {
+          padding-right: 4px;
+        }
+
+        .reveal {
+          width: 44px;
+          height: 44px;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .forgot a {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+        }
+
+        .foot {
+          flex-wrap: wrap;
+        }
+
+        .foot a {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+        }
+      }
     `,
   ],
 })

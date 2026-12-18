@@ -109,6 +109,22 @@ export const FEELING_TINT: Record<number, { soft: string; ink: string }> = {
         border-color: var(--accent-ink);
         font-weight: 600;
       }
+
+      @media (max-width: 900px) {
+        .head {
+          flex-wrap: wrap;
+        }
+
+        .steps {
+          gap: 3px;
+        }
+
+        .step {
+          height: 44px;
+          min-width: 0;
+          padding: 0;
+        }
+      }
     `,
   ],
 })

@@ -147,7 +147,7 @@ const TRENDS: Record<'improving' | 'declining' | 'stable', { label: string; icon
                   </div>
                   <span class="body num">{{ activity.value }}</span>
                   <span class="body num muted">—</span>
-                  <span class="body num">{{ activity.feeling ? activity.feeling + ' /10' : '—' }}</span>
+                  <span class="body num" data-label="Ressenti">{{ activity.feeling ? activity.feeling + ' /10' : '—' }}</span>
                   <tw-icon name="chevron-right" [size]="18" />
                 </button>
               } @empty {
@@ -345,7 +345,7 @@ const TRENDS: Record<'improving' | 'declining' | 'stable', { label: string; icon
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -679,6 +679,185 @@ const TRENDS: Record<'improving' | 'declining' | 'stable', { label: string; icon
       .mt-sm {
         display: block;
         margin-top: 12px;
+      }
+
+      /* Téléphone : fiche en une colonne, comme l'écran athlète de l'app coach. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: 0;
+        }
+
+        .title-line {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+        }
+
+        .who {
+          gap: 12px;
+        }
+
+        .who .stack {
+          min-width: 0;
+        }
+
+        .who .display {
+          overflow-wrap: anywhere;
+        }
+
+        .actions .btn {
+          flex: 1;
+          padding: 0 12px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .col {
+          gap: 16px;
+        }
+
+        .card-pad > .spread {
+          flex-wrap: wrap;
+        }
+
+        .trend {
+          flex-wrap: wrap;
+        }
+
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px 12px;
+          margin-top: 16px;
+          padding-top: 16px;
+        }
+
+        .weeks {
+          margin-top: 16px;
+          padding-top: 16px;
+        }
+
+        .weeks .spread {
+          flex-wrap: wrap;
+          row-gap: 6px;
+        }
+
+        .legend {
+          flex-wrap: wrap;
+          gap: 4px 12px;
+        }
+
+        .act-head {
+          padding: 16px;
+        }
+
+        /* Le tableau d'activité devient une liste : séance et chevron, puis volume et ressenti dessous. */
+        .act-row.head {
+          display: none;
+        }
+
+        .act-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 2px 12px;
+          padding: 12px 16px;
+          min-height: 56px;
+        }
+
+        .act-row > .who {
+          flex: 1 1 calc(100% - 30px);
+        }
+
+        .act-row > tw-icon {
+          order: 1;
+          color: var(--text3);
+        }
+
+        .act-row > span {
+          order: 2;
+          font-size: 13px;
+          line-height: 18px;
+          color: var(--text2);
+        }
+
+        .act-row > span:nth-of-type(1) {
+          margin-left: 48px;
+        }
+
+        /* La durée n'est pas renseignée (tiret) : inutile sur une ligne étroite. */
+        .act-row > span:nth-of-type(2) {
+          display: none;
+        }
+
+        .act-row > span[data-label]::before {
+          content: attr(data-label) ' ';
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .vma {
+          min-height: 44px;
+        }
+
+        .vma-input {
+          flex: 1;
+          min-width: 0;
+          width: auto;
+          height: 44px;
+          font-size: 16px;
+        }
+
+        .line .h3 {
+          min-width: 0;
+          text-align: right;
+          overflow-wrap: anywhere;
+        }
+
+        .comp .stack {
+          min-width: 0;
+        }
+
+        .days {
+          gap: 4px;
+        }
+
+        .day {
+          height: 40px;
+        }
+
+        .end .btn {
+          align-self: stretch;
+          height: 44px;
+        }
+
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .modal-actions .btn {
+          flex: 1;
+        }
       }
     `,
   ],

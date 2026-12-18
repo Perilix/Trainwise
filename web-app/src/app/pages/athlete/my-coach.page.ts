@@ -100,7 +100,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -194,6 +194,44 @@ import { StateViewComponent } from '../../ui/state-view.component';
         justify-content: flex-end;
         gap: 10px;
         margin-top: 6px;
+      }
+
+      @media (max-width: 900px) {
+        .col {
+          max-width: none;
+        }
+
+        .row {
+          gap: 12px;
+        }
+
+        .btn-danger {
+          align-self: stretch;
+        }
+
+        .join {
+          flex-direction: column;
+        }
+
+        /* Fenêtre en feuille basse, au-dessus de la barre d'onglets. */
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+        }
+
+        .modal-actions .btn {
+          flex: 1;
+          align-self: auto;
+        }
       }
     `,
   ],

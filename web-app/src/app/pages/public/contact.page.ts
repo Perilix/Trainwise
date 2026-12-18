@@ -123,6 +123,16 @@ export const CONTACT_SUBJECTS = [
           grid-template-columns: 1fr;
         }
       }
+
+      @media (max-width: 900px) {
+        .two > .field {
+          min-width: 0;
+        }
+
+        .btn {
+          width: 100%;
+        }
+      }
     `,
   ],
 })

@@ -291,7 +291,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -541,6 +541,99 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
 
       .mt-sm {
         margin-top: 6px;
+      }
+
+      /* Téléphone : tout en une colonne, ressenti et notes sous les graphiques. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: 0;
+        }
+
+        .title-line {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+        }
+
+        .chips {
+          flex-wrap: wrap;
+        }
+
+        .actions {
+          flex-wrap: wrap;
+        }
+
+        .actions .btn {
+          flex: 1 1 150px;
+          min-height: 44px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .main-col,
+        aside.side {
+          gap: 16px;
+        }
+
+        .stats-card {
+          padding: 16px;
+        }
+
+        .stats {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px 8px;
+        }
+
+        .spread.top {
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .head-actions {
+          flex-wrap: wrap;
+        }
+
+        .hr-stats {
+          gap: 18px;
+        }
+
+        /* Les deux demi-tableaux s'enchaînent : un seul en-tête suffit. */
+        .splits {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+        }
+
+        .split-table + .split-table .th {
+          display: none;
+        }
+
+        .split-table {
+          grid-template-columns: 28px minmax(0, 1fr) 68px 48px;
+        }
+
+        .td {
+          height: 34px;
+        }
+
+        .lbl {
+          width: 48px;
+        }
+
+        .gaps {
+          flex-wrap: wrap;
+        }
+
+        .slider {
+          height: 32px;
+        }
       }
     `,
   ],

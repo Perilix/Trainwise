@@ -101,6 +101,21 @@ import { IconComponent } from './icon.component';
       .err {
         color: var(--danger);
       }
+
+      @media (max-width: 900px) {
+        .row {
+          flex-wrap: wrap;
+        }
+
+        .row .grow {
+          flex-basis: 100%;
+        }
+
+        .row .btn {
+          flex: 1;
+          min-height: 44px;
+        }
+      }
     `,
   ],
 })

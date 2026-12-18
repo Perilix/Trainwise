@@ -101,7 +101,7 @@ const TYPES = [
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -170,6 +170,45 @@ const TYPES = [
       .mt {
         display: block;
         margin-top: 12px;
+      }
+
+      /* Téléphone : le formulaire puis l'aperçu, en une colonne. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 14px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: -8px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .two {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .two .field {
+          min-width: 0;
+        }
+
+        /* Un champ date garde une largeur propre sur iOS : on le contraint à sa colonne. */
+        .two .input {
+          width: 100%;
+          min-width: 0;
+        }
+
+        .slider {
+          height: 32px;
+        }
+
+        .actions .btn {
+          min-height: 44px;
+        }
       }
     `,
   ],

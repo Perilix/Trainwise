@@ -47,7 +47,7 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent, NgTemplateOutlet, StateViewComponent, TemplateCardComponent],
   template: `
-    <main class="page">
+    <main class="page" data-hide-tabbar>
       <header class="head">
         <div class="stack grow">
           <button type="button" class="back caption" (click)="cancel()">← Prépas</button>
@@ -134,6 +134,7 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
                     class="cell"
                     [class.filled]="slot"
                     [class.over]="over() === w * 7 + d"
+                    [attr.data-day]="dayLabels[d]"
                     (dragover)="allowDrop($event, w, d)"
                     (dragleave)="leave(w, d)"
                     (drop)="drop($event, w, d)"
@@ -234,7 +235,7 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -588,6 +589,232 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
 
       .pick:hover tw-template-card {
         border-color: var(--border-strong);
+      }
+
+      /* Téléphone : les semaines empilées, les sept jours en liste. Une séance se pose
+         avec « + » (feuille de choix) ; l'enregistrement flotte au-dessus de la barre d'onglets. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+          padding-bottom: 136px;
+        }
+
+        .head {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+        }
+
+        .back {
+          min-height: 44px;
+        }
+
+        .name {
+          font-size: 22px;
+          line-height: 29px;
+        }
+
+        .description {
+          font-size: 16px;
+        }
+
+        .colors {
+          gap: 10px;
+        }
+
+        .colors .caption {
+          flex-basis: 100%;
+        }
+
+        .swatch {
+          width: 40px;
+          height: 40px;
+        }
+
+        .actions {
+          position: fixed;
+          left: 16px;
+          right: 16px;
+          bottom: var(--float-bottom);
+          z-index: 30;
+          flex-wrap: wrap;
+          gap: 8px;
+          padding: 8px;
+          border-radius: var(--r-lg);
+          border: 1px solid var(--border);
+          background: color-mix(in srgb, var(--surface) 82%, transparent);
+          -webkit-backdrop-filter: blur(18px);
+          backdrop-filter: blur(18px);
+        }
+
+        .actions .chip {
+          flex-basis: 100%;
+          justify-content: center;
+          height: 18px;
+          background: none;
+          color: var(--text2);
+        }
+
+        .actions .btn {
+          flex: 1;
+          min-width: 0;
+          padding: 0 12px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .grid-card {
+          padding: 2px 14px 14px;
+          overflow-x: visible;
+        }
+
+        .wr.head {
+          display: none;
+        }
+
+        .wr {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          min-width: 0;
+          padding: 12px 0;
+        }
+
+        .wr:first-of-type,
+        .wr.head + .wr {
+          border-top: 0;
+        }
+
+        .week-head {
+          flex-direction: row;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .type {
+          height: 36px;
+        }
+
+        .type select {
+          height: 34px;
+          background-position:
+            calc(100% - 7px) 15px,
+            calc(100% - 3px) 15px;
+        }
+
+        .week-tools {
+          margin-left: auto;
+        }
+
+        .tool {
+          width: 44px;
+          height: 44px;
+        }
+
+        /* Un jour = son libellé à gauche, la séance ou le « + » à droite. */
+        .cell,
+        .cell.filled {
+          min-height: 48px;
+          border: 0;
+          align-items: stretch;
+          gap: 8px;
+        }
+
+        .cell::before {
+          content: attr(data-day);
+          width: 30px;
+          flex-shrink: 0;
+          align-self: center;
+          font-size: 11px;
+          line-height: 14px;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: var(--text3);
+        }
+
+        .add {
+          min-height: 48px;
+          border: 1px dashed var(--border-strong);
+        }
+
+        .session {
+          gap: 2px;
+        }
+
+        /* Pas de survol au doigt : la croix reste visible, à côté de la séance. */
+        .remove {
+          position: static;
+          opacity: 1;
+          width: 44px;
+          height: auto;
+          min-height: 44px;
+          flex-shrink: 0;
+          background: none;
+        }
+
+        .foot .btn {
+          width: 100%;
+          height: 44px;
+        }
+
+        .lib {
+          position: static;
+        }
+
+        .lib-list {
+          max-height: 50vh;
+        }
+
+        .sports .sport-pill {
+          height: 40px;
+          padding: 0 14px;
+        }
+
+        .search {
+          height: 44px;
+        }
+
+        .search input {
+          font-size: 16px;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+          margin: -8px -8px -8px 0;
+        }
+
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .pick-list {
+          grid-template-columns: minmax(0, 1fr);
+          max-height: 50vh;
+        }
+      }
+
+      /* Au doigt, on ne glisse pas depuis la liste : elle ferait doublon avec la feuille du « + ». */
+      @media (max-width: 900px) and (pointer: coarse) {
+        .lib {
+          display: none;
+        }
       }
     `,
   ],

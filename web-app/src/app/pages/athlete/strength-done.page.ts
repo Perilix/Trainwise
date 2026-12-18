@@ -150,7 +150,7 @@ const TYPE_LABELS: Record<string, string> = {
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -282,6 +282,66 @@ const TYPE_LABELS: Record<string, string> = {
 
       .mt-sm {
         margin-top: 6px;
+      }
+
+      /* Téléphone : chiffres en 2 × 2, exercices puis notes et retour du coach en une colonne. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 14px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: -8px;
+        }
+
+        .chips {
+          flex-wrap: wrap;
+        }
+
+        .stats-card {
+          padding: 16px;
+        }
+
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px 12px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .col {
+          gap: 16px;
+        }
+
+        .spread {
+          flex-wrap: wrap;
+        }
+
+        .spread .btn {
+          min-height: 44px;
+        }
+
+        .ex {
+          padding: 12px;
+        }
+
+        .ex-head {
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .ex-head .stack {
+          flex-basis: 0;
+        }
+
+        .set {
+          flex-wrap: wrap;
+          gap: 6px 10px;
+        }
       }
     `,
   ],

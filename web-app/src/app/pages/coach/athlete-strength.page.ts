@@ -133,7 +133,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -265,6 +265,72 @@ import { StateViewComponent } from '../../ui/state-view.component';
 
       .mt-sm {
         margin-top: 6px;
+      }
+
+      /* Téléphone : séance de muscu en une colonne, chiffres clés en tuiles. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .back {
+          min-height: 44px;
+        }
+
+        .title-line .display {
+          overflow-wrap: anywhere;
+        }
+
+        .chips {
+          flex-wrap: wrap;
+        }
+
+        .stats-card {
+          padding: 16px;
+        }
+
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px 10px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .col {
+          gap: 16px;
+        }
+
+        .ex {
+          padding: 12px;
+        }
+
+        .ex-head {
+          flex-wrap: wrap;
+        }
+
+        .ex-head .stack {
+          min-width: 0;
+        }
+
+        .ex-head .chip {
+          margin-left: 48px;
+        }
+
+        .set {
+          flex-wrap: wrap;
+          gap: 4px 12px;
+        }
+
+        .set .chip {
+          margin-left: auto;
+        }
+
+        .quote {
+          overflow-wrap: anywhere;
+        }
       }
     `,
   ],

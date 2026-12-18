@@ -204,7 +204,7 @@ const CATCH_UP_KEY = 'tw:strava-catch-up';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -360,6 +360,60 @@ const CATCH_UP_KEY = 'tw:strava-catch-up';
 
         .today {
           grid-column: span 2;
+        }
+      }
+
+      /* Téléphone : une seule colonne, carte du jour empilée comme dans l'app. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .today {
+          grid-column: auto;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 18px;
+          padding: 20px;
+          border-radius: var(--r-xl);
+        }
+
+        .today .line {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .desc {
+          font-size: 14px;
+          line-height: 21px;
+        }
+
+        .stats {
+          padding-top: 16px;
+          border-top: 1px solid var(--brand-line);
+        }
+
+        .actions {
+          flex-wrap: wrap;
+        }
+
+        .actions .btn {
+          min-height: 44px;
+          flex: 1 1 140px;
+        }
+
+        .streak {
+          height: 36px;
+          font-size: 13px;
+        }
+
+        .sync {
+          gap: 8px;
+          flex-wrap: wrap;
         }
       }
     `,

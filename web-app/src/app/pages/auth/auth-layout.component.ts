@@ -167,6 +167,35 @@ import { GlyphComponent, LogoComponent } from '../../ui/logo.component';
           display: none;
         }
       }
+
+      /* Téléphone : le formulaire part du haut, avec les marges de l'écran de connexion de l'app. */
+      @media (max-width: 900px) {
+        .split {
+          min-height: 100dvh;
+        }
+
+        .form-side {
+          justify-content: flex-start;
+          padding: calc(40px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+        }
+
+        .form-box {
+          width: 100%;
+          max-width: 440px;
+          position: relative;
+        }
+
+        .logo-form {
+          margin-bottom: 32px;
+        }
+
+        .glyph-back {
+          left: -200px;
+          bottom: -220px;
+          width: 440px;
+          height: 440px;
+        }
+      }
     `,
   ],
 })

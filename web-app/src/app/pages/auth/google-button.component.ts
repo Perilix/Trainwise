@@ -63,6 +63,13 @@ const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
         margin: 8px 0 0;
         text-align: center;
       }
+
+      @media (max-width: 900px) {
+        .host {
+          max-width: 100%;
+          overflow: hidden;
+        }
+      }
     `,
   ],
 })
@@ -117,6 +124,8 @@ export class GoogleButtonComponent {
         if (response.credential) this.credential.emit(response.credential);
       },
     });
-    id.renderButton(parent, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'left', width: 400, locale: 'fr' });
+    // Google impose une largeur en pixels (200 à 400) : sur téléphone, celle de la colonne.
+    const width = Math.max(200, Math.min(400, Math.floor(parent.clientWidth) || 400));
+    id.renderButton(parent, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'left', width, locale: 'fr' });
   }
 }

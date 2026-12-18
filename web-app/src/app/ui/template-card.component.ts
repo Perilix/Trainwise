@@ -153,6 +153,23 @@ import { WorkoutProfileComponent } from './workout-profile.component';
         white-space: nowrap;
         overflow: hidden;
       }
+
+      /* Petit écran : la version compacte occupe une ligne entière (jour d'une prépa), le texte grandit. */
+      @media (max-width: 900px) {
+        :host(.compact) {
+          gap: 4px;
+          padding: 9px 10px 8px;
+        }
+
+        :host(.compact) .name {
+          font-size: 14px;
+          line-height: 19px;
+        }
+
+        .kind {
+          font-size: 10px;
+        }
+      }
     `,
   ],
 })

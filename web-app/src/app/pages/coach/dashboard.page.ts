@@ -388,7 +388,7 @@ import { formatDayLong } from '../../core/format';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -814,6 +814,193 @@ import { formatDayLong } from '../../core/format';
         display: flex;
         gap: 10px;
         margin-top: 20px;
+      }
+
+      /* Téléphone : même organisation que l'accueil coach de l'app (onglets pleine largeur, lignes d'athlètes). */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .tabs {
+          align-self: stretch;
+        }
+
+        .tab {
+          flex: 1;
+          justify-content: center;
+          height: 44px;
+        }
+
+        .group-head {
+          flex-wrap: wrap;
+        }
+
+        .search,
+        .search.wide {
+          width: 100%;
+          height: 44px;
+        }
+
+        .search input {
+          flex: 1;
+          min-width: 0;
+          width: auto;
+          font-size: 16px;
+        }
+
+        .group-head .caption {
+          flex-basis: 100%;
+          order: 3;
+        }
+
+        .group-head .btn {
+          width: 100%;
+          height: 44px;
+        }
+
+        .groups {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
+
+        .group {
+          padding: 16px;
+        }
+
+        .group-top .stack {
+          min-width: 0;
+        }
+
+        .group-actions .btn {
+          height: 44px;
+          padding: 0 8px;
+        }
+
+        .new-group {
+          min-height: 0;
+        }
+
+        .table-head {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+          padding: 16px;
+        }
+
+        .filter {
+          flex-wrap: wrap;
+        }
+
+        /* Le tableau devient une liste : avatar, nom, statut et offre, puis les deux accès. */
+        .row.head {
+          display: none;
+        }
+
+        .row {
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas:
+            'who actions'
+            'status actions'
+            'race race';
+          column-gap: 8px;
+          row-gap: 4px;
+          padding: 12px 16px;
+        }
+
+        .row > * {
+          grid-area: race;
+          padding-left: 48px;
+        }
+
+        .row > .who {
+          grid-area: who;
+          padding-left: 0;
+        }
+
+        .row > .status {
+          grid-area: status;
+        }
+
+        /* L'offre se range à droite du statut, sur la même ligne. */
+        .row > .status + div {
+          grid-area: status;
+          justify-self: end;
+          padding-left: 0;
+        }
+
+        .row > .row-actions {
+          grid-area: actions;
+          padding-left: 0;
+        }
+
+        .row > span.body.muted {
+          display: none;
+        }
+
+        .status .body {
+          font-size: 13px;
+          line-height: 18px;
+          color: var(--text2);
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .row-actions {
+          gap: 0;
+        }
+
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .swatches {
+          flex-wrap: wrap;
+        }
+
+        .swatch {
+          width: 44px;
+          height: 44px;
+        }
+
+        .pick {
+          min-height: 48px;
+        }
+
+        .picker {
+          max-height: 34vh;
+        }
+
+        .modal-actions {
+          flex-wrap: wrap;
+        }
+
+        .modal-actions .grow:empty {
+          display: none;
+        }
+
+        .modal-actions .btn {
+          flex: 1 1 auto;
+          white-space: normal;
+        }
       }
     `,
   ],

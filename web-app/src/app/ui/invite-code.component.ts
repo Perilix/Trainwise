@@ -179,6 +179,68 @@ import { IconComponent } from './icon.component';
         color: var(--danger);
         margin: 0;
       }
+
+      /* Téléphone : le libellé sur une ligne, le code et ses deux actions dessous. */
+      @media (max-width: 900px) {
+        .box {
+          flex-wrap: wrap;
+          gap: 12px;
+          padding: 16px;
+        }
+
+        .box > .stack {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .box > .grow:empty {
+          display: none;
+        }
+
+        .code {
+          flex: 1 1 100%;
+          justify-content: center;
+          min-width: 0;
+          padding: 0 12px;
+          font-size: 17px;
+          overflow-wrap: anywhere;
+        }
+
+        .box:not(.editing) > .icon-btn,
+        .box:not(.editing) > .btn {
+          flex: 1;
+          height: 44px;
+        }
+
+        .box:not(.editing) > .icon-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid var(--border-strong);
+          border-radius: var(--r-md);
+        }
+
+        .edit-line {
+          flex-wrap: wrap;
+        }
+
+        .code-input {
+          flex: 1 1 100%;
+        }
+
+        .rules .caption {
+          flex-basis: 100%;
+        }
+
+        .rules .btn {
+          flex: 1;
+          height: 44px;
+        }
+
+        .warn {
+          align-items: flex-start;
+        }
+      }
     `,
   ],
 })

@@ -332,7 +332,7 @@ import { ToastService } from '../../core/toast.service';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -688,6 +688,153 @@ import { ToastService } from '../../core/toast.service';
         display: flex;
         gap: 10px;
         margin-top: 20px;
+      }
+
+      /* Téléphone : la liste puis la séance ouverte, l'une sous l'autre. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .tabs {
+          gap: 24px;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .tab {
+          min-height: 44px;
+          padding-bottom: 10px;
+          flex-shrink: 0;
+        }
+
+        .filters {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .segmented {
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .seg {
+          flex: 1 0 auto;
+          height: 38px;
+          padding: 0 12px;
+        }
+
+        .search {
+          width: 100%;
+          height: 44px;
+        }
+
+        .search input {
+          font-size: 16px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        /* La liste garde son défilement propre pour que la séance ouverte reste à portée de pouce. */
+        .list {
+          max-height: 44vh;
+          padding: 8px;
+        }
+
+        .item {
+          min-height: 52px;
+        }
+
+        .detail {
+          gap: 16px;
+        }
+
+        .detail-head {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .detail-actions {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .detail-actions .btn {
+          height: 44px;
+          padding: 0 10px;
+        }
+
+        .summary {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+        }
+
+        .summary-stats {
+          flex-wrap: wrap;
+          gap: 12px 24px;
+        }
+
+        .detail .spread {
+          flex-wrap: wrap;
+          gap: 2px 12px;
+        }
+
+        /* Tableau des allures : le nom sur sa ligne, les trois valeurs dessous. */
+        .paces {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          column-gap: 10px;
+        }
+
+        .paces > .overline:first-child {
+          display: none;
+        }
+
+        .paces > .overline {
+          padding-bottom: 6px;
+        }
+
+        .cell.who {
+          grid-column: 1 / -1;
+          height: 44px;
+          padding-top: 4px;
+        }
+
+        .cell:not(.who) {
+          height: auto;
+          border-top: 0;
+          padding-bottom: 10px;
+          line-height: 18px;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+          margin: -8px -8px -8px 0;
+        }
+
+        /* Fenêtres : une feuille posée en bas, au-dessus de la barre d'onglets. */
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .athletes {
+          max-height: 40vh;
+        }
       }
     `,
   ],

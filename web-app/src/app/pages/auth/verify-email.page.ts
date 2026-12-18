@@ -220,6 +220,34 @@ import { AuthLayoutComponent } from './auth-layout.component';
       .links .link {
         font-weight: 500;
       }
+
+      @media (max-width: 900px) {
+        /* Titre à l'échelle de l'app mobile. */
+        h1 {
+          font-family: 'GulfsDisplay', 'Poppins', sans-serif;
+          font-size: 28px;
+          line-height: 36px;
+          font-weight: 400;
+        }
+
+        form {
+          margin-top: 28px;
+        }
+
+        .code {
+          letter-spacing: 0.3em;
+        }
+
+        .link {
+          min-height: 44px;
+        }
+
+        .links {
+          flex-wrap: wrap;
+          gap: 4px 20px;
+          margin-top: 16px;
+        }
+      }
     `,
   ],
 })

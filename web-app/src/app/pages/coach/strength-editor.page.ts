@@ -39,7 +39,7 @@ const STRENGTH_TYPES = ['upper_body', 'lower_body', 'full_body', 'push', 'pull',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ExpectedFeelingComponent, IconComponent, StateViewComponent],
   template: `
-    <main class="page">
+    <main class="page" data-hide-tabbar>
       <button type="button" class="back" (click)="goBack()">
         <tw-icon name="chevron-left" [size]="16" />
         <span class="small">Bibliothèque</span>
@@ -121,10 +121,10 @@ const STRENGTH_TYPES = ['upper_body', 'lower_body', 'full_body', 'push', 'pull',
                       <span class="caption muted truncate">{{ item.muscle ?? 'Renforcement' }}</span>
                     </span>
                   </span>
-                  <span class="cell"><input class="mini num" inputmode="numeric" [value]="item.sets" (input)="patch(item.key, { sets: number($event) ?? 1 })" /></span>
-                  <span class="cell"><input class="mini" [value]="item.reps" (input)="patch(item.key, { reps: value($event) })" /></span>
-                  <span class="cell"><input class="mini num" inputmode="decimal" [value]="item.weight ?? ''" placeholder="—" (input)="patch(item.key, { weight: number($event) })" /></span>
-                  <span class="cell"><input class="mini" [value]="item.rest" (input)="patch(item.key, { rest: value($event) })" /></span>
+                  <span class="cell" data-label="Séries"><input class="mini num" inputmode="numeric" [value]="item.sets" (input)="patch(item.key, { sets: number($event) ?? 1 })" /></span>
+                  <span class="cell" data-label="Reps"><input class="mini" [value]="item.reps" (input)="patch(item.key, { reps: value($event) })" /></span>
+                  <span class="cell" data-label="Charge (kg)"><input class="mini num" inputmode="decimal" [value]="item.weight ?? ''" placeholder="—" (input)="patch(item.key, { weight: number($event) })" /></span>
+                  <span class="cell" data-label="Repos"><input class="mini" [value]="item.rest" (input)="patch(item.key, { rest: value($event) })" /></span>
                   <span class="cell end">
                     <button class="icon-btn" type="button" (click)="removeExercise(item.key)" aria-label="Retirer">
                       <tw-icon name="trash" [size]="16" />
@@ -313,7 +313,7 @@ const STRENGTH_TYPES = ['upper_body', 'lower_body', 'full_body', 'push', 'pull',
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -685,6 +685,223 @@ const STRENGTH_TYPES = ['upper_body', 'lower_body', 'full_body', 'push', 'pull',
       .create-err {
         color: var(--danger);
         margin-top: 8px;
+      }
+
+      /* Téléphone : une colonne, le résumé sous le formulaire, l'enregistrement
+         dans une barre flottante au-dessus de la barre d'onglets. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+          padding-bottom: 106px;
+        }
+
+        .back {
+          align-self: flex-start;
+          min-height: 44px;
+        }
+
+        .title-line {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+        }
+
+        .actions {
+          position: fixed;
+          left: 16px;
+          right: 16px;
+          bottom: var(--float-bottom);
+          z-index: 30;
+          padding: 8px;
+          border-radius: var(--r-lg);
+          border: 1px solid var(--border);
+          background: color-mix(in srgb, var(--surface) 82%, transparent);
+          -webkit-backdrop-filter: blur(18px);
+          backdrop-filter: blur(18px);
+        }
+
+        .actions .btn {
+          flex: 1;
+          min-width: 0;
+          padding: 0 12px;
+        }
+
+        .cols,
+        .info-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cols {
+          gap: 16px;
+        }
+
+        /* En-tête de bloc : le titre, puis ses réglages ; la corbeille reste en haut à droite. */
+        .col > .card > .spread {
+          position: relative;
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .col > .card > .spread > .btn {
+          height: 44px;
+        }
+
+        .block-title {
+          flex-wrap: wrap;
+          padding-right: 40px;
+        }
+
+        .mini {
+          height: 44px;
+          font-size: 16px;
+        }
+
+        .mini.wide {
+          flex: 1 1 160px;
+          width: auto;
+          min-width: 0;
+        }
+
+        .controls {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 8px 12px;
+        }
+
+        .controls .icon-btn {
+          position: absolute;
+          top: -10px;
+          right: -8px;
+        }
+
+        .stepper button {
+          width: 40px;
+          height: 40px;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+          flex-shrink: 0;
+        }
+
+        /* Tableau des exercices : une carte par exercice. Le nom et la corbeille
+           sur la première ligne (la corbeille comble le trou grâce à « dense »),
+           les quatre champs dessous, chacun sous son libellé. */
+        .table {
+          grid-template-columns: repeat(8, minmax(0, 1fr));
+          grid-auto-flow: dense;
+          column-gap: 6px;
+          align-items: stretch;
+          margin-top: 12px;
+        }
+
+        .table > .overline,
+        .table > span:empty {
+          display: none;
+        }
+
+        .cell {
+          grid-column: span 2;
+          height: auto;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 4px;
+          border-top: 0;
+          padding-bottom: 14px;
+        }
+
+        .cell[data-label]::before {
+          content: attr(data-label);
+          font-size: 11px;
+          line-height: 14px;
+          font-weight: 500;
+          color: var(--text2);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .cell .mini {
+          padding: 0 6px;
+          text-align: center;
+        }
+
+        .cell.name {
+          grid-column: span 7;
+          flex-direction: row;
+          align-items: center;
+          min-height: 56px;
+          padding: 6px 12px 6px 0;
+          border-top: 1px solid var(--border);
+        }
+
+        .cell.end {
+          grid-column: span 1;
+          flex-direction: row;
+          align-items: center;
+          justify-content: flex-end;
+          padding: 6px 0;
+          border-top: 1px solid var(--border);
+        }
+
+        .cell.end .icon-btn {
+          margin-right: -8px;
+        }
+
+        .loop {
+          padding: 10px;
+        }
+
+        .pair {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .slot-box {
+          min-height: 52px;
+        }
+
+        .add {
+          height: 44px;
+        }
+
+        /* Choix d'un exercice : une feuille posée en bas, au-dessus de la barre d'onglets. */
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .modal .icon-btn {
+          margin: -8px -8px -8px 0;
+        }
+
+        .search input {
+          font-size: 16px;
+        }
+
+        .picker-list {
+          max-height: 48vh;
+        }
+
+        .pick {
+          min-height: 48px;
+        }
+
+        .create {
+          height: auto;
+          min-height: 44px;
+          padding: 8px 12px;
+        }
       }
     `,
   ],
