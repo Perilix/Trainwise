@@ -30,7 +30,7 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AvatarComponent, IconComponent, RouterLink, StateViewComponent, WeekPlanComponent, WorkoutProfileComponent],
   template: `
-    <main class="split">
+    <main class="split" [class.thread-open]="threadShown()" [attr.data-hide-tabbar]="threadShown() ? '' : null">
       @if (showList()) {
       <section class="list">
         <div class="list-head">
@@ -58,7 +58,7 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
             <tw-state kind="loading" />
           } @else {
             @for (row of filtered(); track row.conversationId) {
-              <button type="button" class="conv" [class.on]="row.conversationId === activeId()" (click)="select(row)">
+              <button type="button" class="conv" [class.on]="row.conversationId === activeId()" (click)="select(row); threadOpen.set(true)">
                 <tw-avatar [initials]="row.initials" [tone]="row.kind === 'group' ? 'danger' : 'accent'" [size]="44" [online]="row.online" />
                 <div class="grow stack">
                   <div class="line">
@@ -87,6 +87,9 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
       <section class="thread">
         @if (active(); as peer) {
           <header class="thread-head">
+            <button class="back" type="button" (click)="back()" aria-label="Retour">
+              <tw-icon name="chevron-left" [size]="22" [strokeWidth]="2" />
+            </button>
             <tw-avatar [initials]="peer.initials" [tone]="peer.kind === 'group' ? 'danger' : 'accent'" [size]="44" [online]="peer.online" />
             <div class="grow stack">
               <span class="h3">{{ peer.name }}</span>
@@ -101,9 +104,9 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
               </div>
             </div>
             @if (auth.isCoach() && peer.peerId; as athleteId) {
-              <button class="btn btn-ghost btn-sm" type="button" (click)="openAthlete(athleteId)">
+              <button class="btn btn-ghost btn-sm sheet-link" type="button" aria-label="Fiche athlète" (click)="openAthlete(athleteId)">
                 <tw-icon name="user" [size]="16" [strokeWidth]="2" />
-                Fiche athlète
+                <span class="label">Fiche athlète</span>
               </button>
             }
           </header>
@@ -783,6 +786,181 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
         color: var(--danger);
         padding: 0 28px 16px;
       }
+
+      /* Le retour vers la liste n'existe que sur petit écran. */
+      .back {
+        display: none;
+      }
+
+      /* Petit écran, comme dans l'app : la liste seule, puis le fil en plein écran. */
+      @media (max-width: 900px) {
+        :host {
+          height: auto;
+          overflow: visible;
+        }
+
+        .split {
+          display: block;
+          overflow: visible;
+        }
+
+        .list {
+          width: auto;
+          border-right: 0;
+          background: none;
+          padding: var(--page-pad);
+        }
+
+        .split.thread-open .list {
+          display: none;
+        }
+
+        .list-head {
+          padding: 4px 0 14px;
+        }
+
+        .title {
+          font-family: 'GulfsDisplay', 'Poppins', sans-serif;
+          font-size: 22px;
+          line-height: 29px;
+          font-weight: 400;
+        }
+
+        .search-wrap {
+          padding: 0 0 12px;
+        }
+
+        .search {
+          height: 44px;
+          background: var(--surface);
+        }
+
+        .search input {
+          font-size: 16px;
+        }
+
+        .filters {
+          padding: 0 0 12px;
+        }
+
+        .chip-filter {
+          flex: 1;
+          height: 44px;
+          font-size: 13px;
+        }
+
+        /* La liste suit le défilement de la page, dans une carte. */
+        .rows {
+          flex: none;
+          overflow: visible;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: var(--r-lg);
+        }
+
+        .conv {
+          padding: 12px 16px;
+        }
+
+        .conv + .conv {
+          border-top: 1px solid var(--border);
+        }
+
+        .conv:first-child {
+          border-radius: var(--r-lg) var(--r-lg) 0 0;
+        }
+
+        .conv:last-child {
+          border-radius: 0 0 var(--r-lg) var(--r-lg);
+        }
+
+        .conv:only-child {
+          border-radius: var(--r-lg);
+        }
+
+        /* La sélection n'a de sens qu'à côté du fil : seule, la liste n'en montre pas. */
+        .conv.on {
+          background: none;
+        }
+
+        /* Tant que la liste est à l'écran, le fil attend qu'on ouvre une conversation. */
+        .split:not(.thread-open) .list ~ .thread {
+          display: none;
+        }
+
+        /* Sans liste ni conversation (athlète sans coach) : l'état vide reste dans la page. */
+        .thread {
+          min-height: 60vh;
+        }
+
+        /* Fil ouvert : plein écran, par-dessus l'en-tête et la barre d'onglets. */
+        .split.thread-open .thread {
+          position: fixed;
+          inset: 0;
+          z-index: 50;
+          min-height: 0;
+        }
+
+        .back {
+          width: 44px;
+          height: 44px;
+          margin-left: -8px;
+          border-radius: var(--r-pill);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          color: var(--ink);
+        }
+
+        .thread-head {
+          gap: 8px;
+          padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 8px;
+        }
+
+        .thread-head .h3 {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        /* « Fiche athlète » se réduit à son icône, en zone tactile de 44 px. */
+        .sheet-link {
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          flex-shrink: 0;
+        }
+
+        .sheet-link .label {
+          display: none;
+        }
+
+        .stream {
+          padding: 16px var(--gutter);
+        }
+
+        .bubble-wrap {
+          max-width: 86%;
+        }
+
+        .text {
+          overflow-wrap: anywhere;
+        }
+
+        .composer {
+          padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+        }
+
+        /* iOS zoome sur un champ dont le texte fait moins de 16 px. */
+        .composer-input {
+          font-size: 16px;
+        }
+
+        .err {
+          padding: 0 var(--gutter) 12px;
+        }
+      }
     `,
   ],
 })
@@ -830,6 +1008,9 @@ export class MessagesPage {
   readonly typing = signal(false);
   readonly sendError = signal('');
 
+  /** Affichage petit écran : le fil a été ouvert (ou refermé) à la main ; `null` tant qu'on n'a touché à rien. */
+  readonly threadOpen = signal<boolean | null>(null);
+
   private readonly stream = viewChild<ElementRef<HTMLElement>>('stream');
 
   /** Profils des séances citées, chargés une fois puis gardés en mémoire. */
@@ -856,6 +1037,17 @@ export class MessagesPage {
   });
 
   readonly active = computed(() => this.activePeer());
+
+  /**
+   * Petit écran : le fil occupe tout l'écran. Sans liste (athlète et son seul coach)
+   * il s'ouvre d'office, comme avec un lien direct vers une conversation ; sinon on
+   * part de la liste, même si une conversation est déjà chargée pour le grand écran.
+   */
+  readonly threadShown = computed(() => {
+    if (!this.active()) return false;
+    if (!this.showList()) return true;
+    return this.threadOpen() ?? Boolean(this.athlete() || this.conversation());
+  });
 
   readonly thread = computed(() => mapMessages(this.messages(), this.auth.user()?.id ?? '', new Date()));
 
@@ -1152,6 +1344,12 @@ export class MessagesPage {
     }
     const path = session.kind === 'run' ? '/sorties' : session.kind === 'strength' ? '/muscu' : '/seance';
     void this.router.navigate([path, session.id]);
+  }
+
+  /** Retour du fil (petit écran) : vers la liste s'il y en a une, sinon vers l'accueil. */
+  back() {
+    if (this.showList()) this.threadOpen.set(false);
+    else void this.router.navigate(['/accueil']);
   }
 
   openAthlete(peerId: string) {

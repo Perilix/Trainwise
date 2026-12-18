@@ -139,7 +139,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
                       <span><span class="wt" [class]="'wt wt-' + tone(row.week.type)">{{ typeLabel(row.week.type) }}</span></span>
                       @for (cell of row.cells; track $index) {
                         @if (cell) {
-                          <span class="s" [class]="'s ' + cell.sportClass" [class.q]="cell.quality" [title]="cell.title">{{ cell.name }}</span>
+                          <span class="s" [class]="'s ' + cell.sportClass" [class.q]="cell.quality" [title]="cell.title" [attr.data-day]="days[$index]">{{ cell.name }}</span>
                         } @else {
                           <span class="s r">Repos</span>
                         }
@@ -283,7 +283,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -678,6 +678,152 @@ import { StateViewComponent } from '../../ui/state-view.component';
         display: flex;
         gap: 10px;
         margin-top: 20px;
+      }
+
+      /* Téléphone : la liste puis la prépa ouverte ; chaque semaine devient un bloc
+         « S1 + type » suivi de ses séances, jour par jour (les jours de repos sont omis). */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .tabs {
+          gap: 24px;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .tab {
+          min-height: 44px;
+          padding-bottom: 10px;
+          flex-shrink: 0;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .list {
+          max-height: 36vh;
+          padding: 8px;
+        }
+
+        .detail-head {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .detail-actions {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .detail-actions .btn {
+          height: 44px;
+          padding: 0 10px;
+        }
+
+        .summary {
+          flex-wrap: wrap;
+          gap: 12px 24px;
+        }
+
+        .wt-btn {
+          height: 40px;
+          padding: 0 14px;
+        }
+
+        .grid-wrap {
+          overflow-x: visible;
+        }
+
+        .wk.head {
+          display: none;
+        }
+
+        .wk {
+          grid-template-columns: auto minmax(0, 1fr);
+          gap: 6px 10px;
+          min-width: 0;
+          min-height: 0;
+          padding: 12px 0;
+        }
+
+        .s {
+          grid-column: 1 / -1;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-height: 40px;
+          padding: 8px 10px;
+          font-size: 13px;
+          line-height: 18px;
+          -webkit-line-clamp: unset;
+        }
+
+        .s::before {
+          content: attr(data-day);
+          width: 30px;
+          flex-shrink: 0;
+          font-size: 11px;
+          line-height: 14px;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: var(--s-ink, var(--text2));
+        }
+
+        .s.r {
+          display: none;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+          margin: -6px -8px 0 0;
+        }
+
+        /* Fenêtres : une feuille posée en bas, au-dessus de la barre d'onglets. */
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal,
+        .modal.wide {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .modal .spread {
+          align-items: flex-start;
+        }
+
+        .who-tab {
+          height: 40px;
+        }
+
+        .athletes {
+          grid-template-columns: minmax(0, 1fr);
+          max-height: 32vh;
+          flex-shrink: 0;
+        }
+
+        .modes {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .modal-actions .btn {
+          min-width: 0;
+          padding: 0 12px;
+          white-space: normal;
+          line-height: 18px;
+        }
       }
     `,
   ],

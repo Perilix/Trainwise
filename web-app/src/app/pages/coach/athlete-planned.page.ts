@@ -133,7 +133,7 @@ import { formatMeters } from '../../domain/sport-blocks';
               <section class="card card-pad">
                 <span class="h2">Profil de séance</span>
                 <div class="profile">
-                  <tw-workout-profile [segments]="data.segments" [width]="700" [height]="72" />
+                  <tw-workout-profile [segments]="data.segments" [width]="profileWidth" [height]="72" />
                 </div>
                 <tw-intensity-legend [sport]="data.sport" />
                 <div class="profile-totals">
@@ -220,7 +220,7 @@ import { formatMeters } from '../../domain/sport-blocks';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -423,6 +423,104 @@ import { formatMeters } from '../../domain/sport-blocks';
       .mt-sm {
         margin-top: 6px;
       }
+
+      /* Téléphone : carte de séance en une colonne, puis déroulé et actions, comme la séance de l'app coach. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .back {
+          min-height: 44px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .col {
+          gap: 16px;
+        }
+
+        .hero {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 18px;
+          padding: 20px 16px;
+        }
+
+        .hero h1 {
+          overflow-wrap: anywhere;
+        }
+
+        .chips .chip {
+          height: auto;
+          min-height: 24px;
+          padding-top: 4px;
+          padding-bottom: 4px;
+          white-space: normal;
+        }
+
+        .desc {
+          font-size: 14px;
+          line-height: 21px;
+          overflow-wrap: anywhere;
+        }
+
+        .scale {
+          max-width: none;
+        }
+
+        .hero-stats {
+          padding-bottom: 16px;
+        }
+
+        .hero-value {
+          flex-wrap: wrap;
+        }
+
+        .hero-value .num {
+          font-size: 18px;
+        }
+
+        .hero-actions {
+          flex-wrap: wrap;
+          margin-top: 16px;
+        }
+
+        .hero-actions .btn {
+          flex: 1 1 calc(50% - 5px);
+          padding: 0 12px;
+        }
+
+        .link {
+          min-height: 44px;
+        }
+
+        .edit-actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .edit-actions .btn {
+          height: 44px;
+        }
+
+        .profile-totals {
+          flex-wrap: wrap;
+          gap: 4px 18px;
+        }
+
+        .step {
+          flex-wrap: wrap;
+          gap: 2px 10px;
+        }
+
+        .stack.gap .btn {
+          white-space: normal;
+          padding: 0 12px;
+        }
+      }
     `,
   ],
 })
@@ -433,6 +531,9 @@ export class CoachAthletePlannedPage {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+
+  /** Largeur fixe sur ordinateur ; sur téléphone le profil se mesure sur sa carte, sinon il serait réduit de moitié. */
+  readonly profileWidth = typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches ? undefined : 700;
 
   readonly id = input.required<string>();
   readonly planId = input.required<string>();

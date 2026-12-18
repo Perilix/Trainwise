@@ -38,6 +38,23 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         gap: 10px;
         flex-shrink: 0;
       }
+
+      /* Petit écran : les actions passent sous le titre et prennent la largeur. */
+      @media (max-width: 900px) {
+        .head {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+        }
+
+        .actions {
+          flex-wrap: wrap;
+        }
+
+        .actions:empty {
+          display: none;
+        }
+      }
     `,
   ],
 })

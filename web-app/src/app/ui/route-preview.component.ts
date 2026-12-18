@@ -46,6 +46,13 @@ import { decodePolyline, projectPolyline } from '../domain/polyline';
         display: block;
         border-radius: var(--r-sm);
       }
+
+      /* Avant la première mesure, le tracé a sa largeur par défaut : il ne doit pas pousser la page. */
+      @media (max-width: 900px) {
+        svg {
+          max-width: 100%;
+        }
+      }
     `,
   ],
 })

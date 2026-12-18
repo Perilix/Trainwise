@@ -143,6 +143,76 @@ export const CONTACT_EMAIL = 'contact@trainwise-app.com';
           padding: 22px 18px;
         }
       }
+
+      /* Téléphone : gouttière de l'app, navigation sur sa propre ligne et liens de 44 px. */
+      @media (max-width: 900px) {
+        :host {
+          min-height: 100dvh;
+        }
+
+        .page {
+          padding: env(safe-area-inset-top) var(--gutter) calc(40px + env(safe-area-inset-bottom));
+        }
+
+        .bar {
+          gap: 4px 16px;
+          padding: 12px 0;
+        }
+
+        .bar > a {
+          min-height: 44px;
+          display: flex;
+          align-items: center;
+        }
+
+        .nav {
+          flex: 1 1 100%;
+          margin-left: 0;
+          gap: 4px 14px;
+          flex-wrap: wrap;
+          justify-content: space-between;
+        }
+
+        .nav a {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+        }
+
+        .sheet h1 {
+          font-size: 23px;
+          line-height: 30px;
+        }
+
+        .lead {
+          font-size: 15px;
+          line-height: 23px;
+        }
+
+        .sheet ::ng-deep h2 {
+          font-size: 17px;
+          line-height: 24px;
+          margin-top: 26px;
+        }
+
+        .sheet ::ng-deep p,
+        .sheet ::ng-deep li,
+        .sheet ::ng-deep a {
+          overflow-wrap: anywhere;
+        }
+
+        .foot {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
+        }
+
+        .foot a {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+        }
+      }
     `,
   ],
 })

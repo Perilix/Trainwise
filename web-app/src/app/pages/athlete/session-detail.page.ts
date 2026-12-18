@@ -111,7 +111,7 @@ import { formatMeters } from '../../domain/sport-blocks';
               <section class="card card-pad">
                 <span class="h2">Profil de séance</span>
                 <div class="profile">
-                  <tw-workout-profile [segments]="data.segments" [width]="700" [height]="72" />
+                  <tw-workout-profile [segments]="data.segments" [width]="profileWidth" [height]="72" />
                 </div>
                 <tw-intensity-legend [sport]="data.sport" />
                 <div class="profile-totals">
@@ -176,7 +176,7 @@ import { formatMeters } from '../../domain/sport-blocks';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -349,6 +349,65 @@ import { formatMeters } from '../../domain/sport-blocks';
       .mt-sm {
         margin-top: 6px;
       }
+
+      /* Téléphone : carte navy empilée (titre, chiffres, actions), puis le reste en une colonne. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 12px;
+        }
+
+        .back {
+          min-height: 44px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .main-col,
+        .side {
+          gap: 16px;
+        }
+
+        .hero {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 18px;
+          padding: 20px;
+        }
+
+        .scale {
+          max-width: none;
+        }
+
+        .desc {
+          font-size: 14px;
+          line-height: 21px;
+        }
+
+        .hero-stats {
+          padding-top: 16px;
+          border-top: 1px solid var(--brand-line);
+        }
+
+        .hero-actions .btn {
+          min-height: 44px;
+          flex-basis: 130px;
+        }
+
+        .hero-actions .wide {
+          flex-basis: 100%;
+        }
+
+        .profile-totals {
+          flex-wrap: wrap;
+          gap: 4px 18px;
+        }
+
+        .line .h3 {
+          text-align: right;
+        }
+      }
     `,
   ],
 })
@@ -364,6 +423,9 @@ export class SessionDetailPage {
   private readonly location = inject(Location);
 
   readonly id = input.required<string>();
+
+  /** Largeur fixe sur ordinateur ; sur téléphone le profil se mesure sur sa carte, sinon il serait réduit de moitié. */
+  readonly profileWidth = typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches ? undefined : 700;
 
   readonly session = load(() => this.athlete.plannedSession$(this.id()));
 

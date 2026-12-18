@@ -176,6 +176,45 @@ import { IconComponent } from '../../ui/icon.component';
         gap: 10px;
         margin-top: 16px;
       }
+
+      @media (max-width: 900px) {
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .link {
+          min-height: 44px;
+        }
+
+        .item .stack {
+          min-width: 0;
+        }
+
+        .from {
+          white-space: normal;
+        }
+
+        /* La confirmation devient une feuille basse, au-dessus de la barre d'onglets. */
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          padding: 22px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .foot {
+          flex-direction: column-reverse;
+        }
+      }
     `,
   ],
 })

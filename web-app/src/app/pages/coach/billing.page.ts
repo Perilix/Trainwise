@@ -283,7 +283,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -566,6 +566,122 @@ import { StateViewComponent } from '../../ui/state-view.component';
       @media (max-width: 1080px) {
         .plans {
           grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      /* Téléphone : plans empilés, récapitulatif en feuille basse. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .banner {
+          flex-wrap: wrap;
+          padding: 14px 16px;
+        }
+
+        .cols,
+        .col {
+          gap: 16px;
+        }
+
+        .current > .spread {
+          align-items: flex-start;
+        }
+
+        .current .stack {
+          min-width: 0;
+        }
+
+        .renew {
+          flex-wrap: wrap;
+        }
+
+        .renew .link,
+        .card-row .link,
+        .banner .link {
+          min-height: 44px;
+        }
+
+        .spread.mb {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .segmented {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+        }
+
+        .seg {
+          flex: 1 1 auto;
+          min-height: 44px;
+        }
+
+        .plans {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
+
+        .plan {
+          padding: 16px;
+        }
+
+        .pitch {
+          min-height: 0;
+        }
+
+        .features {
+          margin-bottom: 6px;
+        }
+
+        .invoice {
+          flex-wrap: wrap;
+          padding: 12px 16px;
+        }
+
+        .invoice .stack {
+          flex: 1 1 100%;
+          min-width: 0;
+        }
+
+        .invoice .small {
+          overflow-wrap: anywhere;
+        }
+
+        .invoice .chip {
+          margin-left: auto;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .row {
+          flex-direction: column-reverse;
+          align-items: stretch;
+        }
+
+        .row .btn {
+          flex: none;
+          white-space: normal;
         }
       }
     `,

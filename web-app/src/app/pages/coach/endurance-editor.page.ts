@@ -68,7 +68,7 @@ type SwimMode = 'css' | 'pace';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AvatarComponent, ExpectedFeelingComponent, IconComponent, IntensityLegendComponent, NgTemplateOutlet, StateViewComponent, WorkoutProfileComponent],
   template: `
-    <main class="page">
+    <main class="page" data-hide-tabbar>
       <button type="button" class="back" (click)="goBack()">
         <tw-icon name="chevron-left" [size]="16" />
         <span class="small">Bibliothèque</span>
@@ -622,7 +622,7 @@ type SwimMode = 'css' | 'pace';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -1113,6 +1113,188 @@ type SwimMode = 'css' | 'pace';
       .mt-sm {
         display: block;
         margin-top: 12px;
+      }
+
+      /* Téléphone : une colonne, l'aperçu sous le formulaire, et l'enregistrement
+         dans une barre flottante au-dessus de la barre d'onglets. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+          padding-bottom: 106px;
+        }
+
+        .back {
+          align-self: flex-start;
+          min-height: 44px;
+        }
+
+        .title-line {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+        }
+
+        .actions {
+          position: fixed;
+          left: 16px;
+          right: 16px;
+          bottom: var(--float-bottom);
+          z-index: 30;
+          padding: 8px;
+          border-radius: var(--r-lg);
+          border: 1px solid var(--border);
+          background: color-mix(in srgb, var(--surface) 82%, transparent);
+          -webkit-backdrop-filter: blur(18px);
+          backdrop-filter: blur(18px);
+        }
+
+        .actions .btn {
+          flex: 1;
+          min-width: 0;
+          padding: 0 12px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .info-grid,
+        .form-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        /* La case vide qui tient la colonne du milieu en grand écran. */
+        .form-grid > div:empty {
+          display: none;
+        }
+
+        .narrow-seg {
+          align-self: stretch;
+          min-width: 0;
+        }
+
+        .seg {
+          height: 44px;
+        }
+
+        .small-seg .seg {
+          height: 40px;
+        }
+
+        .col > .card > .spread {
+          flex-wrap: wrap;
+          gap: 4px 12px;
+        }
+
+        .group {
+          padding: 10px;
+        }
+
+        .step-card {
+          padding: 12px;
+        }
+
+        /* Titre et corbeille sur une ligne, répétitions et intitulé dessous. */
+        .group-head {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .group-head .h2 {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .group-head .grow {
+          display: none;
+        }
+
+        .group-head .icon-btn {
+          order: 1;
+        }
+
+        .group-head .stepper {
+          order: 2;
+        }
+
+        .label-input {
+          order: 3;
+          flex: 1;
+          min-width: 0;
+          max-width: none;
+          height: 44px;
+        }
+
+        .step-head {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .step-toggle {
+          min-height: 44px;
+        }
+
+        .step-head .icon-btn {
+          order: 1;
+        }
+
+        .role-select {
+          order: 2;
+          flex: 1 0 100%;
+          width: 100%;
+          height: 44px;
+          font-size: 16px;
+        }
+
+        .stepper button {
+          width: 40px;
+          height: 40px;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .step-head .icon-btn {
+          margin-right: -6px;
+        }
+
+        .add {
+          height: 44px;
+        }
+
+        .add-row .btn {
+          flex: 1 1 calc(50% - 4px);
+          height: 44px;
+        }
+
+        .validate-row .btn {
+          width: 100%;
+          height: 44px;
+        }
+
+        .toggle {
+          height: 44px;
+        }
+
+        .remove,
+        .link-btn {
+          min-height: 44px;
+          padding: 0 4px;
+        }
+
+        .hint {
+          align-items: flex-start;
+        }
+      }
+
+      /* Au doigt, la poignée ne sert pas (le glisser natif demande une souris). */
+      @media (max-width: 900px) and (pointer: coarse) {
+        .grip {
+          display: none;
+        }
       }
     `,
   ],

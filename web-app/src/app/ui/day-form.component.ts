@@ -139,6 +139,25 @@ export type DayFormValue = { fatigue: number | null; weekType: ApiWeekType | nul
         line-height: 18px;
         color: var(--space-ink);
       }
+
+      @media (max-width: 900px) {
+        .levels {
+          gap: 6px;
+        }
+
+        .level {
+          padding: 6px 2px;
+        }
+
+        .label {
+          font-size: 10px;
+          overflow-wrap: anywhere;
+        }
+
+        .week {
+          max-width: none;
+        }
+      }
     `,
   ],
 })

@@ -70,6 +70,16 @@ import { StatComponent } from './stat.component';
         white-space: pre-line;
         overflow-wrap: anywhere;
       }
+
+      @media (max-width: 900px) {
+        .stats {
+          gap: 12px 8px;
+        }
+
+        .head .h3 {
+          overflow-wrap: anywhere;
+        }
+      }
     `,
   ],
 })

@@ -162,7 +162,7 @@ const SOON: Connector[] = [
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -290,6 +290,48 @@ const SOON: Connector[] = [
 
       .note {
         margin: 2px 0 0;
+      }
+
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .intro {
+          margin-top: 0;
+        }
+
+        .cols {
+          gap: 24px;
+        }
+
+        .row,
+        .soon-row {
+          flex-wrap: wrap;
+        }
+
+        /* Le texte garde sa place ; la pastille d'état passe dessous si elle ne tient pas. */
+        .row .stack,
+        .soon-row .stack {
+          flex-basis: 140px;
+        }
+
+        .status {
+          align-items: flex-start;
+        }
+
+        .status .dot {
+          margin-top: 5px;
+        }
+
+        .pair-actions {
+          flex-wrap: wrap;
+        }
+
+        .pair-actions .btn {
+          flex-basis: 130px;
+          padding: 0 14px;
+        }
       }
     `,
   ],

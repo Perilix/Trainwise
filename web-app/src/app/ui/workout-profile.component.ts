@@ -34,6 +34,14 @@ const RAMP = {
         display: block;
         width: 100%;
       }
+
+      /* Petit écran : un profil à largeur imposée (700 px…) rétrécit avec sa hauteur,
+         sinon il laisse un vide au-dessus et en dessous des barres. */
+      @media (max-width: 900px) {
+        svg {
+          height: auto;
+        }
+      }
     `,
   ],
 })

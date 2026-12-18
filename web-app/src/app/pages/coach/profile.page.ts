@@ -165,7 +165,7 @@ import { PageHeaderComponent } from '../../ui/page-header.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -360,6 +360,63 @@ import { PageHeaderComponent } from '../../ui/page-header.component';
       .mt-sm {
         display: block;
         margin-top: 12px;
+      }
+
+      /* Téléphone : une seule colonne, dans l'ordre de l'écran Profil de l'app. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .col {
+          gap: 16px;
+        }
+
+        .links {
+          padding: 0 16px;
+        }
+
+        .identity .stack,
+        .row .stack {
+          min-width: 0;
+        }
+
+        .identity .small {
+          overflow-wrap: anywhere;
+        }
+
+        .two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .line {
+          align-items: flex-start;
+        }
+
+        .line .grow {
+          flex: 0 0 auto;
+        }
+
+        .line .h3 {
+          flex: 1;
+          min-width: 0;
+          text-align: right;
+          overflow-wrap: anywhere;
+        }
+
+        .seg {
+          height: 40px;
+        }
+
+        .card-head .link {
+          min-height: 44px;
+          padding: 0 4px;
+        }
       }
     `,
   ],

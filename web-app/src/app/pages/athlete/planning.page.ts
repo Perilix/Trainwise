@@ -255,7 +255,7 @@ const LEGEND = [
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -630,6 +630,94 @@ const LEGEND = [
       .done-row {
         margin-top: 14px;
         cursor: pointer;
+      }
+
+      /* Téléphone : mois compact (numéro + traits de couleur), puis le jour choisi dessous, comme dans l'app. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .nav {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .month {
+          flex: 1;
+          width: auto;
+          min-width: 0;
+        }
+
+        .sq {
+          width: 44px;
+          height: 44px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .head-cell {
+          padding: 0;
+          justify-content: center;
+          font-size: 10px;
+          letter-spacing: 0.02em;
+        }
+
+        .cell {
+          min-height: 56px;
+          padding: 6px 2px;
+          gap: 3px;
+          align-items: center;
+        }
+
+        .day {
+          width: 26px;
+          justify-content: center;
+        }
+
+        /* Les pastilles deviennent de simples traits : le détail se lit dans le panneau du jour.
+           Elles ne captent plus le toucher, sinon on ouvrirait la séance au lieu de choisir le jour. */
+        .pill {
+          flex: none;
+          width: 18px;
+          height: 4px;
+          padding: 0;
+          border-radius: var(--r-pill);
+          background: currentColor;
+          pointer-events: none;
+        }
+
+        button.pill {
+          width: 18px;
+        }
+
+        .pill > * {
+          display: none;
+        }
+
+        .legend {
+          gap: 8px 14px;
+          padding: 12px;
+        }
+
+        .side {
+          gap: 16px;
+        }
+
+        .option {
+          min-height: 52px;
+        }
+
+        .actions .btn {
+          min-height: 44px;
+        }
+
+        .done-row {
+          padding: 6px 0;
+        }
       }
     `,
   ],

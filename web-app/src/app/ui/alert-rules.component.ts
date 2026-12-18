@@ -290,6 +290,43 @@ type Field = keyof AlertRules;
         margin-top: 14px;
         padding-bottom: 0;
       }
+
+      /* Téléphone : l'intitulé de la règle sur sa ligne, les seuils dessous. */
+      @media (max-width: 900px) {
+        .rule {
+          flex-wrap: wrap;
+          row-gap: 10px;
+        }
+
+        .rule > .stack {
+          flex: 1 1 100%;
+        }
+
+        .step .input {
+          height: 44px;
+        }
+
+        .switch {
+          margin-left: auto;
+        }
+
+        .foot {
+          flex-wrap: wrap;
+        }
+
+        .foot > .grow {
+          flex: 1 1 100%;
+        }
+
+        .foot .btn {
+          flex: 1;
+          height: 44px;
+        }
+
+        .upsell {
+          flex-wrap: wrap;
+        }
+      }
     `,
   ],
 })

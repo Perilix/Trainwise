@@ -1005,6 +1005,130 @@ function paceSeconds(text: string) {
           padding-right: 32px;
         }
       }
+
+      /* Téléphone, comme l'onboarding de l'app : une question par écran, en une colonne,
+         la progression en haut et les deux boutons collés en bas. */
+      @media (max-width: 900px) {
+        .split {
+          grid-template-columns: minmax(0, 1fr);
+          min-height: 100dvh;
+        }
+
+        .rail {
+          display: none;
+        }
+
+        .top {
+          height: auto;
+          min-height: 44px;
+          flex-wrap: wrap;
+          gap: 4px 12px;
+          padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 0;
+        }
+
+        /* Barre et « Passer » sur la première ligne, le numéro d'étape en dessous. */
+        .bar {
+          order: 1;
+        }
+
+        .top .link {
+          order: 2;
+          min-height: 44px;
+        }
+
+        .step-count {
+          order: 3;
+          flex-basis: 100%;
+        }
+
+        .content {
+          padding: 0 var(--gutter);
+        }
+
+        .column {
+          padding: 12px 0 24px;
+        }
+
+        h1.display {
+          font-size: 26px;
+          line-height: 33px;
+        }
+
+        .intro,
+        .promises,
+        .segmented,
+        .stepper,
+        .help,
+        .error {
+          max-width: none;
+        }
+
+        .block,
+        .promises {
+          margin-top: 24px;
+        }
+
+        .block-title {
+          margin-top: 26px;
+        }
+
+        .grid-2,
+        .race,
+        .recap-row {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .pick {
+          padding: 14px;
+        }
+
+        .week {
+          gap: 4px;
+        }
+
+        .day {
+          height: 48px;
+          font-size: 13px;
+        }
+
+        .segmented button {
+          height: 44px;
+          font-size: 13px;
+        }
+
+        .stepper {
+          gap: 10px;
+          padding: 12px 12px 12px 16px;
+        }
+
+        .help summary {
+          min-height: 44px;
+          display: flex;
+          align-items: center;
+        }
+
+        .no-goal {
+          min-height: 44px;
+          white-space: normal;
+          text-align: left;
+        }
+
+        .actions {
+          max-width: none;
+          padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+        }
+
+        .actions .btn {
+          flex: 1;
+          min-width: 0;
+          padding: 0 12px;
+        }
+
+        .actions .btn-primary {
+          flex: 2;
+          min-width: 0;
+        }
+      }
     `,
   ],
 })

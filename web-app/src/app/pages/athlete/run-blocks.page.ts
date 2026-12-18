@@ -210,7 +210,7 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 18px;
@@ -332,6 +332,76 @@ import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
 
       .mt-xs {
         margin: 4px 0 12px;
+      }
+
+      /* Téléphone : une colonne, champs deux par deux, actions en pleine largeur. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 14px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: -8px;
+        }
+
+        .head {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+        }
+
+        .head-actions {
+          flex-wrap: wrap;
+        }
+
+        .head-actions .btn {
+          flex: 1 1 150px;
+          min-height: 44px;
+        }
+
+        .intro {
+          margin-top: 0;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .block {
+          padding: 14px;
+        }
+
+        .row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          align-items: end;
+        }
+
+        .row > .field {
+          min-width: 0;
+        }
+
+        .row > .field:nth-child(3):last-child {
+          grid-column: 1 / -1;
+        }
+
+        .sq.sm {
+          width: 44px;
+          height: 44px;
+          margin: -6px -8px -6px 0;
+        }
+
+        .adders .btn {
+          flex: 1 1 140px;
+          min-height: 44px;
+        }
+
+        .step .btn,
+        .block > .btn {
+          min-height: 44px;
+        }
       }
     `,
   ],

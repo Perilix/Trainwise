@@ -115,7 +115,7 @@ const GROUP_LABELS: Record<AthleteNotification['group'], string> = {
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -250,6 +250,75 @@ const GROUP_LABELS: Record<AthleteNotification['group'], string> = {
         height: 8px;
         border-radius: var(--r-pill);
         background: var(--danger);
+      }
+
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+        }
+
+        .side {
+          min-width: 0;
+        }
+
+        /* Les filtres deviennent une bande de pastilles qui défile jusqu'aux bords de l'écran. */
+        .filters {
+          flex-direction: row;
+          gap: 8px;
+          padding: 0 var(--gutter);
+          margin: 0 calc(-1 * var(--gutter));
+          border: 0;
+          border-radius: 0;
+          background: none;
+          box-shadow: none;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .filters::-webkit-scrollbar {
+          display: none;
+        }
+
+        .filter {
+          flex-shrink: 0;
+          height: 44px;
+          padding: 0 14px;
+          border-radius: var(--r-pill);
+          border: 1px solid var(--border);
+          background: var(--surface);
+          gap: 8px;
+          white-space: nowrap;
+        }
+
+        .filter.on {
+          border-color: var(--border-strong);
+        }
+
+        .group {
+          padding: 0 16px;
+        }
+
+        .note {
+          gap: 12px;
+          padding: 14px 0;
+        }
+
+        .note .body,
+        .note .small {
+          overflow-wrap: anywhere;
+        }
+
+        /* L'heure passe sous la pastille de non-lu pour laisser la largeur au texte. */
+        .meta {
+          flex-direction: column-reverse;
+          align-items: flex-end;
+          gap: 6px;
+        }
       }
     `,
   ],

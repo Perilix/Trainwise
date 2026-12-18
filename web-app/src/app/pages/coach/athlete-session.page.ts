@@ -108,11 +108,11 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
                 <div class="profiles">
                   <div class="profile-row">
                     <span class="caption muted lbl">Prévu</span>
-                    <tw-workout-profile [segments]="plannedSegments()" [width]="560" [height]="44" [totalSeconds]="scale()" />
+                    <tw-workout-profile [segments]="plannedSegments()" [width]="profileWidth" [height]="44" [totalSeconds]="scale()" />
                   </div>
                   <div class="profile-row">
                     <span class="caption muted lbl">Réalisé</span>
-                    <tw-workout-profile [segments]="data.detail.segments" [width]="560" [height]="44" [totalSeconds]="scale()" />
+                    <tw-workout-profile [segments]="data.detail.segments" [width]="profileWidth" [height]="44" [totalSeconds]="scale()" />
                   </div>
                 </div>
                 <div class="mt">
@@ -138,14 +138,14 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
             @if (data.detail.splits.length > 1) {
               <section class="card card-pad">
                 <span class="h2">Allure</span>
-                <tw-pace-chart [splits]="data.detail.splits" [width]="640" [height]="210" />
+                <tw-pace-chart [splits]="data.detail.splits" [width]="chartWidth" [height]="210" />
               </section>
             }
 
             @if (hasHeartRate()) {
               <section class="card card-pad">
                 <span class="h2">Fréquence cardiaque</span>
-                <tw-heart-rate-chart [splits]="data.detail.splits" [width]="640" [height]="220" />
+                <tw-heart-rate-chart [splits]="data.detail.splits" [width]="chartWidth" [height]="220" />
               </section>
             }
 
@@ -259,7 +259,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -486,6 +486,102 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
       .mt {
         margin-top: 14px;
       }
+
+      /* Téléphone : sortie en une colonne, chiffres clés en tuiles, comme la sortie de l'app coach. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: 0;
+        }
+
+        .title-line {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+        }
+
+        .title-line .display {
+          overflow-wrap: anywhere;
+        }
+
+        .actions .btn {
+          flex: 1;
+          padding: 0 10px;
+        }
+
+        .stats-card {
+          padding: 16px;
+        }
+
+        .stats {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px 10px;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .col {
+          gap: 16px;
+        }
+
+        .profile-row {
+          gap: 8px;
+        }
+
+        .profile-row tw-workout-profile {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .lbl {
+          width: 48px;
+        }
+
+        .gap-row {
+          flex-wrap: wrap;
+          gap: 4px 8px;
+        }
+
+        .gap-row .grow {
+          flex: 1 1 100%;
+        }
+
+        .gap-row .chip {
+          margin-left: auto;
+        }
+
+        .unfold.two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .unfold-col .spread {
+          flex-wrap: wrap;
+        }
+
+        .unfold-col .chip {
+          height: auto;
+          min-height: 24px;
+          padding-top: 4px;
+          padding-bottom: 4px;
+          white-space: normal;
+        }
+
+        .step {
+          flex-wrap: wrap;
+          gap: 2px 10px;
+        }
+
+        .quote {
+          overflow-wrap: anywhere;
+        }
+      }
     `,
   ],
 })
@@ -495,6 +591,11 @@ export class CoachAthleteSessionPage {
   private readonly socket = inject(SocketService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+
+  /** Largeurs fixes sur ordinateur ; sur téléphone les graphiques se mesurent sur leur carte, sinon ils seraient réduits de moitié. */
+  private readonly phone = typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches;
+  readonly profileWidth = this.phone ? undefined : 560;
+  readonly chartWidth = this.phone ? undefined : 640;
 
   readonly id = input.required<string>();
   readonly runId = input.required<string>();

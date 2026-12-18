@@ -99,7 +99,7 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
         </tw-state>
       } @else if (planning.data(); as data) {
         <div class="cols">
-          <div class="card calendar">
+          <div class="card calendar" [class.deleting]="deleting()">
             <div class="head">
               @for (label of weekdays; track label) {
                 <div class="head-cell overline">{{ label }}</div>
@@ -363,7 +363,7 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -857,6 +857,198 @@ const DRAFT_COPY: Record<Sport, { title: string; quick: string[]; distance: stri
         padding: 14px 26px;
         border-top: 1px solid var(--border);
         background: var(--bg);
+      }
+
+      /* Téléphone : comme le planning de l'app coach — mois compact (une icône par séance), puis le jour choisi en liste. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .back {
+          min-height: 44px;
+          margin-bottom: 0;
+        }
+
+        .title-line {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 14px;
+        }
+
+        .who {
+          gap: 12px;
+        }
+
+        .who .stack {
+          min-width: 0;
+        }
+
+        .actions {
+          flex-wrap: wrap;
+        }
+
+        .nav {
+          flex: 1 1 100%;
+        }
+
+        .month {
+          flex: 1;
+          width: auto;
+        }
+
+        .sq {
+          width: 44px;
+          height: 44px;
+        }
+
+        .actions .btn {
+          flex: 1 1 auto;
+          padding: 0 12px;
+        }
+
+        .actions .btn-primary {
+          flex-basis: 100%;
+        }
+
+        .cols {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .side {
+          gap: 16px;
+        }
+
+        .head-cell {
+          height: 32px;
+          padding: 0;
+          justify-content: center;
+          font-size: 10px;
+          letter-spacing: 0.02em;
+        }
+
+        .cell {
+          min-height: 60px;
+          padding: 4px 3px 6px;
+          gap: 3px;
+          align-items: center;
+        }
+
+        .cell:hover {
+          background: none;
+        }
+
+        .day {
+          width: 26px;
+          justify-content: center;
+        }
+
+        /* Trop étroit pour un titre : la pastille ne garde que l'icône du sport. Le détail est dans la liste du jour. */
+        button.pill {
+          padding: 3px 0;
+          pointer-events: none;
+        }
+
+        .pill-head {
+          justify-content: center;
+        }
+
+        .pill-head .truncate,
+        .pill-meta {
+          display: none;
+        }
+
+        /* En sélection pour suppression, la pastille redevient la cible : c'est elle qu'on coche. */
+        .calendar.deleting button.pill {
+          pointer-events: auto;
+          padding: 7px 0;
+        }
+
+        .row .stack {
+          min-width: 0;
+        }
+
+        .row .h3 {
+          overflow-wrap: anywhere;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .icon-btn.sm {
+          width: 44px;
+          height: 36px;
+        }
+
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .modal-head {
+          padding: 18px 16px 0;
+        }
+
+        .form {
+          padding: 16px;
+          gap: 16px;
+        }
+
+        .sports {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .sport {
+          height: 52px;
+          flex-direction: row;
+          gap: 8px;
+        }
+
+        .week {
+          gap: 4px;
+        }
+
+        .wday {
+          height: 60px;
+        }
+
+        .quick-chip {
+          padding: 9px 12px;
+        }
+
+        .targets,
+        .targets.pair {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .strava-note {
+          align-items: flex-start;
+        }
+
+        .modal-foot {
+          flex-wrap: wrap;
+          padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        }
+
+        .modal-foot .small {
+          flex: 1 1 100%;
+        }
+
+        .modal-foot .btn {
+          flex: 1 1 auto;
+          padding: 0 12px;
+        }
       }
     `,
   ],

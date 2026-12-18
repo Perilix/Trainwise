@@ -195,6 +195,36 @@ const ATHLETES = ['1 à 5', '6 à 15', '16 à 40', 'Plus de 40'] as const;
           grid-template-columns: 1fr;
         }
       }
+
+      @media (max-width: 900px) {
+        .demo {
+          gap: 20px;
+          margin-top: 18px;
+        }
+
+        .film {
+          border-radius: var(--r-md);
+        }
+
+        .form {
+          padding: 16px;
+        }
+
+        .two > .field {
+          min-width: 0;
+        }
+
+        /* Boutons empilés, pleine largeur ; le libellé long peut passer à la ligne. */
+        .actions {
+          flex-direction: column;
+        }
+
+        .actions .btn {
+          width: 100%;
+          white-space: normal;
+          text-align: center;
+        }
+      }
     `,
   ],
 })

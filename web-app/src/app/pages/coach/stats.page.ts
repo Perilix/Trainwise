@@ -79,6 +79,7 @@ const EXERCISE_COLORS = ['var(--ink)', 'var(--accent)', 'var(--accent-ink)'];
                 <input type="search" placeholder="Rechercher un athlète" [value]="query()" (input)="query.set($any($event.target).value)" />
               </label>
               <span class="caption muted-3 sort">{{ athletes().length }} athlète{{ athletes().length > 1 ? 's' : '' }} · triés par forme</span>
+              <div class="athletes">
               @for (athlete of shownAthletes(); track athlete.id) {
                 <button type="button" class="athlete" [class.on]="athlete.id === selectedId()" (click)="select(athlete.id)">
                   <tw-avatar [initials]="athlete.initials" [size]="34" />
@@ -93,6 +94,7 @@ const EXERCISE_COLORS = ['var(--ink)', 'var(--accent)', 'var(--accent-ink)'];
                   {{ athletes().length ? 'Aucun athlète ne correspond.' : 'Aucun athlète suivi pour l’instant.' }}
                 </p>
               }
+              </div>
             </section>
 
             @if (requests().length || pending().length) {
@@ -376,7 +378,7 @@ const EXERCISE_COLORS = ['var(--ink)', 'var(--accent)', 'var(--accent-ink)'];
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -862,6 +864,239 @@ const EXERCISE_COLORS = ['var(--ink)', 'var(--accent)', 'var(--accent-ink)'];
         .duo {
           grid-template-columns: minmax(0, 1fr);
         }
+      }
+
+      /* Téléphone : comme l'écran Stats de l'app — « à traiter », bande d'athlètes, puis la forme en une colonne. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .segmented {
+          flex: 1;
+        }
+
+        .seg {
+          flex: 1;
+          justify-content: center;
+          height: 40px;
+          padding: 0 8px;
+        }
+
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .side,
+        .main {
+          gap: 16px;
+        }
+
+        .todo {
+          order: -1;
+        }
+
+        .search {
+          height: 44px;
+        }
+
+        .search input {
+          font-size: 16px;
+        }
+
+        /* Les athlètes défilent à l'horizontale : avatar, prénom, état. */
+        .athletes {
+          display: flex;
+          gap: 8px;
+          padding: 4px 12px 14px;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+
+        .athletes::-webkit-scrollbar {
+          display: none;
+        }
+
+        .athlete {
+          flex: 0 0 104px;
+          width: 104px;
+          flex-direction: column;
+          gap: 6px;
+          padding: 10px 6px;
+          border: 1px solid transparent;
+          border-radius: var(--r-md);
+          text-align: center;
+        }
+
+        .athlete.on {
+          border-color: var(--accent);
+          box-shadow: none;
+        }
+
+        .athlete .who {
+          flex: none;
+          width: 100%;
+          align-items: center;
+        }
+
+        .athlete .who .h3 {
+          max-width: 100%;
+        }
+
+        .athlete .who .caption {
+          display: none;
+        }
+
+        .athlete .chip {
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          display: block;
+          line-height: 24px;
+          font-size: 11px;
+          padding: 0 7px;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .who-card {
+          flex-wrap: wrap;
+          gap: 12px;
+          padding: 16px;
+        }
+
+        .who-card > .stack {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+
+        .name-line {
+          flex-wrap: wrap;
+          gap: 4px 10px;
+        }
+
+        .name {
+          font-size: 17px;
+          line-height: 24px;
+          overflow-wrap: anywhere;
+        }
+
+        .who-card > .segmented,
+        .who-card > .btn {
+          flex: 1 1 100%;
+        }
+
+        .who-card > .btn {
+          height: 44px;
+        }
+
+        .top {
+          gap: 16px;
+        }
+
+        .verdict {
+          padding: 18px 16px;
+          border-radius: var(--r-xl);
+        }
+
+        .verdict > .spread {
+          flex-wrap: wrap;
+          gap: 2px 12px;
+        }
+
+        .verdict-title {
+          font-size: 22px;
+          line-height: 29px;
+        }
+
+        .gauge-labels span {
+          font-size: 10px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .metrics {
+          gap: 12px;
+        }
+
+        .metric-value {
+          font-size: 18px;
+          line-height: 24px;
+        }
+
+        .metric-unit {
+          margin-left: 2px;
+        }
+
+        .cue .stack {
+          min-width: 0;
+        }
+
+        .cue-actions {
+          flex-direction: column;
+        }
+
+        .cue-actions .btn {
+          flex: none;
+          height: 44px;
+        }
+
+        .note {
+          align-items: flex-start;
+        }
+
+        .chart-head {
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .legend {
+          justify-content: flex-start;
+        }
+
+        .note-box {
+          align-items: flex-start;
+        }
+
+        .duo {
+          gap: 16px;
+        }
+
+        .km {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+
+        .fact {
+          gap: 12px;
+        }
+
+        /* Tableau des exercices : une carte par exercice (nom et tendance, puis les chiffres). */
+        .tr.th {
+          display: none;
+        }
+
+        .tr {
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas:
+            'name trend'
+            'set max'
+            'rpe spark';
+          gap: 4px 12px;
+          padding: 12px 0;
+        }
+
+        .tr > :nth-child(1) { grid-area: name; }
+        .tr > :nth-child(2) { grid-area: set; }
+        .tr > :nth-child(3) { grid-area: rpe; }
+        .tr > :nth-child(4) { grid-area: max; }
+        .tr > :nth-child(5) { grid-area: spark; justify-self: end; }
+        .tr > :nth-child(6) { grid-area: trend; }
       }
     `,
   ],

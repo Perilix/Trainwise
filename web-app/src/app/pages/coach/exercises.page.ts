@@ -331,7 +331,7 @@ const IMPORT_EXAMPLE = 'Step-up lesté ; quadriceps ; haltères\nPied-poing ; mo
       .page {
         flex: 1;
         min-width: 0;
-        padding: 32px 40px 40px;
+        padding: var(--page-pad);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -708,6 +708,166 @@ const IMPORT_EXAMPLE = 'Step-up lesté ; quadriceps ; haltères\nPied-poing ; mo
       @media (max-width: 1280px) {
         .grid {
           grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      /* Téléphone : filtres empilés, exercices en lignes (vignette à gauche), fenêtres en feuille. */
+      @media (max-width: 900px) {
+        .page {
+          gap: 16px;
+        }
+
+        .tabs {
+          gap: 24px;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .tab {
+          min-height: 44px;
+          padding-bottom: 10px;
+          flex-shrink: 0;
+        }
+
+        .filters > .segmented,
+        .search {
+          width: 100%;
+        }
+
+        .filters > .segmented .seg {
+          flex: 1;
+          justify-content: center;
+          padding: 0 8px;
+        }
+
+        .search input {
+          font-size: 16px;
+        }
+
+        .narrow {
+          flex: 1 1 140px;
+          width: auto;
+          min-width: 0;
+        }
+
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 10px;
+        }
+
+        .ex {
+          flex-direction: row;
+          align-items: stretch;
+        }
+
+        .thumb {
+          width: 96px;
+          height: auto;
+          min-height: 96px;
+          flex-shrink: 0;
+        }
+
+        /* Sur une vignette étroite, les badges se rangent en colonne. */
+        .badges {
+          top: 6px;
+          left: 6px;
+          right: 6px;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
+        }
+
+        .badges .chip {
+          max-width: 100%;
+          height: auto;
+          min-height: 22px;
+          padding: 2px 8px;
+          white-space: normal;
+          font-size: 11px;
+          line-height: 14px;
+        }
+
+        .body-part {
+          flex: 1;
+          min-width: 0;
+          padding: 12px 14px;
+          gap: 6px;
+        }
+
+        .line {
+          flex-wrap: wrap;
+        }
+
+        .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        .name-line .icon-btn {
+          margin: -10px -12px -6px 0;
+        }
+
+        .empty-actions {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+
+        .scrim {
+          align-items: flex-end;
+          z-index: 60;
+        }
+
+        .modal,
+        .modal.wide {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          border-bottom: 0;
+        }
+
+        .modal .spread .icon-btn {
+          margin: -8px -8px -8px 0;
+        }
+
+        .two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .toggle {
+          height: 44px;
+        }
+
+        .privacy {
+          align-self: stretch;
+        }
+
+        .privacy .seg {
+          flex: 1;
+          justify-content: center;
+          height: 44px;
+        }
+
+        .paste {
+          font-size: 16px;
+        }
+
+        .preview {
+          column-gap: 8px;
+          align-items: stretch;
+        }
+
+        .preview .cell {
+          height: auto;
+          min-height: 36px;
+          padding: 6px 0;
+          overflow-wrap: anywhere;
+        }
+
+        .confirm-actions .btn {
+          flex: 1;
+          height: 44px;
         }
       }
     `,

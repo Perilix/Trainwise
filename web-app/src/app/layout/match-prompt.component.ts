@@ -180,6 +180,60 @@ import { IconComponent } from '../ui/icon.component';
         color: var(--danger);
         margin: 0;
       }
+
+      /* Téléphone : feuille basse, les deux séances l'une sous l'autre. */
+      @media (max-width: 900px) {
+        .scrim {
+          align-items: flex-end;
+        }
+
+        .modal {
+          width: 100%;
+          max-width: none;
+          max-height: 88vh;
+          overflow-y: auto;
+          border-radius: var(--r-xl) var(--r-xl) 0 0;
+          padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+        }
+
+        .pair {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 6px;
+        }
+
+        .pair > tw-icon {
+          align-self: center;
+          transform: rotate(90deg);
+        }
+
+        .side {
+          flex: none;
+        }
+
+        .pick {
+          height: auto;
+          min-height: 36px;
+          padding-top: 6px;
+          padding-bottom: 6px;
+          text-align: left;
+          white-space: normal;
+        }
+
+        .actions {
+          flex-direction: column-reverse;
+          align-items: stretch;
+        }
+
+        .actions .btn {
+          flex: none;
+        }
+
+        .later {
+          min-height: 44px;
+          padding: 0 16px;
+        }
+      }
     `,
   ],
 })

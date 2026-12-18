@@ -7,17 +7,22 @@ import { RefreshService } from '../core/refresh.service';
 import { SocketService } from '../core/socket.service';
 import { ToastHostComponent } from '../ui/toast-host.component';
 import { MatchPromptComponent } from './match-prompt.component';
+import { MobileNavComponent } from './mobile-nav.component';
 import { SidebarComponent } from './sidebar.component';
 
-/** Cadre desktop : barre latérale fixe à gauche, contenu de l'écran à droite. */
+/**
+ * Cadre de l'app. Grand écran : barre latérale fixe à gauche, contenu à droite.
+ * Petit écran : en-tête et barre d'onglets de l'app mobile, contenu en colonne.
+ */
 @Component({
   selector: 'tw-shell',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatchPromptComponent, RouterOutlet, SidebarComponent, ToastHostComponent],
+  imports: [MatchPromptComponent, MobileNavComponent, RouterOutlet, SidebarComponent, ToastHostComponent],
   template: `
     <div class="shell">
       <tw-sidebar />
+      <tw-mobile-nav />
       <router-outlet />
     </div>
     <tw-match-prompt />
@@ -29,6 +34,18 @@ import { SidebarComponent } from './sidebar.component';
         min-height: 100vh;
         display: flex;
         background: var(--bg);
+      }
+
+      @media (max-width: 900px) {
+        .shell {
+          flex-direction: column;
+          /* Place de la barre d'onglets flottante sous le dernier contenu. */
+          padding-bottom: var(--float-bottom);
+        }
+
+        tw-sidebar {
+          display: none;
+        }
       }
     `,
   ],
