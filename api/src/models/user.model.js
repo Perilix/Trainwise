@@ -333,6 +333,24 @@ const userSchema = new mongoose.Schema({
       error: { type: String, default: null }
     }
   },
+  // Intégration Intervals.icu : Trainwise y envoie les séances planifiées, Intervals
+  // les pousse sur la montre de l'athlète (voir services/intervalsSync.service.js).
+  intervals: {
+    athleteId: { type: String, default: null },
+    athleteName: { type: String, default: null },
+    accessToken: { type: String, select: false },
+    connectedAt: { type: Date, default: null },
+    lastSyncAt: { type: Date, default: null },
+    lastError: { type: String, default: null },
+    // Jeton refusé par Intervals (pas de renouvellement possible) : l'athlète doit relier son compte.
+    needsReconnect: { type: Boolean, default: false },
+    // Ce qui a déjà été envoyé, pour ne renvoyer que ce qui change et retirer ce qui disparaît.
+    pushed: {
+      type: [{ _id: false, plannedId: String, day: String, hash: String }],
+      select: false,
+      default: undefined
+    }
+  },
   // Push notifications
   pushToken: {
     type: String,

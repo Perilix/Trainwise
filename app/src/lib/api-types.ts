@@ -572,6 +572,21 @@ export type ApiCoachInvitation = { _id: string; coach: ApiUserRef | null };
 
 export type ApiStravaStatus = { connected: boolean; connectedAt: string | null };
 
+/** Lien Intervals.icu : la passerelle qui envoie les séances planifiées sur la montre. */
+export type ApiIntervalsStatus = {
+  /** Faux tant que l'application Trainwise n'est pas déclarée chez Intervals : le connecteur reste masqué. */
+  available: boolean;
+  connected: boolean;
+  athleteName: string | null;
+  connectedAt: string | null;
+  lastSyncAt: string | null;
+  /** Intervals a refusé le jeton : l'athlète doit relier son compte à nouveau. */
+  needsReconnect: boolean;
+  /** Séances à venir actuellement présentes dans le calendrier Intervals. */
+  sessions: number;
+  windowDays: number;
+};
+
 export type ApiNotification = {
   _id: string;
   type: string;
