@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DistanceBars } from '@/components/charts/distance-bars';
 import { RouteMap } from '@/components/charts/route-map';
-import { Card, Chip, Divider, IconButton, Screen, Section, SectionHeader, Segmented, Stat, StateView, Text } from '@/components/ui';
+import { Button, Card, Chip, Divider, IconButton, Screen, Section, SectionHeader, Segmented, Stat, StateView, Text } from '@/components/ui';
 import { AthleteAppBar } from '@/features/athlete/athlete-app-bar';
 import { useRunsOverview } from '@/features/athlete/queries';
 import { onAppEvent } from '@/lib/app-events';
@@ -12,6 +12,10 @@ import type { Activity, RunsPeriod } from '@/features/athlete/types';
 import { formatClock, formatDayShort, formatDecimal, formatHoursMinutes, formatPace } from '@/lib/format';
 import { layout } from '@/theme/tokens';
 import { fontFamily } from '@/theme/typography';
+
+// Sorties affichées d'un coup : chaque carte porte une carte native (Plans / Google Maps),
+// en monter une année entière fait tuer l'app par iOS, faute de mémoire.
+const PAGE_SIZE = 10;
 
 // Libellés des flèches de navigation, par granularité.
 const PERIOD_LABELS: Record<RunsPeriod, { previous: string; next: string }> = {
@@ -27,6 +31,11 @@ export default function RunsScreen() {
   // Nombre de périodes en arrière : 0 = période en cours.
   const [offset, setOffset] = useState(0);
   const { data, loading, error, refetch } = useRunsOverview(period, offset);
+
+  // Le compteur est rattaché à sa période : en changer repart sur la première page.
+  const pageKey = `${period}:${offset}`;
+  const [page, setPage] = useState({ key: pageKey, count: PAGE_SIZE });
+  const visibleCount = page.key === pageKey ? page.count : PAGE_SIZE;
 
   const changePeriod = (next: RunsPeriod) => {
     setPeriod(next);
@@ -95,9 +104,12 @@ export default function RunsScreen() {
           <Section>
             <SectionHeader title={data.listTitle} />
             <View style={styles.runList}>
-              {data.runs.map((run, index) => (
+              {data.runs.slice(0, visibleCount).map((run, index) => (
                 <RunCard key={run.id} run={run} seed={index * 3 + 1} previewWidth={previewWidth} onPress={() => router.push({ pathname: '/sortie/[id]', params: { id: run.id } })} />
               ))}
+              {data.runs.length > visibleCount ? (
+                <Button label="Voir plus" variant="secondary" fullWidth onPress={() => setPage({ key: pageKey, count: visibleCount + PAGE_SIZE })} />
+              ) : null}
             </View>
           </Section>
         </>
