@@ -515,6 +515,11 @@ const labelsOf = (values: string[] | undefined, options: { value: string; label:
       .connector.bordered {
         border-top: 1px solid var(--border);
         padding-top: 14px;
+      }
+
+      /* Seule la dernière ligne colle au bas de la carte : les autres gardent leur
+         marge sous elles, sinon le trait de la ligne suivante touche leur texte. */
+      .connector:last-child {
         padding-bottom: 0;
       }
 

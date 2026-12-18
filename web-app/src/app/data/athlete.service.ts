@@ -13,6 +13,7 @@ import type {
   ApiRunBlock,
   ApiStrengthSession,
   ApiStrengthSessionDetail,
+  ApiIntervalsStatus,
   ApiStravaStatus,
   ApiUser,
 } from '../core/api-types';
@@ -350,6 +351,24 @@ export class AthleteService {
 
   disconnectStrava() {
     return this.api.delete('/api/strava/disconnect').pipe(this.refresh());
+  }
+
+  /** Lien Intervals.icu (envoi des séances sur la montre). `null` si l'API ne répond pas. */
+  intervalsStatus$() {
+    return this.api.getOr<ApiIntervalsStatus | null>('/api/intervals/status', null);
+  }
+
+  intervalsAuthUrl$(returnTo: string) {
+    return this.api.get<{ authUrl: string }>('/api/intervals/auth-url', { returnTo });
+  }
+
+  /** Renvoie tout de suite les séances à venir, sans attendre la synchronisation automatique. */
+  syncIntervals() {
+    return this.api.post<{ sent: number; removed: number; total: number }>('/api/intervals/sync');
+  }
+
+  disconnectIntervals() {
+    return this.api.delete('/api/intervals/disconnect');
   }
 
   markNotificationRead(id: string) {

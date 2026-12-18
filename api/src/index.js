@@ -13,6 +13,7 @@ const runRoutes = require('./routes/run.routes');
 const authRoutes = require('./routes/auth.routes');
 const planningRoutes = require('./routes/planning.routes');
 const stravaRoutes = require('./routes/strava.routes');
+const intervalsRoutes = require('./routes/intervals.routes');
 const chatRoutes = require('./routes/chat.routes');
 const coachRoutes = require('./routes/coach.routes');
 const sessionTemplateRoutes = require('./routes/sessionTemplate.routes');
@@ -113,6 +114,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/runs', runRoutes);
 app.use('/api/planning', planningRoutes);
 app.use('/api/strava', stravaRoutes);
+app.use('/api/intervals', intervalsRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/coach/session-templates', sessionTemplateRoutes);
 app.use('/api/coach/prepas', prepaRoutes);
@@ -168,6 +170,9 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/trainwise
 
       // Jobs planifiés (séance du jour, ressenti à compléter, compétition qui approche)
       require('./jobs/trainingReminder.job').start();
+
+      // Jobs planifiés (séances à venir envoyées chaque nuit à Intervals.icu)
+      require('./jobs/intervalsSync.job').start();
     }
 
     httpServer.listen(PORT);

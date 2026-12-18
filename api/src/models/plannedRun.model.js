@@ -272,4 +272,38 @@ plannedRunSchema.index({ user: 1, date: 1 });
 plannedRunSchema.index({ user: 1, status: 1 });
 plannedRunSchema.index({ user: 1, 'prepa.assignment': 1 });
 
+// ──────────────── Synchronisation Intervals.icu ────────────────
+// Les séances sont écrites depuis une dizaine d'endroits (coach, prépas, modèles, IA,
+// suppression groupée, fusion avec une sortie…). Plutôt que de prévenir Intervals à
+// chacun, toute écriture signale ici l'athlète concerné ; le service regroupe les
+// signaux et réconcilie son calendrier. Sans identifiants Intervals, rien ne se passe.
+const intervals = () => require('../services/intervalsSync.service');
+const notifyIntervals = (userIds) => {
+  try {
+    const service = intervals();
+    [].concat(userIds || []).forEach((id) => id && service.schedule(id));
+  } catch (error) {
+    console.error('[Intervals] signal:', error.message);
+  }
+};
+
+plannedRunSchema.post('save', (doc) => notifyIntervals(doc.user));
+plannedRunSchema.post('insertMany', (docs) => notifyIntervals([...new Set((docs || []).map((doc) => String(doc.user)))]));
+plannedRunSchema.post('deleteOne', { document: true, query: false }, (doc) => notifyIntervals(doc.user));
+
+// Écritures par requête : les documents touchés ne sont pas connus après coup (ils
+// peuvent avoir été supprimés), on relève donc leurs athlètes juste avant.
+const QUERY_WRITES = ['updateOne', 'updateMany', 'findOneAndUpdate', 'findOneAndDelete', 'findOneAndReplace', 'replaceOne', 'deleteOne', 'deleteMany'];
+plannedRunSchema.pre(QUERY_WRITES, { document: false, query: true }, async function () {
+  try {
+    if (!intervals().isConfigured()) return;
+    this._intervalsUsers = await this.model.distinct('user', this.getFilter());
+  } catch (error) {
+    console.error('[Intervals] signal:', error.message);
+  }
+});
+plannedRunSchema.post(QUERY_WRITES, { document: false, query: true }, function () {
+  notifyIntervals(this._intervalsUsers);
+});
+
 module.exports = mongoose.model('PlannedRun', plannedRunSchema);
