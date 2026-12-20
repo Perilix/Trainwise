@@ -216,7 +216,7 @@ const formatStepInline = (s) => {
   if (!s) return '';
   const reps = s.repetitions > 1 ? `${s.repetitions} × ` : '';
   let core = '';
-  if (s.mode === 'duration' && s.duration) core = `${s.duration} min`;
+  if (s.mode === 'duration' && s.duration) core = s.durationMax > s.duration ? `${s.duration}–${s.durationMax} min` : `${s.duration} min`;
   else if (s.distance) core = formatDist(s.distance);
   else if (s.duration) core = `${s.duration} min`;
   const pace = s.pace ? ` @ ${s.pace}/km` : '';

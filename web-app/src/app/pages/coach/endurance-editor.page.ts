@@ -423,7 +423,7 @@ type SwimMode = 'css' | 'pace';
             <label>Cible</label>
             <select class="input" [value]="step.intensityMode ?? 'ftp'" (change)="setMode(step.key, parent, modeOf($event))">
               @for (option of bikeModes; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
+                <option [value]="option.value" [selected]="option.value === (step.intensityMode ?? 'ftp')">{{ option.label }}</option>
               }
             </select>
           </div>
@@ -432,9 +432,9 @@ type SwimMode = 'css' | 'pace';
               <label>Zone</label>
               <select class="input" [value]="zoneKey(step)" (change)="setZone(step.key, parent, value($event))">
                 @for (option of zones(); track option.key) {
-                  <option [value]="option.key">{{ option.label }}</option>
+                  <option [value]="option.key" [selected]="option.key === zoneKey(step)">{{ option.label }}</option>
                 }
-                <option value="">Personnalisée</option>
+                <option value="" [selected]="zoneKey(step) === ''">Personnalisée</option>
               </select>
             </div>
           } @else {
@@ -480,7 +480,7 @@ type SwimMode = 'css' | 'pace';
             <label>Nage</label>
             <select class="input" [value]="step.stroke ?? 'crawl'" (change)="patch(step.key, parent, { stroke: value($event) })">
               @for (option of strokes; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
+                <option [value]="option.value" [selected]="option.value === (step.stroke ?? 'crawl')">{{ option.label }}</option>
               }
             </select>
           </div>
@@ -502,9 +502,9 @@ type SwimMode = 'css' | 'pace';
               <label>Zone</label>
               <select class="input" [value]="zoneKey(step)" (change)="setZone(step.key, parent, value($event))">
                 @for (option of zones(); track option.key) {
-                  <option [value]="option.key">{{ option.label }}</option>
+                  <option [value]="option.key" [selected]="option.key === zoneKey(step)">{{ option.label }}</option>
                 }
-                <option value="">Personnalisée</option>
+                <option value="" [selected]="zoneKey(step) === ''">Personnalisée</option>
               </select>
             </div>
             <div class="field">

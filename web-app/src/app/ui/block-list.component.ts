@@ -44,6 +44,13 @@ const RAMP = {
                   }
                 }
               </span>
+              <!-- Un « Répéter » à une seule étape se lit sur une ligne : sa récup et sa consigne suivent. -->
+              @if (step.recoveryLabel) {
+                <span class="small muted">{{ step.recoveryLabel }}</span>
+              }
+              @if (step.note) {
+                <span class="small muted">{{ step.note }}</span>
+              }
             } @else {
               @if (block.repetitions > 1) {
                 <span class="line">{{ block.repetitions }} × la série</span>

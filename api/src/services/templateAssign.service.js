@@ -33,6 +33,7 @@ const plannedRunPayload = (template, athlete, { date, coachId, overrides = {}, e
       mode: block.mode,
       distance: block.distance,
       duration: block.duration,
+      durationMax: block.durationMax ?? null,
       pace: finalPace,
       repetitions: block.repetitions,
       description: block.description,
@@ -41,6 +42,7 @@ const plannedRunPayload = (template, athlete, { date, coachId, overrides = {}, e
       recoveryDuration: block.recoveryDuration,
       recoveryPace: finalRecoveryPace,
       recoveryDescription: block.recoveryDescription,
+      skipLastRecovery: Boolean(block.skipLastRecovery),
       order: block.order,
       paceSource: block.pace ? {
         mode: block.pace.mode,

@@ -57,7 +57,7 @@ import { formatMeters } from '../../domain/sport-blocks';
                     <span class="chip chip-on-brand"><tw-icon name="user" [size]="13" [strokeWidth]="2" />Planifiée par vous</span>
                   }
                   @if (data.prepa; as prepa) {
-                    <span class="chip chip-on-brand">Prépa {{ prepa.label }} · {{ prepa.name }}@if (prepa.week) { · S{{ prepa.week }} }</span>
+                    <span class="chip chip-on-brand chip-clip" [title]="prepa.name"><span class="clip">Prépa {{ prepa.label }} · {{ prepa.name }}</span>@if (prepa.week) {<span> · S{{ prepa.week }}</span>}</span>
                   }
                   @if (formLabel(data.context); as form) {
                     <span class="chip chip-space">Forme déclarée : {{ form }}</span>
@@ -261,6 +261,23 @@ import { formatMeters } from '../../domain/sport-blocks';
       .hero-left {
         display: flex;
         flex-direction: column;
+        min-width: 0;
+      }
+
+      /* Nom de prépa long : il se coupe dans sa colonne au lieu de déborder sur les chiffres. */
+      .chip-clip {
+        max-width: 100%;
+        min-width: 0;
+      }
+
+      .chip-clip .clip {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+
+      .chip-clip > span:last-child:not(.clip) {
+        flex-shrink: 0;
       }
 
       .hl {

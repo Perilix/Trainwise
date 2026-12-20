@@ -30,6 +30,9 @@ import { buildAthleteFiche, buildCoachHome, buildInviteOverview, mapAthleteList,
 import type { ApiAthleteForm, ApiFormSummary } from '../domain/form';
 import { mapPlannedDetail } from '../domain/session-detail';
 
+/** Réinitialisation du planning d'un groupe : l'aperçu donne `sessions`, la suppression `deleted`. */
+export type GroupResetResult = { athletes: number; concerned?: number; sessions?: number; deleted?: number; kept: number };
+
 @Injectable({ providedIn: 'root' })
 export class CoachService {
   private readonly api = inject(ApiService);
@@ -63,6 +66,12 @@ export class CoachService {
     return this.api
       .post<{ conversationId: string; name: string; participants: number }>(`/api/coach/groups/${encodeURIComponent(id)}/conversation`, {})
       .pipe(this.refresh());
+  }
+
+  /** Compte (preview) ou supprime les séances prévues du groupe entre deux jours ; les séances réalisées restent. */
+  resetGroupPlanning(id: string, body: { startDate: string; endDate: string; preview?: boolean }) {
+    const request = this.api.post<GroupResetResult>(`/api/coach/groups/${encodeURIComponent(id)}/planning/reset`, body);
+    return body.preview ? request : request.pipe(this.refresh());
   }
 
   deleteGroup(id: string) {

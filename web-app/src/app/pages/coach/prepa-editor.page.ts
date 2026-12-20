@@ -8,6 +8,7 @@ import { load } from '../../core/load';
 import { ToastService } from '../../core/toast.service';
 import { CoachService } from '../../data/coach.service';
 import { DAY_LABELS, DAY_NAMES, WEEK_TYPES, templateMeta, weekTypeTone } from '../../domain/prepas';
+import { GROUP_TINT } from '../../domain/group-colors';
 import { SPORT_CLASS, SPORT_FILTERS, PREPA_COLORS, prepaColorClass, type SportKey } from '../../domain/sports';
 import { mapTemplateRow } from '../../domain/templates';
 import { IconComponent } from '../../ui/icon.component';
@@ -69,15 +70,17 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
                 type="button"
                 class="swatch"
                 role="radio"
-                [class]="'swatch ' + colorClass(option.value)"
                 [class.on]="color() === option.value"
+                [style.background]="swatchTint(option.value).soft"
+                [style.border-color]="swatchTint(option.value).ink"
+                [style.color]="swatchTint(option.value).ink"
                 [attr.aria-checked]="color() === option.value"
                 [attr.aria-label]="option.label"
                 [title]="option.label"
                 (click)="color.set(option.value)"
               >
                 @if (color() === option.value) {
-                  <tw-icon name="check" [size]="14" [strokeWidth]="3" />
+                  <tw-icon name="check" [size]="15" [strokeWidth]="2.5" />
                 }
               </button>
             }
@@ -428,21 +431,29 @@ function insertAt(days: (ApiPrepaTemplate | null)[], day: number, template: ApiP
         padding-top: 6px;
       }
 
+      /* Mêmes pastilles que pour un groupe : fond pastel, coche à l'encre, anneau sur la couleur choisie. */
       .swatch {
-        width: 28px;
-        height: 28px;
+        width: 34px;
+        height: 34px;
         border-radius: var(--r-pill);
-        background: var(--p-soft);
-        color: var(--surface);
-        box-shadow: inset 0 0 0 2px var(--p-ink);
+        border: 1.5px solid transparent;
+        cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
+        transition:
+          transform 0.12s ease,
+          box-shadow 0.12s ease;
       }
 
-      /* Couleur choisie : pastille pleine et coche, pas seulement un contour. */
+      .swatch:hover {
+        transform: scale(1.06);
+      }
+
       .swatch.on {
-        background: var(--p-ink);
+        box-shadow:
+          0 0 0 2px var(--surface),
+          0 0 0 3px currentColor;
       }
 
       .sports {
@@ -840,6 +851,11 @@ export class CoachPrepaEditorPage {
   readonly colors = PREPA_COLORS;
   readonly sportFilters = SPORT_FILTERS;
   readonly colorClass = prepaColorClass;
+
+  /** Les ronds du choix de couleur sont ceux d'un groupe : mêmes teintes, dans les deux thèmes. */
+  swatchTint(color: string) {
+    return GROUP_TINT[color as keyof typeof GROUP_TINT] ?? GROUP_TINT.bleu;
+  }
   readonly weeks = signal<Week[]>([emptyWeek(), emptyWeek(), emptyWeek(), emptyWeek()]);
   readonly loading = signal(false);
   readonly loadError = signal('');

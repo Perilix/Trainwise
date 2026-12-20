@@ -3,7 +3,8 @@ import { Router, RouterLink } from '@angular/router';
 
 import { ApiError } from '../../core/api.service';
 import { load } from '../../core/load';
-import { CoachService } from '../../data/coach.service';
+import { CoachService, type GroupResetResult } from '../../data/coach.service';
+import { addDays } from '../../core/dates';
 import { ATHLETE_STATUS_STYLE } from '../../domain/coach.status';
 import type { CoachGroup, GroupColor } from '../../domain/coach.types';
 import { GROUP_COLORS, GROUP_TINT } from '../../domain/group-colors';
@@ -13,7 +14,7 @@ import { InviteCodeComponent } from '../../ui/invite-code.component';
 import { PageHeaderComponent } from '../../ui/page-header.component';
 import { StateViewComponent } from '../../ui/state-view.component';
 import { ToastService } from '../../core/toast.service';
-import { formatDayLong } from '../../core/format';
+import { formatDayLong, toIsoDay } from '../../core/format';
 
 
 
@@ -117,6 +118,10 @@ import { formatDayLong } from '../../core/format';
                   @if (groupActionError() && busyGroup() === group.id) {
                     <p class="err small">{{ groupActionError() }}</p>
                   }
+                  <button class="group-foot" type="button" [disabled]="!group.athletes.length" (click)="openReset(group)">
+                    <tw-icon name="trash" [size]="15" [strokeWidth]="2" />
+                    Supprimer des séances
+                  </button>
                 </section>
               }
 
@@ -298,6 +303,56 @@ import { formatDayLong } from '../../core/format';
         </div>
       }
 
+      @if (resetGroup(); as group) {
+        <div class="scrim" (click)="closeReset()">
+          <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="reset-heading" (click)="$event.stopPropagation()">
+            <div class="spread">
+              <span id="reset-heading" class="h2">Supprimer des séances · {{ group.name }}</span>
+              <button class="icon-btn" type="button" (click)="closeReset()" aria-label="Fermer">
+                <tw-icon name="close" [size]="18" />
+              </button>
+            </div>
+            <p class="small muted mt-sm">
+              Toutes les séances prévues {{ group.athletes.length > 1 ? 'des ' + group.athletes.length + ' athlètes' : 'de l’athlète' }} du groupe sont supprimées entre ces deux dates, prépas comprises. Les séances déjà réalisées restent.
+            </p>
+
+            <div class="reset-dates mt">
+              <div class="field">
+                <label for="reset-start">Du</label>
+                <input id="reset-start" class="input" type="date" [value]="resetStart()" (change)="setResetDate('start', value($event))" />
+              </div>
+              <div class="field">
+                <label for="reset-end">Au</label>
+                <input id="reset-end" class="input" type="date" [value]="resetEnd()" (change)="setResetDate('end', value($event))" />
+              </div>
+            </div>
+
+            <div class="reset-count mt" aria-live="polite">
+              @if (resetCounting()) {
+                <span class="small muted">Calcul…</span>
+              } @else if (resetPreview(); as preview) {
+                <span class="h3">{{ preview.sessions ? sessionsLabel(preview.sessions) + ' à supprimer' : 'Aucune séance prévue sur cette période' }}</span>
+                <span class="small muted">
+                  {{ preview.concerned ?? 0 }} athlète{{ (preview.concerned ?? 0) > 1 ? 's' : '' }} concerné{{ (preview.concerned ?? 0) > 1 ? 's' : '' }} sur {{ preview.athletes }}@if (preview.kept) { · {{ sessionsLabel(preview.kept) }} réalisée{{ preview.kept > 1 ? 's' : '' }} conservée{{ preview.kept > 1 ? 's' : '' }} }
+                </span>
+              }
+            </div>
+
+            @if (resetError()) {
+              <p class="err small">{{ resetError() }}</p>
+            }
+
+            <div class="modal-actions">
+              <span class="small muted grow">Cette action est définitive.</span>
+              <button class="btn btn-ghost" type="button" [disabled]="resetting()" (click)="closeReset()">Annuler</button>
+              <button class="btn reset-go" type="button" [disabled]="resetting() || resetCounting() || !(resetPreview()?.sessions)" (click)="confirmReset(group)">
+                {{ resetting() ? 'Suppression…' : resetPreview()?.sessions ? 'Supprimer ' + sessionsLabel(resetPreview()?.sessions ?? 0) : 'Supprimer' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
       @if (planGroup(); as group) {
         <div class="scrim" (click)="closePlan()">
           <div class="modal card" (click)="$event.stopPropagation()">
@@ -462,14 +517,40 @@ import { formatDayLong } from '../../core/format';
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
-        align-items: start;
+        align-items: stretch;
       }
 
+      /* Les cartes d'une même ligne ont la même hauteur : les actions se calent en bas. */
       .group {
-        padding: 18px 20px;
+        padding: 20px 20px 8px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 16px;
+      }
+
+
+      /* Action destructive, discrète : une ligne de texte sous les trois actions courantes. */
+      .group-foot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 36px;
+        margin-top: -8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text2);
+        border-radius: var(--r-sm);
+      }
+
+      .group-foot:hover:not(:disabled) {
+        color: var(--danger);
+        background: var(--subtle);
+      }
+
+      .group-foot:disabled {
+        opacity: 0.45;
+        cursor: default;
       }
 
       .group-top {
@@ -513,7 +594,8 @@ import { formatDayLong } from '../../core/format';
         display: flex;
         align-items: center;
         gap: 8px;
-        padding-top: 12px;
+        margin-top: auto;
+        padding-top: 16px;
         border-top: 1px solid var(--border);
       }
 
@@ -666,6 +748,33 @@ import { formatDayLong } from '../../core/format';
 
       .danger-text {
         color: var(--danger);
+      }
+
+      .reset-dates {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .reset-count {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-height: 44px;
+        padding: 12px 14px;
+        border-radius: var(--r-md);
+        background: var(--subtle);
+      }
+
+      /* Rouge plein dans les deux thèmes, comme la suppression du planning d'un athlète. */
+      .reset-go {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+      }
+
+      .modal-actions {
+        align-items: center;
       }
 
       @media (max-width: 1280px) {
@@ -1049,6 +1158,17 @@ export class CoachDashboardPage {
   readonly busyGroup = signal<string | null>(null);
   readonly groupActionError = signal('');
 
+  // Réinitialisation du planning d'un groupe : période, aperçu du nombre de séances, confirmation.
+  readonly resetGroup = signal<CoachGroup | null>(null);
+  readonly resetStart = signal('');
+  readonly resetEnd = signal('');
+  readonly resetPreview = signal<GroupResetResult | null>(null);
+  readonly resetCounting = signal(false);
+  readonly resetting = signal(false);
+  readonly resetError = signal('');
+  /** Seule la réponse du dernier aperçu demandé compte : les dates changent vite. */
+  private resetTicket = 0;
+
   readonly planGroup = signal<CoachGroup | null>(null);
   readonly planDate = signal(new Date().toISOString().slice(0, 10));
   readonly planTemplate = signal<string | null>(null);
@@ -1186,6 +1306,75 @@ export class CoachDashboardPage {
       error: (err: unknown) => {
         this.groupActionError.set(err instanceof ApiError ? err.message : 'Discussion impossible.');
         setTimeout(() => this.busyGroup.set(null), 2500);
+      },
+    });
+  }
+
+  /** Par défaut : d'aujourd'hui à dans quatre semaines. */
+  openReset(group: CoachGroup) {
+    const today = new Date();
+    this.resetStart.set(toIsoDay(today));
+    this.resetEnd.set(toIsoDay(addDays(today, 27)));
+    this.resetError.set('');
+    this.resetGroup.set(group);
+    this.countReset();
+  }
+
+  closeReset() {
+    if (this.resetting()) return;
+    this.resetGroup.set(null);
+    this.resetPreview.set(null);
+  }
+
+  setResetDate(side: 'start' | 'end', day: string) {
+    (side === 'start' ? this.resetStart : this.resetEnd).set(day);
+    this.countReset();
+  }
+
+  sessionsLabel(count: number) {
+    return `${count} séance${count > 1 ? 's' : ''}`;
+  }
+
+  /** Compte ce qui partirait, sans rien supprimer. */
+  private countReset() {
+    const group = this.resetGroup();
+    const ticket = ++this.resetTicket;
+    this.resetPreview.set(null);
+    this.resetError.set('');
+    if (!group || !this.resetStart() || !this.resetEnd()) return;
+    if (this.resetEnd() < this.resetStart()) {
+      this.resetError.set('La date de fin doit suivre la date de début.');
+      return;
+    }
+    this.resetCounting.set(true);
+    this.coach.resetGroupPlanning(group.id, { startDate: this.resetStart(), endDate: this.resetEnd(), preview: true }).subscribe({
+      next: (preview) => {
+        if (ticket !== this.resetTicket) return;
+        this.resetCounting.set(false);
+        this.resetPreview.set(preview);
+      },
+      error: (err: unknown) => {
+        if (ticket !== this.resetTicket) return;
+        this.resetCounting.set(false);
+        this.resetError.set(err instanceof ApiError ? err.message : 'Calcul impossible.');
+      },
+    });
+  }
+
+  confirmReset(group: CoachGroup) {
+    if (this.resetting() || !this.resetPreview()?.sessions) return;
+    this.resetting.set(true);
+    this.resetError.set('');
+    this.coach.resetGroupPlanning(group.id, { startDate: this.resetStart(), endDate: this.resetEnd() }).subscribe({
+      next: (result) => {
+        this.resetting.set(false);
+        this.resetGroup.set(null);
+        this.resetPreview.set(null);
+        this.toast.success(`${this.sessionsLabel(result.deleted ?? 0)} supprimée${(result.deleted ?? 0) > 1 ? 's' : ''} du planning du groupe ${group.name}.`);
+      },
+      error: (err: unknown) => {
+        this.resetting.set(false);
+        this.resetError.set(err instanceof ApiError ? err.message : 'Suppression impossible.');
       },
     });
   }

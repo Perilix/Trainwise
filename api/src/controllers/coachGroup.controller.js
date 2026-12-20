@@ -2,6 +2,7 @@ const CoachAthlete = require('../models/coachAthlete.model');
 const CoachGroup = require('../models/coachGroup.model');
 const Conversation = require('../models/conversation.model');
 const Message = require('../models/message.model');
+const PlannedRun = require('../models/plannedRun.model');
 const User = require('../models/user.model');
 const { createNotification } = require('./notification.controller');
 const { leaveConversation } = require('../socket/index');
@@ -243,6 +244,57 @@ exports.deleteGroup = async (req, res) => {
     const group = await CoachGroup.findOneAndDelete({ _id: req.params.id, coach: req.user._id });
     if (!group) return res.status(404).json({ error: 'Groupe non trouvé' });
     res.json({ message: 'Groupe supprimé' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// POST /api/coach/groups/:id/planning/reset — vide le planning du groupe entre deux dates.
+//
+// Toutes les séances prévues des athlètes du groupe sur la période partent, d'où
+// qu'elles viennent (séance isolée, séance type, prépa). Une séance réalisée n'est
+// jamais supprimée. Un athlète peut être dans plusieurs groupes : son planning n'est
+// pas rangé par groupe, c'est donc toute sa période qui est vidée.
+// `preview: true` compte sans rien supprimer : l'app l'affiche avant de confirmer.
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const RESET_MAX_DAYS = 366;
+
+exports.resetGroupPlanning = async (req, res) => {
+  try {
+    const { startDate, endDate, preview } = req.body || {};
+    if (!ISO_DAY.test(startDate || '') || !ISO_DAY.test(endDate || '')) {
+      return res.status(400).json({ error: 'Indiquez une date de début et une date de fin.' });
+    }
+    const from = new Date(`${startDate}T00:00:00.000Z`);
+    const to = new Date(`${endDate}T23:59:59.999Z`);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
+      return res.status(400).json({ error: 'Date invalide.' });
+    }
+    if (to < from) return res.status(400).json({ error: 'La date de fin doit suivre la date de début.' });
+    if ((to - from) / 86400000 > RESET_MAX_DAYS) {
+      return res.status(400).json({ error: 'La période ne peut pas dépasser un an.' });
+    }
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(404).json({ error: 'Groupe non trouvé' });
+
+    const group = await CoachGroup.findOne({ _id: req.params.id, coach: req.user._id }).lean();
+    if (!group) return res.status(404).json({ error: 'Groupe non trouvé' });
+
+    // Seuls les athlètes encore suivis par ce coach : le groupe peut garder d'anciens membres.
+    const allowed = await followedIds(req.user._id);
+    const members = (group.athletes || []).map(String).filter((id) => allowed.has(id));
+    if (!members.length) return res.status(400).json({ error: 'Ce groupe n’a aucun athlète.' });
+
+    const period = { user: { $in: members }, date: { $gte: from, $lte: to } };
+    const target = { ...period, status: { $ne: 'completed' } };
+    const kept = await PlannedRun.countDocuments({ ...period, status: 'completed' });
+
+    if (preview) {
+      const [sessions, concerned] = await Promise.all([PlannedRun.countDocuments(target), PlannedRun.distinct('user', target)]);
+      return res.json({ athletes: members.length, concerned: concerned.length, sessions, kept });
+    }
+
+    const { deletedCount } = await PlannedRun.deleteMany(target);
+    res.json({ athletes: members.length, deleted: deletedCount, kept });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

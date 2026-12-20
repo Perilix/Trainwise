@@ -56,15 +56,20 @@ import { StateViewComponent } from '../../ui/state-view.component';
           <section class="card list scroll-y">
             @for (prepa of prepas.data() ?? []; track prepa._id) {
               <button type="button" class="item" [class.on]="prepa._id === selectedId()" (click)="selectedId.set(prepa._id)">
-                <span class="h3 truncate">{{ prepa.name }}</span>
-                <span class="caption muted">{{ summary(prepa) }}</span>
-                @if (prepa.weeks.length) {
-                  <span class="strip" aria-hidden="true">
-                    @for (week of prepa.weeks; track $index) {
-                      <span class="seg" [class]="'seg tone-' + tone(week.type)"></span>
-                    }
-                  </span>
-                }
+                <span class="tile" [class]="'tile ' + colorClass(prepa.color)" aria-hidden="true">
+                  <tw-icon name="calendar" [size]="18" />
+                </span>
+                <span class="item-body">
+                  <span class="h3 truncate">{{ prepa.name }}</span>
+                  <span class="caption muted">{{ summary(prepa) }}</span>
+                  @if (prepa.weeks.length) {
+                    <span class="strip" aria-hidden="true">
+                      @for (week of prepa.weeks; track $index) {
+                        <span class="seg" [class]="'seg tone-' + tone(week.type)"></span>
+                      }
+                    </span>
+                  }
+                </span>
               </button>
             }
           </section>
@@ -109,7 +114,7 @@ import { StateViewComponent } from '../../ui/state-view.component';
                   <div class="stat"><span class="caption muted">Programmée</span><span class="value num">{{ prepa.usageCount }} fois</span></div>
                   <div class="stat">
                     <span class="caption muted">Couleur chez l'athlète</span>
-                    <span class="value"><span class="color-dot" [class]="'color-dot ' + colorClass(prepa.color)"></span>{{ colorLabel(prepa.color) }}</span>
+                    <span class="value"><span class="color-dot" role="img" [style.background]="dotTint(prepa.color).soft" [style.border-color]="dotTint(prepa.color).ink" [attr.aria-label]="colorLabel(prepa.color)" [title]="colorLabel(prepa.color)"></span></span>
                   </div>
                 </div>
 
@@ -336,12 +341,33 @@ import { StateViewComponent } from '../../ui/state-view.component';
 
       .item {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
+        align-items: flex-start;
+        gap: 12px;
         padding: 10px 8px;
         border-radius: var(--r-md);
         text-align: left;
         width: 100%;
+      }
+
+      .item-body {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* Même repère que la carte d'un groupe : tuile pastel, pictogramme à l'encre. */
+      .tile {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--r-md);
+        background: var(--p-soft);
+        color: var(--p-ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
       }
 
       .item:hover {
@@ -506,13 +532,11 @@ import { StateViewComponent } from '../../ui/state-view.component';
 
       .color-dot {
         display: inline-block;
-        width: 14px;
-        height: 14px;
+        width: 22px;
+        height: 22px;
         border-radius: var(--r-pill);
-        background: var(--p-soft);
-        box-shadow: inset 0 0 0 2px var(--p-ink);
-        margin-right: 8px;
-        vertical-align: -1px;
+        border: 1.5px solid transparent;
+        vertical-align: -3px;
       }
 
       .s.r {
@@ -1000,6 +1024,11 @@ export class CoachPrepasPage {
   toggleGroup(members: { id: string }[]) {
     const group = members.map((member) => member.id);
     this.picked.update((ids) => (this.groupPicked(members) ? ids.filter((id) => !group.includes(id)) : [...new Set([...ids, ...group])]));
+  }
+
+  /** Le rond de couleur d'une prépa est celui d'un groupe : mêmes teintes, dans les deux thèmes. */
+  dotTint(color: string | undefined) {
+    return GROUP_TINT[color as GroupColor] ?? GROUP_TINT.bleu;
   }
 
   tint(color: GroupColor) {

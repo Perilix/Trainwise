@@ -248,7 +248,8 @@ function strengthContribution(session) {
 // ---------------------------------------------------------------------------
 
 function stepMinutes(step, fallbackPace) {
-  if (step.mode === 'duration' && step.duration) return step.duration;
+  // Fourchette « entre 1 h et 1 h 30 » : la charge se compte au milieu.
+  if (step.mode === 'duration' && step.duration) return step.durationMax > step.duration ? (step.duration + step.durationMax) / 2 : step.duration;
   const pace = paceToSeconds(step.pace) || fallbackPace;
   if (step.distance && pace) return (step.distance * pace) / 60;
   return 0;
@@ -279,12 +280,15 @@ function plannedLoad(plan, vma) {
   for (const block of plan.runBlocks || []) {
     const reps = block.repetitions || 1;
     const steps = block.children?.length ? block.children : [block];
-    for (const step of steps) {
+    steps.forEach((step, index) => {
       const { load: l, minutes, recovery } = stepLoad(step, vma, fallbackPace);
-      load += l * reps + recovery * Math.max(0, reps - 1);
+      // La récup suit chaque répétition ; celle d'après la dernière saute si le coach l'a retirée.
+      const repeated = reps > 1 || steps.length > 1;
+      const skipLast = repeated && index === steps.length - 1 && step.skipLastRecovery;
+      load += l * reps + recovery * (repeated ? reps - (skipLast ? 1 : 0) : 0);
       const pace = paceToSeconds(step.pace);
       if (pace && vma && zoneOfSpeed(1000 / pace, vma) !== 'easy') hardMinutes += minutes * reps;
-    }
+    });
   }
   if (!load) {
     const pace = paceToSeconds(plan.targetPace) || fallbackPace;

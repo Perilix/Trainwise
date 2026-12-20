@@ -84,7 +84,8 @@ const step = (label, size, target) => `- ${[safeLabel(label), size, target].filt
 // ──────────────── Course à pied ────────────────
 
 const runSize = (s) => {
-  if (s.mode === 'duration' && s.duration) return formatDuration(s.duration * 60);
+  // Fourchette de durée : la montre reçoit le haut, pour ne pas couper l'athlète avant la fin.
+  if (s.mode === 'duration' && s.duration) return formatDuration(Math.max(s.duration, s.durationMax || 0) * 60);
   if (s.distance) return formatKm(s.distance);
   if (s.duration) return formatDuration(s.duration * 60);
   return null;
@@ -92,11 +93,12 @@ const runSize = (s) => {
 
 const runTarget = (pace) => (cleanPace(pace) ? `${cleanPace(pace)}/km Pace` : null);
 
-/** Les lignes d'une étape de course : l'effort, puis sa récupération. */
-const runStepLines = (s) => {
+/** Les lignes d'une étape de course : l'effort, puis sa récupération (sauf `withRecovery: false`). */
+const runStepLines = (s, { withRecovery = true } = {}) => {
   const size = runSize(s);
   if (!size) return [];
   const lines = [step(s.description, size, runTarget(s.pace))];
+  if (!withRecovery) return lines;
 
   let recovery = null;
   if (s.recoveryMode === 'distance' && s.recoveryDistance) recovery = formatKm(s.recoveryDistance);
@@ -111,11 +113,24 @@ const runBlockLines = (block) => {
   const reps = Math.max(1, block.repetitions || 1);
   // Un groupe « Répéter » répète ses enfants ; chaque enfant peut lui-même être répété,
   // mais Intervals n'imbrique pas deux niveaux : on déplie les répétitions des enfants.
-  const inner = block.children?.length
-    ? steps.flatMap((child) => Array.from({ length: Math.max(1, child.repetitions || 1) }, () => runStepLines(child)).flat())
-    : runStepLines(block);
+  // `last` : dernier passage du bloc, où la récup finale saute si le coach l'a retirée.
+  const pass = (last) =>
+    block.children?.length
+      ? steps.flatMap((child, index) => {
+          const times = Math.max(1, child.repetitions || 1);
+          const skip = last && index === steps.length - 1 && child.skipLastRecovery;
+          return Array.from({ length: times }, (_, time) => runStepLines(child, { withRecovery: !(skip && time === times - 1) })).flat();
+        })
+      : runStepLines(block, { withRecovery: !(last && block.skipLastRecovery && reps > 1) });
+  const inner = pass(false);
   if (!inner.length) return [];
-  return reps > 1 ? [`${reps}x`, ...inner] : inner;
+  const lastStep = steps[steps.length - 1];
+  const skipLast = Boolean(lastStep?.skipLastRecovery && lastStep?.recoveryMode) && (reps > 1 || block.children?.length);
+  if (!skipLast) return reps > 1 ? [`${reps}x`, ...inner] : inner;
+  // Sans la dernière récup : les premiers passages restent groupés, le dernier s'écrit à part.
+  // La ligne vide referme le groupe « 7x » avant ce dernier passage.
+  if (reps === 1) return pass(true);
+  return [...(reps > 2 ? [`${reps - 1}x`, ...inner] : inner), '', ...pass(true)];
 };
 
 // ──────────────── Vélo et natation ────────────────

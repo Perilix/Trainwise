@@ -288,6 +288,8 @@ export type ApiRunBlockStep = {
   mode: 'distance' | 'duration';
   distance?: number | null; // km
   duration?: number | null; // min
+  /** Haut de la fourchette quand le coach donne « entre 1 h et 1 h 30 » : `duration` est alors le bas. */
+  durationMax?: number | null; // min
   pace?: string | null; // "mm:ss" /km
   /** Allure prévue par le coach, quand la forme du jour a décalé `pace`. */
   basePace?: string | null;
@@ -298,6 +300,8 @@ export type ApiRunBlockStep = {
   recoveryDuration?: string | null; // texte libre : "1min30"
   recoveryPace?: string | null;
   recoveryDescription?: string;
+  /** Pas de récup après la dernière répétition du bloc (« 8 × 400 m R1′ » : rien après le 8ᵉ). */
+  skipLastRecovery?: boolean;
   order?: number;
   paceSource?: ApiPaceSource | null;
   recoveryPaceSource?: ApiPaceSource | null;

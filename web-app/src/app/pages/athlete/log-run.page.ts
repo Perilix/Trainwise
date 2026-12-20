@@ -43,7 +43,7 @@ const TYPES = [
                 <label for="type">Type</label>
                 <select id="type" class="input" [value]="type()" (change)="type.set(value($event))">
                   @for (option of types; track option.value) {
-                    <option [value]="option.value">{{ option.label }}</option>
+                    <option [value]="option.value" [selected]="option.value === type()">{{ option.label }}</option>
                   }
                 </select>
               </div>

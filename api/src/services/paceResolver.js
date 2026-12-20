@@ -1,5 +1,5 @@
 const { PACE_ZONES } = require('../constants/paceZones');
-const { baseSpeed } = require('./clubPace');
+const { baseSpeed, contextDelta } = require('./clubPace');
 
 function secondsToPaceString(seconds) {
   if (seconds == null || !isFinite(seconds) || seconds <= 0) return null;
@@ -63,7 +63,36 @@ function shiftPace(pace, deltaKmh) {
   return speedToPaceString(3600 / seconds + deltaKmh) || pace;
 }
 
+/**
+ * Applique le contexte (fatigue, type de semaine) aux allures d'une séance planifiée.
+ *
+ * Seuls les blocs principaux dont l'allure vient de la VMA bougent. L'allure du
+ * coach est gardée dans `basePace` : un contexte neutre la rétablit telle quelle.
+ * Sert à la programmation d'une prépa (type de semaine prévu) comme à la forme
+ * du jour de l'athlète. Modifie `planned.runBlocks` et `planned.targetPace`.
+ */
+function applyContext(planned, context) {
+  const delta = contextDelta(context);
+  const adjust = (block) => {
+    const vma = block.paceSource?.resolvedFromVma;
+    const adjustable = block.role === 'main' && vma && block.paceSource?.mode && block.paceSource.mode !== 'absolute' && !block.paceSource.overridden;
+    if (adjustable && (block.basePace || block.pace)) {
+      // Sans décalage et sans allure de référence déjà posée, rien à écrire.
+      if (!block.basePace && !delta) return (block.children || []).forEach(adjust);
+      if (!block.basePace) block.basePace = block.pace;
+      block.pace = shiftPace(block.basePace, delta * vma);
+    }
+    (block.children || []).forEach(adjust);
+  };
+  (planned.runBlocks || []).forEach(adjust);
+
+  const main = (planned.runBlocks || []).find((block) => block.role === 'main');
+  if (main?.pace) planned.targetPace = main.pace;
+  return delta;
+}
+
 module.exports = {
+  applyContext,
   secondsToPaceString,
   speedToPaceString,
   resolvePaceFromVma,

@@ -101,6 +101,7 @@ import { formatMeters } from '../../domain/sport-blocks';
                 [fatigue]="data.context?.fatigue ?? null"
                 [weekType]="data.context?.weekType ?? null"
                 [plannedLabel]="data.prepa?.weekType ? weekLabel(data.prepa?.weekType) : ''"
+                [plannedType]="data.prepa?.weekType ?? null"
                 [coachName]="data.coachName ?? 'ton coach'"
                 [busy]="savingForm()"
                 (changed)="setDayForm($event)"

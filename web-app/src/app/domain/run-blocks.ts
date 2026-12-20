@@ -60,11 +60,28 @@ function stepPaceSec(step: ApiRunBlockStep, vma: number | undefined) {
   return pct ? 3600 / (((vma ?? DEFAULT_VMA) * pct) / 100) : EASY_PACE_SEC;
 }
 
+/** Haut de la fourchette d'une étape en durée (« entre 1 h et 1 h 30 »), en minutes ; rien si la durée est fixe. */
+export const durationMaxOf = (step: ApiRunBlockStep) =>
+  step.mode === 'duration' && step.duration && step.durationMax && step.durationMax > step.duration ? step.durationMax : undefined;
+
+/** Durée retenue pour les calculs (profil, totaux, charge) : le milieu de la fourchette. */
+export const stepMinutes = (step: ApiRunBlockStep) => {
+  const max = durationMaxOf(step);
+  return max ? ((step.duration ?? 0) + max) / 2 : (step.duration ?? 0);
+};
+
+/** « 20 min », ou « 1 h 00 – 1 h 30 » pour une fourchette. */
+export function durationLabel(step: ApiRunBlockStep) {
+  const max = durationMaxOf(step);
+  const low = formatDuration((step.duration ?? 0) * 60);
+  return max ? `${low} – ${formatDuration(max * 60)}` : low;
+}
+
 const stepSeconds = (step: ApiRunBlockStep, vma: number | undefined) =>
-  step.mode === 'duration' ? (step.duration ?? 0) * 60 : (step.distance ?? 0) * stepPaceSec(step, vma);
+  step.mode === 'duration' ? stepMinutes(step) * 60 : (step.distance ?? 0) * stepPaceSec(step, vma);
 
 const stepMeters = (step: ApiRunBlockStep, vma: number | undefined) =>
-  step.mode === 'distance' ? (step.distance ?? 0) * 1000 : (((step.duration ?? 0) * 60) / stepPaceSec(step, vma)) * 1000;
+  step.mode === 'distance' ? (step.distance ?? 0) * 1000 : ((stepMinutes(step) * 60) / stepPaceSec(step, vma)) * 1000;
 
 function recoverySeconds(step: ApiRunBlockStep) {
   if (step.recoveryMode === 'duration') return parseDurationText(step.recoveryDuration) ?? 0;
@@ -89,9 +106,9 @@ export function blocksToSegments(blocks: ApiRunBlock[], vma?: number): Segment[]
       steps.forEach((step, stepIndex) => {
         segments.push({ kind, sec: stepSeconds(step, vma), pct: stepPct(step, vma, fallbackPct(block.role)), dist: stepMeters(step, vma), block: index });
         const rest = recoverySeconds(step);
-        // Pas de récupération après la dernière répétition d'un bloc répété
+        // La récup qui suit la toute dernière répétition : gardée, sauf si le coach l'a retirée.
         const endOfBlock = lastRep && stepIndex === steps.length - 1 && (reps > 1 || group);
-        if (rest > 0 && !endOfBlock) segments.push({ kind: 'rest', sec: rest, pct: 50, dist: 0, block: index });
+        if (rest > 0 && !(endOfBlock && step.skipLastRecovery)) segments.push({ kind: 'rest', sec: rest, pct: 50, dist: 0, block: index });
       });
       const groupRest = group && !lastRep ? recoverySeconds(block) : 0;
       if (groupRest > 0) segments.push({ kind: 'rest', sec: groupRest, pct: 50, dist: 0, block: index });
@@ -105,9 +122,10 @@ const ROLE_LABELS = { warmup: 'Échauffement', main: 'Corps de séance', cooldow
 
 const formatDistance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${String(Number(km.toFixed(2))).replace('.', ',')} km`);
 
-function recoveryLabel(step: ApiRunBlockStep) {
+/** `skipLast` : la récup ne suit pas la dernière répétition (« 8 × 400 m R1′ », rien après le 8ᵉ). */
+function recoveryLabel(step: ApiRunBlockStep, skipLast = false) {
   const detail = step.recoveryDescription?.trim();
-  const suffix = detail ? ` · ${detail}` : '';
+  const suffix = `${detail ? ` · ${detail}` : ''}${skipLast && step.recoveryMode ? ' · pas après la dernière' : ''}`;
   if (step.recoveryMode === 'duration' && step.recoveryDuration) {
     const seconds = parseDurationText(step.recoveryDuration);
     return `Récup ${seconds ? formatDuration(seconds) : step.recoveryDuration}${suffix}`;
@@ -131,12 +149,13 @@ export function describeBlocks(blocks: ApiRunBlock[], vma?: number): RunBlockVie
 
   return orderedBlocks(blocks).map((block, index) => {
     const group = Boolean(block.children?.length);
-    const steps = (group ? (block.children ?? []) : [block]).map((step, stepIndex) => ({
+    const children = block.children ?? [];
+    const steps = (group ? children : [block]).map((step, stepIndex) => ({
       key: `${index}-${stepIndex}`,
-      label: step.mode === 'duration' ? formatDuration((step.duration ?? 0) * 60) : formatDistance(step.distance ?? 0),
+      label: step.mode === 'duration' ? durationLabel(step) : formatDistance(step.distance ?? 0),
       paceLabel: step.pace ? `${step.pace} /km` : zoneLabel(step),
       basePaceLabel: step.basePace && step.basePace !== step.pace ? `${step.basePace} /km` : undefined,
-      recoveryLabel: group ? recoveryLabel(step) : undefined,
+      recoveryLabel: group ? recoveryLabel(step, Boolean(step.skipLastRecovery) && stepIndex === children.length - 1) : undefined,
       note: group ? step.description?.trim() || undefined : undefined,
       pct: stepPct(step, vma, fallbackPct(block.role)),
     }));
@@ -147,7 +166,7 @@ export function describeBlocks(blocks: ApiRunBlock[], vma?: number): RunBlockVie
       roleLabel: ROLE_LABELS[block.role],
       repetitions: Math.max(1, block.repetitions ?? 1),
       steps,
-      recoveryLabel: recoveryLabel(block),
+      recoveryLabel: recoveryLabel(block, !group && Boolean(block.skipLastRecovery) && (block.repetitions ?? 1) > 1),
       note: block.description?.trim() || undefined,
       durationSec: segments.filter((segment) => segment.block === index).reduce((sum, segment) => sum + segment.sec, 0),
     };

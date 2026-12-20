@@ -1,6 +1,6 @@
 // Modèle de l'éditeur de séance par blocs : même format que les séances planifiées de l'API
 // (échauffement, étapes, blocs « Répéter » à étapes enfants, retour au calme ; allure en zone VMA ou fixe).
-import { parseDurationText } from './run-blocks';
+import { durationLabel, parseDurationText } from './run-blocks';
 import type { ApiRunBlock, ApiRunBlockStep, ApiPaceIndex } from '../core/api-types';
 import { formatDecimal, formatPace } from '../core/format';
 import { PACE_ZONES } from './pace-zones';
@@ -115,6 +115,9 @@ export function insertMain(blocks: EditableBlock[], block: EditableBlock) {
 function toApiStep(step: EditableStep, vma?: number): ApiRunBlockStep {
   const result: ApiRunBlockStep & { key?: string } = { ...step };
   delete result.key;
+  // La fourchette n'existe que pour une étape en durée.
+  if (step.mode !== 'duration') result.durationMax = null;
+  if (!step.recoveryMode) result.skipLastRecovery = false;
   // Une allure en zone est recalculée avec la VMA connue au moment de l'enregistrement.
   if (paceMode(step) === 'zone') {
     result.pace = paceFromPercent(vma, stepPercent(step)) ?? step.pace ?? null;
@@ -138,6 +141,7 @@ export function validateBlocks(blocks: EditableBlock[]): string | null {
   for (const step of steps) {
     const value = step.mode === 'distance' ? step.distance : step.duration;
     if (!value || value <= 0) return 'Chaque étape doit avoir une distance ou une durée.';
+    if (step.mode === 'duration' && step.durationMax && step.durationMax <= (step.duration ?? 0)) return 'Fourchette de durée : le maximum doit dépasser le minimum.';
     if (paceMode(step) === 'fixed' && step.pace && !/^\d{1,2}:[0-5]\d$/.test(step.pace)) return 'Allure fixe au format min:s, par exemple 4:30.';
     if (step.recoveryMode === 'duration' && !parseDurationText(step.recoveryDuration)) return 'Durée de récupération invalide, par exemple 1min30.';
     if (step.recoveryMode === 'distance' && !(step.recoveryDistance && step.recoveryDistance > 0)) return 'Distance de récupération invalide.';
@@ -150,7 +154,7 @@ export function validateBlocks(blocks: EditableBlock[]): string | null {
 export const ROLE_LABELS = { warmup: 'Échauffement', main: 'Étape', cooldown: 'Retour au calme' } as const;
 
 export function stepValueLabel(step: ApiRunBlockStep) {
-  if (step.mode === 'duration') return step.duration ? formatDuration(step.duration * 60) : '—';
+  if (step.mode === 'duration') return step.duration ? durationLabel(step) : '—';
   if (!step.distance) return '—';
   return step.distance < 1 ? `${Math.round(step.distance * 1000)} m` : `${formatDecimal(step.distance, step.distance % 1 ? 1 : 0)} km`;
 }

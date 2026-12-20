@@ -166,6 +166,8 @@ export class DayFormComponent {
   readonly weekType = input<ApiWeekType | null>(null);
   /** Type de semaine prévu par le coach, pour le rappeler dans le choix « Comme prévu ». */
   readonly plannedLabel = input('');
+  /** Type de semaine prévu : une récupération ou une reprise allège déjà les allures. */
+  readonly plannedType = input<ApiWeekType | null>(null);
   readonly coachName = input('ton coach');
   readonly busy = input(false);
   readonly changed = output<DayFormValue>();
@@ -175,9 +177,16 @@ export class DayFormComponent {
 
   readonly note = computed(() => {
     const who = this.coachName();
-    if (this.fatigue() === null && !this.weekType()) return `Dis comment tu te sens : tes allures s'ajustent et ${who} voit ta réponse.`;
-    if (this.fatigue() === -2) return `Allures allégées de 4 % de ta VMA sur les blocs principaux. ${who} voit ta réponse.`;
-    if (this.fatigue() === -1) return `Allures allégées de 2 % de ta VMA sur les blocs principaux. ${who} voit ta réponse.`;
+    // Mêmes règles que l'API (services/clubPace.js) : la semaine vécue, sinon la semaine prévue, puis la fatigue.
+    const week = { recuperation: 2, reprise: 4 }[(this.weekType() ?? this.plannedType()) as string] ?? 0;
+    const tired = this.fatigue() === -2 ? 4 : this.fatigue() === -1 ? 2 : 0;
+    const untouched = this.fatigue() === null && !this.weekType();
+    if (week + tired) {
+      const why = [week ? (this.weekType() ?? this.plannedType()) === 'reprise' ? 'semaine de reprise' : 'semaine de récupération' : '', tired ? 'fatigue' : ''].filter(Boolean).join(' + ');
+      const tail = untouched ? `Dis comment tu te sens : elles s'ajustent et ${who} voit ta réponse.` : `${who} voit ta réponse.`;
+      return `Allures allégées de ${week + tired} % de ta VMA sur les blocs principaux (${why}). ${tail}`;
+    }
+    if (untouched) return `Dis comment tu te sens : tes allures s'ajustent et ${who} voit ta réponse.`;
     return `Allures du coach conservées. ${who} voit ta réponse.`;
   });
 

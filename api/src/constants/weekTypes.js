@@ -2,8 +2,8 @@
 // La clé est stockée ; les libellés sont affichés par les applications.
 const WEEK_TYPES = ['recuperation', 'reprise', 'montee_en_charge', 'intensive', 'cycle_vma', 'affutage'];
 
-// Couleurs proposées pour une prépa dans le planning de l'athlète. Ni violet
-// (= planifiée par le coach) ni vert (= réalisée) : ils ont déjà un sens.
-const PREPA_COLORS = ['bleu', 'orange', 'rose', 'jaune', 'rouge'];
+// Couleurs proposées pour une prépa dans le planning de l'athlète : les mêmes
+// teintes pastel que pour un groupe (coachGroup.controller.js).
+const PREPA_COLORS = ['rouge', 'bleu', 'vert', 'jaune', 'orange', 'violet', 'rose'];
 
 module.exports = { WEEK_TYPES, PREPA_COLORS };

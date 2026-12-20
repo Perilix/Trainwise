@@ -6,6 +6,7 @@ const User = require('../models/user.model');
 const CoachAthlete = require('../models/coachAthlete.model');
 const { WEEK_TYPES, PREPA_COLORS } = require('../constants/weekTypes');
 const { plannedRunPayload } = require('../services/templateAssign.service');
+const { applyContext } = require('../services/paceResolver');
 const { createNotification } = require('./notification.controller');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -253,8 +254,8 @@ exports.schedulePrepa = async (req, res) => {
 
       const docs = days
         .filter((day) => templateById.has(String(day.template)))
-        .map((day) =>
-          plannedRunPayload(templateById.get(String(day.template)), athlete, {
+        .map((day) => {
+          const payload = plannedRunPayload(templateById.get(String(day.template)), athlete, {
             date: day.date,
             coachId: req.user._id,
             extra: {
@@ -269,8 +270,11 @@ exports.schedulePrepa = async (req, res) => {
                 weekType: day.weekType
               }
             }
-          })
-        );
+          });
+          // Semaine de récupération ou de reprise : les allures arrivent déjà allégées.
+          applyContext(payload, { plannedWeekType: day.weekType });
+          return payload;
+        });
       if (!docs.length) continue;
 
       await PlannedRun.insertMany(docs);

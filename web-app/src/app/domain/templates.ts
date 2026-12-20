@@ -76,6 +76,7 @@ function toTemplateStep(step: EditableStep, order: number): ApiTemplateRunBlockS
     mode: step.mode,
     distance: step.distance ?? null,
     duration: step.duration ?? null,
+    durationMax: step.mode === 'duration' ? (step.durationMax ?? null) : null,
     pace: toPaceConfig(step.pace, step.paceSource),
     repetitions: Math.max(1, step.repetitions ?? 1),
     description: step.description || '',
@@ -84,6 +85,7 @@ function toTemplateStep(step: EditableStep, order: number): ApiTemplateRunBlockS
     recoveryDuration: step.recoveryDuration ?? null,
     recoveryPace: step.recoveryMode ? toPaceConfig(step.recoveryPace, step.recoveryPaceSource) : null,
     recoveryDescription: step.recoveryDescription || '',
+    skipLastRecovery: Boolean(step.recoveryMode && step.skipLastRecovery),
     order,
   };
 }

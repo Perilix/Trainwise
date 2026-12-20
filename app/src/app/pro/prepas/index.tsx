@@ -1,7 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { BackBar, Button, Card, Screen, Section, StateView, Text } from '@/components/ui';
+import { BackBar, Button, Card, Icon, Screen, Section, StateView, Text } from '@/components/ui';
+import { prepaTint } from '@/features/prepas/prepas';
+import { useTheme } from '@/theme/theme-provider';
+import { radius } from '@/theme/tokens';
 import { prepaSummary, usePrepas } from '@/features/prepas/queries';
 import { PrepaStrip } from '@/features/prepas/week-strip';
 
@@ -9,6 +12,7 @@ import { PrepaStrip } from '@/features/prepas/week-strip';
 export default function PrepasScreen() {
   const router = useRouter();
   const { data, loading, error, refetch } = usePrepas();
+  const { scheme } = useTheme();
 
   // Une prépa peut avoir été créée ou modifiée depuis le web entre deux visites.
   useFocusEffect(refetch);
@@ -26,12 +30,18 @@ export default function PrepasScreen() {
           <Section style={styles.list}>
             {data.map((prepa) => (
               <Card key={prepa._id} onPress={() => router.push({ pathname: '/pro/prepas/[id]', params: { id: prepa._id } })} accessibilityLabel={`${prepa.name}, ${prepaSummary(prepa)}`}>
-                <View style={styles.card}>
-                  <Text variant="h3" numberOfLines={1}>
-                    {prepa.name}
-                  </Text>
-                  <Text variant="small">{prepaSummary(prepa)}</Text>
-                  {prepa.weeks.length ? <PrepaStrip weeks={prepa.weeks} /> : null}
+                <View style={styles.row}>
+                  {/* Même repère que la carte d'un groupe : tuile pastel, pictogramme à l'encre. */}
+                  <View style={[styles.tile, { backgroundColor: prepaTint(prepa.color, scheme).soft }]}>
+                    <Icon name="calendar" size={20} color={prepaTint(prepa.color, scheme).ink} />
+                  </View>
+                  <View style={styles.card}>
+                    <Text variant="h3" numberOfLines={1}>
+                      {prepa.name}
+                    </Text>
+                    <Text variant="small">{prepaSummary(prepa)}</Text>
+                    {prepa.weeks.length ? <PrepaStrip weeks={prepa.weeks} /> : null}
+                  </View>
                 </View>
               </Card>
             ))}
@@ -53,5 +63,7 @@ export default function PrepasScreen() {
 const styles = StyleSheet.create({
   intro: { paddingBottom: 14 },
   list: { gap: 10 },
-  card: { gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  tile: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  card: { flex: 1, minWidth: 0, gap: 6 },
 });

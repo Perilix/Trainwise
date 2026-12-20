@@ -76,22 +76,27 @@ export const subtypeLabel = (sport: SportKey, sessionType: string | undefined) =
 /** Séance de qualité : sa carte est en couleur pleine, une séance facile en clair. */
 export const isQuality = (sessionType: string | undefined) => ['fractionne', 'tempo', 'cotes', 'fartlek', 'hiit'].includes(sessionType ?? '');
 
-/** Couleurs proposées pour une prépa (api/src/constants/weekTypes.js). Ni violet (= coach) ni vert (= fait). */
+/** Couleurs proposées pour une prépa : les mêmes que pour un groupe (api/src/constants/weekTypes.js). */
 export const PREPA_COLORS = [
-  { value: 'bleu', label: 'Bleu' },
-  { value: 'orange', label: 'Orange' },
-  { value: 'rose', label: 'Rose' },
-  { value: 'jaune', label: 'Jaune' },
   { value: 'rouge', label: 'Rouge' },
+  { value: 'bleu', label: 'Bleu' },
+  { value: 'vert', label: 'Vert' },
+  { value: 'jaune', label: 'Jaune' },
+  { value: 'orange', label: 'Orange' },
+  { value: 'violet', label: 'Violet' },
+  { value: 'rose', label: 'Rose' },
 ] as const;
 
 const PREPA_TINTS: Record<Scheme, Record<string, Tint>> = {
   light: {
+    // Mêmes teintes que les groupes (features/coach/group-colors.ts).
+    rouge: { soft: '#FBE4E2', ink: '#B4463D' },
     bleu: { soft: '#E2EFFA', ink: '#2F76AE' },
-    orange: { soft: '#FBE8D8', ink: '#A85A26' },
-    rose: { soft: '#FAE4EE', ink: '#A8477A' },
-    jaune: { soft: '#FAF0D8', ink: '#86660F' },
-    rouge: { soft: '#FBE4E2', ink: '#AB3F37' },
+    vert: { soft: '#E4F1E6', ink: '#41815A' },
+    jaune: { soft: '#FAF0D8', ink: '#96731C' },
+    orange: { soft: '#FBE8D8', ink: '#B4662F' },
+    violet: { soft: '#EDE6F8', ink: '#6F52A8' },
+    rose: { soft: '#FAE4EE', ink: '#AE5081' },
   },
   dark: {
     bleu: { soft: '#12314A', ink: '#8CC4EE' },
@@ -99,6 +104,8 @@ const PREPA_TINTS: Record<Scheme, Record<string, Tint>> = {
     rose: { soft: '#3A1C2B', ink: '#F0A3C6' },
     jaune: { soft: '#3A2F10', ink: '#E9C766' },
     rouge: { soft: '#3B1C1A', ink: '#F29D95' },
+    vert: { soft: '#16321F', ink: '#8FD3A6' },
+    violet: { soft: '#2A2140', ink: '#C3ADF0' },
   },
 };
 

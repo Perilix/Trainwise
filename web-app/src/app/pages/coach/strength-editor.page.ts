@@ -75,7 +75,7 @@ const STRENGTH_TYPES = ['upper_body', 'lower_body', 'full_body', 'push', 'pull',
                 <label for="type">Type de séance</label>
                 <select id="type" class="input" [value]="sessionType()" (change)="sessionType.set(value($event))">
                   @for (option of types; track option) {
-                    <option [value]="option">{{ label(option) }}</option>
+                    <option [value]="option" [selected]="option === sessionType()">{{ label(option) }}</option>
                   }
                 </select>
               </div>
