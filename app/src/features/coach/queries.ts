@@ -259,6 +259,9 @@ export function useAlertRules() {
 }
 
 /** Écritures de l'espace coach. En démo, elles n'appellent pas l'API. */
+/** Réinitialisation du planning d'un groupe : l'aperçu donne `sessions`, la suppression `deleted`. */
+export type GroupResetResult = { athletes: number; concerned?: number; sessions?: number; deleted?: number; kept: number };
+
 export function useCoachActions() {
   const { status, user, updateUser } = useSession();
   const live = status === 'signedIn';
@@ -302,6 +305,13 @@ export function useCoachActions() {
       if (!live) return;
       await api(`/api/coach/groups/${encodeURIComponent(id)}`, { method: 'PATCH', body });
       invalidateApiCache();
+    },
+    /** Compte (preview) ou supprime les séances prévues du groupe entre deux jours ; les séances réalisées restent. */
+    async resetGroupPlanning(id: string, body: { startDate: string; endDate: string; preview?: boolean }): Promise<GroupResetResult> {
+      if (!live) return { athletes: 0, concerned: 0, sessions: 0, deleted: 0, kept: 0 };
+      const result = await api<GroupResetResult>(`/api/coach/groups/${encodeURIComponent(id)}/planning/reset`, { method: 'POST', body });
+      if (!body.preview) invalidateApiCache();
+      return result;
     },
     /** Supprimer le groupe ne touche pas aux athlètes : ils restent suivis. */
     async deleteGroup(id: string) {

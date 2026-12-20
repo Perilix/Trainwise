@@ -185,7 +185,7 @@ const IMPORT_EXAMPLE = 'Step-up lesté ; quadriceps ; haltères\nPied-poing ; mo
                   <select id="ex-muscle" class="input" [value]="form.primaryMuscle" (change)="setPrimary(value($event))">
                     <option value="">—</option>
                     @for (option of muscleOptions; track option.value) {
-                      <option [value]="option.value">{{ option.label }}</option>
+                      <option [value]="option.value" [selected]="option.value === form.primaryMuscle">{{ option.label }}</option>
                     }
                   </select>
                 </div>
@@ -193,7 +193,7 @@ const IMPORT_EXAMPLE = 'Step-up lesté ; quadriceps ; haltères\nPied-poing ; mo
                   <label for="ex-equipment">Équipement</label>
                   <select id="ex-equipment" class="input" [value]="form.equipment" (change)="patch({ equipment: value($event) })">
                     @for (option of equipmentOptions; track option.value) {
-                      <option [value]="option.value">{{ option.label }}</option>
+                      <option [value]="option.value" [selected]="option.value === form.equipment">{{ option.label }}</option>
                     }
                   </select>
                 </div>

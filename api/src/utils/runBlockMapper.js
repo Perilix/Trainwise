@@ -4,6 +4,7 @@ function mapRunBlockPlain(b) {
     mode: b.mode,
     distance: b.distance,
     duration: b.duration,
+    durationMax: b.durationMax,
     pace: b.pace,
     repetitions: b.repetitions,
     description: b.description,
@@ -12,6 +13,7 @@ function mapRunBlockPlain(b) {
     recoveryDuration: b.recoveryDuration,
     recoveryPace: b.recoveryPace,
     recoveryDescription: b.recoveryDescription,
+    skipLastRecovery: b.skipLastRecovery,
     notes: b.notes,
     order: b.order
   };

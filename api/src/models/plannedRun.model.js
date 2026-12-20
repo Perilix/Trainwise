@@ -8,6 +8,8 @@ const runBlockStepFields = {
   mode: { type: String, enum: ['distance', 'duration'], default: 'distance' },
   distance: { type: Number, default: null }, // km, si mode='distance'
   duration: { type: Number, default: null }, // minutes, si mode='duration'
+  // Haut de la fourchette (« entre 1 h et 1 h 30 ») : `duration` est alors le bas. Null = durée fixe.
+  durationMax: { type: Number, default: null },
   pace: { type: String, default: null }, // "mm:ss" /km — valeur finale affichée à l'athlète
   // Allure prévue par le coach, gardée quand la forme du jour a décalé `pace`.
   basePace: { type: String, default: null },
@@ -18,6 +20,8 @@ const runBlockStepFields = {
   recoveryDuration: { type: String, default: null }, // texte libre, ex: "1min30"
   recoveryPace: { type: String, default: null }, // "mm:ss" /km, optionnel
   recoveryDescription: { type: String, default: '' },
+  // Pas de récup après la dernière répétition du bloc (« 8 × 400 m R1′ » : rien après le 8ᵉ).
+  skipLastRecovery: { type: Boolean, default: false },
   order: { type: Number, default: 0 },
   paceSource: {
     mode: { type: String, enum: ['absolute', 'vmaPercent', 'zone', null], default: null },

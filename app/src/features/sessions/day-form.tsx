@@ -27,10 +27,18 @@ type Props = {
   onChange: (value: DayFormValue) => void;
 };
 
-const noteFor = (value: DayFormValue, who: string) => {
-  if (value.fatigue === null && !value.weekType) return `Dis comment tu te sens : tes allures s’ajustent et ${who} voit ta réponse.`;
-  if (value.fatigue === -2) return `Allures allégées de 4 % de ta VMA sur les blocs principaux. ${who} voit ta réponse.`;
-  if (value.fatigue === -1) return `Allures allégées de 2 % de ta VMA sur les blocs principaux. ${who} voit ta réponse.`;
+// Mêmes règles que l'API (services/clubPace.js) : la semaine vécue, sinon la semaine prévue, puis la fatigue.
+const noteFor = (value: DayFormValue, who: string, plannedWeekType?: ApiWeekType | null) => {
+  const lived = value.weekType ?? plannedWeekType ?? null;
+  const week = lived === 'reprise' ? 4 : lived === 'recuperation' ? 2 : 0;
+  const tired = value.fatigue === -2 ? 4 : value.fatigue === -1 ? 2 : 0;
+  const untouched = value.fatigue === null && !value.weekType;
+  if (week + tired) {
+    const why = [week ? (lived === 'reprise' ? 'semaine de reprise' : 'semaine de récupération') : '', tired ? 'fatigue' : ''].filter(Boolean).join(' + ');
+    const tail = untouched ? `Dis comment tu te sens : elles s’ajustent et ${who} voit ta réponse.` : `${who} voit ta réponse.`;
+    return `Allures allégées de ${week + tired} % de ta VMA sur les blocs principaux (${why}). ${tail}`;
+  }
+  if (untouched) return `Dis comment tu te sens : tes allures s’ajustent et ${who} voit ta réponse.`;
   return `Allures du coach conservées. ${who} voit ta réponse.`;
 };
 
@@ -86,7 +94,7 @@ export function DayForm({ value, plannedWeekType, coachName = 'ton coach', disab
       </View>
 
       <Text variant="small" color="ink">
-        {noteFor(value, coachName)}
+        {noteFor(value, coachName, plannedWeekType)}
       </Text>
     </View>
   );

@@ -24,6 +24,7 @@ const templateRunBlockFields = {
   mode: { type: String, enum: ['distance', 'duration'], default: 'distance' },
   distance: { type: Number, default: null },
   duration: { type: Number, default: null },
+  durationMax: { type: Number, default: null }, // haut de la fourchette de durée, null = durée fixe
   pace: { type: paceConfigSchema, default: () => ({ mode: 'zone', zone: 'endurance' }) },
   repetitions: { type: Number, default: 1, min: 1 },
   description: { type: String, default: '' },
@@ -32,6 +33,7 @@ const templateRunBlockFields = {
   recoveryDuration: { type: String, default: null },
   recoveryPace: { type: paceConfigSchema, default: null },
   recoveryDescription: { type: String, default: '' },
+  skipLastRecovery: { type: Boolean, default: false }, // pas de récup après la dernière répétition
   order: { type: Number, default: 0 }
 };
 

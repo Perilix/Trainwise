@@ -211,6 +211,7 @@ exports.createTemplateFromPlanning = async (req, res) => {
         mode: b.mode,
         distance: b.distance,
         duration: b.duration,
+        durationMax: b.durationMax ?? null,
         pace,
         repetitions: b.repetitions,
         description: b.description,
@@ -219,6 +220,7 @@ exports.createTemplateFromPlanning = async (req, res) => {
         recoveryDuration: b.recoveryDuration,
         recoveryPace,
         recoveryDescription: b.recoveryDescription,
+        skipLastRecovery: Boolean(b.skipLastRecovery),
         order: b.order
       };
       if (b.children && b.children.length) out.children = b.children.map(toTemplateBlock);

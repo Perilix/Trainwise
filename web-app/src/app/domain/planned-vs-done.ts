@@ -6,6 +6,7 @@
 // calme séparément — c'est là que l'athlète lit s'il a tenu ses allures.
 import type { ApiRunBlock, ApiRunBlockStep } from '../core/api-types';
 import { formatDecimal, formatPace, paceToSeconds } from '../core/format';
+import { durationLabel, durationMaxOf, stepMinutes } from './run-blocks';
 import { formatDuration } from './sessions';
 
 export type PhaseSide = {
@@ -45,21 +46,28 @@ const stepsOf = (block: ApiRunBlock): ApiRunBlockStep[] => (block.children?.leng
 const repetitions = (block: ApiRunBlock) => Math.max(1, block.repetitions ?? 1);
 
 const stepLabel = (step: ApiRunBlockStep) =>
-  step.mode === 'duration' ? formatDuration((step.duration ?? 0) * 60) : `${formatDecimal(step.distance ?? 0, (step.distance ?? 0) % 1 ? 1 : 0)} km`;
+  step.mode === 'duration' ? durationLabel(step) : `${formatDecimal(step.distance ?? 0, (step.distance ?? 0) % 1 ? 1 : 0)} km`;
 
 /** Distance (km) et durée (s) d'une phase, répétitions comprises. */
 function phaseTotals(blocks: ApiRunBlock[]) {
   let distanceKm = 0;
   let durationSec = 0;
+  // Bornes de la durée quand une étape est donnée en fourchette (« entre 1 h et 1 h 30 »).
+  let durationMinSec = 0;
+  let durationMaxSec = 0;
   for (const block of blocks) {
     const times = repetitions(block);
     for (const step of stepsOf(block)) {
       const stepTimes = times * Math.max(1, step.repetitions ?? 1);
-      if (step.mode === 'duration') durationSec += (step.duration ?? 0) * 60 * stepTimes;
+      if (step.mode === 'duration') {
+        durationSec += stepMinutes(step) * 60 * stepTimes;
+        durationMinSec += (step.duration ?? 0) * 60 * stepTimes;
+        durationMaxSec += (durationMaxOf(step) ?? step.duration ?? 0) * 60 * stepTimes;
+      }
       else distanceKm += (step.distance ?? 0) * stepTimes;
     }
   }
-  return { distanceKm, durationSec };
+  return { distanceKm, durationSec, durationMinSec, durationMaxSec };
 }
 
 /** Allure de référence : la plus rapide du corps de séance, la moyenne ailleurs. */
@@ -84,8 +92,9 @@ function describeSide(blocks: ApiRunBlock[], role: string): PhaseSide | undefine
     const inner = steps.length === 1 ? stepLabel(steps[0]) : steps.map(stepLabel).join(' + ');
     volume = repetitions(repeated) > 1 ? `${repetitions(repeated)} × ${inner}` : inner;
   } else {
-    const { distanceKm, durationSec } = phaseTotals(blocks);
-    volume = distanceKm > 0 ? `${formatDecimal(distanceKm, distanceKm % 1 ? 1 : 0)} km` : formatDuration(durationSec);
+    const { distanceKm, durationSec, durationMinSec, durationMaxSec } = phaseTotals(blocks);
+    const duration = durationMaxSec > durationMinSec ? `${formatDuration(durationMinSec)} – ${formatDuration(durationMaxSec)}` : formatDuration(durationSec);
+    volume = distanceKm > 0 ? `${formatDecimal(distanceKm, distanceKm % 1 ? 1 : 0)} km` : duration;
   }
 
   const paceSec = phasePace(blocks, role);
@@ -126,7 +135,9 @@ export function comparePhases(planned: ApiRunBlock[], done: ApiRunBlock[]): Phas
         if (Math.abs(gap) >= 0.2) volumeGap = signedKm(gap);
         if (Math.abs(gap) > DISTANCE_TOLERANCE_KM) ok = false;
       } else if (plannedTotals.durationSec > 0 && doneTotals.durationSec > 0) {
-        const gap = doneTotals.durationSec - plannedTotals.durationSec;
+        // Dans la fourchette prévue, il n'y a pas d'écart ; en dehors, on le compte depuis la borne dépassée.
+        const done = doneTotals.durationSec;
+        const gap = done < plannedTotals.durationMinSec ? done - plannedTotals.durationMinSec : done > plannedTotals.durationMaxSec ? done - plannedTotals.durationMaxSec : 0;
         if (Math.abs(gap) >= 60) volumeGap = signedMinutes(gap);
         if (Math.abs(gap) > DURATION_TOLERANCE_MIN * 60) ok = false;
       }

@@ -33,13 +33,15 @@ export function subtypeShort(sport: SportKey, sessionType: string | undefined): 
   return short[sessionType ?? ''] ?? subtypeLabel(sport, sessionType);
 }
 
-/** Couleurs proposées pour une prépa (api/src/constants/weekTypes.js). */
+/** Couleurs proposées pour une prépa : les mêmes que pour un groupe (api/src/constants/weekTypes.js). */
 export const PREPA_COLORS = [
-  { value: 'bleu', label: 'Bleu' },
-  { value: 'orange', label: 'Orange' },
-  { value: 'rose', label: 'Rose' },
-  { value: 'jaune', label: 'Jaune' },
   { value: 'rouge', label: 'Rouge' },
+  { value: 'bleu', label: 'Bleu' },
+  { value: 'vert', label: 'Vert' },
+  { value: 'jaune', label: 'Jaune' },
+  { value: 'orange', label: 'Orange' },
+  { value: 'violet', label: 'Violet' },
+  { value: 'rose', label: 'Rose' },
 ] as const;
 export type PrepaColor = (typeof PREPA_COLORS)[number]['value'];
 

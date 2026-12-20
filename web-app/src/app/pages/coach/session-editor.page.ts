@@ -102,7 +102,7 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
               <label for="type">Type de séance</label>
               <select id="type" class="input" [value]="sessionType()" (change)="sessionType.set(value($event))">
                 @for (option of typeOptions(); track option) {
-                  <option [value]="option">{{ label(option) }}</option>
+                  <option [value]="option" [selected]="option === sessionType()">{{ label(option) }}</option>
                 }
               </select>
             </div>
@@ -295,8 +295,13 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
             <label>Durée (min, ou min:s)</label>
             <input class="input" placeholder="5 ou 1:20" [value]="minutesInput(step.duration)" (change)="patch(step.key, parent, { duration: minutes($event) })" />
           </div>
+          <!-- Fourchette : « entre 1 h et 1 h 30 ». Vide, la durée est fixe. -->
+          <div class="field">
+            <label>Jusqu'à (optionnel)</label>
+            <input class="input" placeholder="ex. 90 pour 1 h 30" [value]="minutesInput(step.durationMax)" (change)="patch(step.key, parent, { durationMax: minutes($event) })" />
+          </div>
         }
-        <div class="field">
+        <div class="field full-row">
           <label>Description</label>
           <input class="input" [value]="step.description ?? ''" (input)="patch(step.key, parent, { description: value($event) })" />
         </div>
@@ -315,7 +320,7 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
             <label>Zone</label>
             <select class="input" [value]="step.paceSource?.zone ?? 'endurance'" (change)="setZone(step.key, parent, value($event))">
               @for (zone of zones; track zone[0]) {
-                <option [value]="zone[0]">{{ zone[1] }}</option>
+                <option [value]="zone[0]" [selected]="zone[0] === (step.paceSource?.zone ?? 'endurance')">{{ zone[1] }}</option>
               }
             </select>
           </div>
@@ -324,16 +329,18 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
             <input class="slider" type="range" min="40" max="130" [value]="percent(step)" (input)="setPercent(step.key, parent, $event)" />
           </div>
           @if (auth.hasFeature('indices-allure')) {
-            <div class="field">
+            <div class="field index-field">
               <label>Indice (calcul d'allure du club)</label>
-              <div class="segmented small-seg" role="radiogroup" aria-label="Indice d'allure">
-                @for (option of indexOptions; track option.label) {
-                  <button type="button" class="seg" role="radio" [class.on]="(step.paceSource?.index ?? null) === option.value" [attr.aria-checked]="(step.paceSource?.index ?? null) === option.value" (click)="setIndex(step.key, parent, option.value)">
-                    {{ option.label }}
-                  </button>
-                }
+              <div class="index-row">
+                <div class="segmented small-seg" role="radiogroup" aria-label="Indice d'allure">
+                  @for (option of indexOptions; track option.label) {
+                    <button type="button" class="seg" role="radio" [class.on]="(step.paceSource?.index ?? null) === option.value" [attr.aria-checked]="(step.paceSource?.index ?? null) === option.value" (click)="setIndex(step.key, parent, option.value)">
+                      {{ option.label }}
+                    </button>
+                  }
+                </div>
+                <span class="caption muted">L'aperçu reste au simple % de VMA ; l'allure exacte est calculée pour chaque athlète à l'assignation.</span>
               </div>
-              <span class="caption muted">L'aperçu reste au simple % de VMA ; l'allure exacte est calculée pour chaque athlète à l'assignation.</span>
             </div>
           }
         } @else {
@@ -387,6 +394,12 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
               <label>Description récup</label>
               <input class="input" [value]="step.recoveryDescription ?? ''" (input)="patch(step.key, parent, { recoveryDescription: value($event) })" />
             </div>
+            @if (canSkipLast(step, parent)) {
+              <label class="check full-row">
+                <input type="checkbox" [checked]="!!step.skipLastRecovery" (change)="patch(step.key, parent, { skipLastRecovery: checked($event) })" />
+                <span class="small">Pas de récup après la dernière répétition</span>
+              </label>
+            }
           </div>
         }
       </div>
@@ -465,6 +478,52 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
         margin-top: 12px;
+      }
+
+      /* Dans une ligne de champs, chaque contrôle occupe la hauteur d'un champ de saisie (48 px) et s'y centre. */
+      .form-grid .segmented {
+        margin-block: 5px;
+      }
+
+      .form-grid .slider {
+        height: 48px;
+        margin: 0;
+      }
+
+      /* Indice d'allure : le sélecteur sur une colonne, son explication à droite. */
+      .index-field,
+      .full-row {
+        grid-column: 1 / -1;
+      }
+
+      .index-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 32px;
+        cursor: pointer;
+      }
+
+      .check input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+        flex-shrink: 0;
+      }
+
+      .index-row .segmented {
+        flex: 0 0 calc((100% - 24px) / 3);
+      }
+
+      .index-row .caption {
+        flex: 1;
+        min-width: 0;
       }
 
       .segmented {
@@ -790,6 +849,20 @@ const RUNNING_TYPES = ['endurance', 'fractionne', 'tempo', 'sortie_longue', 'rec
           height: 40px;
         }
 
+        .form-grid .segmented {
+          margin-block: 1px;
+        }
+
+        .index-row {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 6px;
+        }
+
+        .index-row .segmented {
+          flex: none;
+        }
+
         .col > .card > .spread {
           flex-wrap: wrap;
           gap: 4px 12px;
@@ -1040,6 +1113,17 @@ export class CoachSessionEditorPage {
 
   round1(value: number) {
     return Math.max(8, Math.min(25, Math.round(value * 2) / 2));
+  }
+
+  checked(event: Event) {
+    return (event.target as HTMLInputElement).checked;
+  }
+
+  /** La dernière récup d'une série se retire sur une étape répétée, ou sur la dernière étape d'un bloc « Répéter ». */
+  canSkipLast(step: EditableStep, parent: string | null) {
+    if (!parent) return (step.repetitions ?? 1) > 1;
+    const children = this.blocks().find((block) => block.key === parent)?.children ?? [];
+    return children[children.length - 1]?.key === step.key;
   }
 
   // ---- Modification des blocs ----

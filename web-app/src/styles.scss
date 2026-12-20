@@ -83,16 +83,21 @@
   --swim-ink: #1f7672;
   --sport-on: #ffffff;
   /* Couleurs de prépa dans le planning de l'athlète (pastel, comme les groupes). */
+  /* Mêmes teintes que les groupes (domain/group-colors.ts). */
+  --p-rouge-soft: #fbe4e2;
+  --p-rouge-ink: #b4463d;
   --p-bleu-soft: #e2effa;
   --p-bleu-ink: #2f76ae;
-  --p-orange-soft: #fbe8d8;
-  --p-orange-ink: #a85a26;
-  --p-rose-soft: #fae4ee;
-  --p-rose-ink: #a8477a;
+  --p-vert-soft: #e4f1e6;
+  --p-vert-ink: #41815a;
   --p-jaune-soft: #faf0d8;
-  --p-jaune-ink: #86660f;
-  --p-rouge-soft: #fbe4e2;
-  --p-rouge-ink: #ab3f37;
+  --p-jaune-ink: #96731c;
+  --p-orange-soft: #fbe8d8;
+  --p-orange-ink: #b4662f;
+  --p-violet-soft: #ede6f8;
+  --p-violet-ink: #6f52a8;
+  --p-rose-soft: #fae4ee;
+  --p-rose-ink: #ae5081;
   --sidebar-w: 248px;
   /* Mise en page : marges d'écran, gouttière et barre d'onglets des petits écrans. */
   --page-pad: 32px 40px 40px;
@@ -174,6 +179,10 @@
   --p-jaune-ink: #e9c766;
   --p-rouge-soft: #3b1c1a;
   --p-rouge-ink: #f29d95;
+  --p-vert-soft: #16321f;
+  --p-vert-ink: #8fd3a6;
+  --p-violet-soft: #2a2140;
+  --p-violet-ink: #c3adf0;
   --int-1: #173447;
   --int-2: #1d5577;
   --int-3: #1e80b8;
@@ -535,6 +544,8 @@ a:hover {
 .prepa-c-rose { --p-soft: var(--p-rose-soft); --p-ink: var(--p-rose-ink); }
 .prepa-c-jaune { --p-soft: var(--p-jaune-soft); --p-ink: var(--p-jaune-ink); }
 .prepa-c-rouge { --p-soft: var(--p-rouge-soft); --p-ink: var(--p-rouge-ink); }
+.prepa-c-vert { --p-soft: var(--p-vert-soft); --p-ink: var(--p-vert-ink); }
+.prepa-c-violet { --p-soft: var(--p-violet-soft); --p-ink: var(--p-violet-ink); }
 
 /* Filtre par sport : une pastille à la couleur du sport. */
 .sport-pill {

@@ -41,18 +41,21 @@ function baseSpeed({ percent, vma, index, raceIndexes }) {
 // Seule la fatigue ralentit ; être en forme ne change rien.
 const FATIGUE_DELTA = { '-2': -0.04, '-1': -0.02 };
 
-// Type prévu par le coach × type déclaré par le coureur. Les types absents
-// (Montée en charge, Cycle VMA, Affûtage, et toute semaine prévue en Reprise)
-// n'ont pas de règle : aucun ajustement.
-const WEEK_DELTA = {
-  intensive: { recuperation: -0.02, reprise: -0.04 },
-  recuperation: { intensive: 0.02, reprise: -0.02 }
-};
+// Type de semaine : une semaine de récupération allège de 2 % de la VMA, une
+// reprise de 4 %. Les autres types (Montée en charge, Intensive, Cycle VMA,
+// Affûtage) laissent l'allure du coach telle quelle.
+//
+// C'est la semaine réellement vécue qui compte : celle que le coureur déclare,
+// sinon celle prévue par le coach dans la prépa. Prévu « Reprise » et vécu
+// « Intensive » : l'allègement disparaît. Les écarts entre deux types sont ceux
+// du tableur (intensive → récupération −2 %, → reprise −4 %, récupération →
+// intensive +2 %), exprimés par rapport à l'allure sans allègement.
+const WEEK_DELTA = { recuperation: -0.02, reprise: -0.04 };
 
 /** Ce que le contexte du coureur ajoute à la vitesse, en fraction de la VMA. */
 function contextDelta({ fatigue, plannedWeekType, athleteWeekType } = {}) {
   const tired = FATIGUE_DELTA[String(fatigue)] || 0;
-  const week = WEEK_DELTA[plannedWeekType]?.[athleteWeekType] || 0;
+  const week = WEEK_DELTA[athleteWeekType || plannedWeekType] || 0;
   return tired + week;
 }
 

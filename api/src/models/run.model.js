@@ -136,6 +136,7 @@ const runSchema = new mongoose.Schema({
       mode: String,
       distance: Number,
       duration: Number,
+      durationMax: Number,
       pace: String,
       repetitions: Number,
       description: String,
@@ -144,6 +145,7 @@ const runSchema = new mongoose.Schema({
       recoveryDuration: String,
       recoveryPace: String,
       recoveryDescription: String,
+      skipLastRecovery: Boolean,
       order: Number,
       children: { type: mongoose.Schema.Types.Mixed, default: undefined }
     }],

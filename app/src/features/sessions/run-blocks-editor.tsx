@@ -94,7 +94,7 @@ export function RunBlocksEditor({ blocks, onChange, vma, realized, allowIndex }:
     return Math.max(...steps.map((step) => stepPercent(step) ?? (block.role === 'main' ? 85 : 62)));
   };
 
-  const renderStepFields = (step: EditableStep, onStep: (next: EditableStep) => void, options: { meters: boolean; repeatable: boolean; recovery: boolean }) => (
+  const renderStepFields = (step: EditableStep, onStep: (next: EditableStep) => void, options: { meters: boolean; repeatable: boolean; recovery: boolean; skipLast?: boolean }) => (
     <View style={styles.fields}>
       <Segmented<'distance' | 'duration'>
         options={[
@@ -113,7 +113,17 @@ export function RunBlocksEditor({ blocks, onChange, vma, realized, allowIndex }:
           <DecimalField key={`${step.key}-km`} label="Distance" unit="km" value={step.distance} onChange={(km) => onStep({ ...step, distance: km })} />
         )
       ) : (
-        <DurationField key={`${step.key}-min`} value={step.duration} onChange={(minutes) => onStep({ ...step, duration: minutes })} />
+        <>
+          <DurationField key={`${step.key}-min`} value={step.duration} onChange={(minutes) => onStep({ ...step, duration: minutes })} />
+          {/* Fourchette : « entre 1 h et 1 h 30 ». Vide, la durée est fixe. */}
+          <DurationField
+            key={`${step.key}-max`}
+            label="Jusqu'à (optionnel)"
+            placeholder="ex. 90 pour 1 h 30"
+            value={step.durationMax}
+            onChange={(minutes) => onStep({ ...step, durationMax: minutes })}
+          />
+        </>
       )}
 
       <View style={styles.fieldGroup}>
@@ -217,6 +227,16 @@ export function RunBlocksEditor({ blocks, onChange, vma, realized, allowIndex }:
               />
             )}
             <Field label="Consigne de récupération" placeholder="trot, marche…" value={step.recoveryDescription ?? ''} onChangeText={(recoveryDescription) => onStep({ ...step, recoveryDescription })} />
+            {options.skipLast ? (
+              <View style={styles.alignStart}>
+                <ChoicePill
+                  role="checkbox"
+                  label="Pas de récup après la dernière répétition"
+                  selected={Boolean(step.skipLastRecovery)}
+                  onPress={() => onStep({ ...step, skipLastRecovery: !step.skipLastRecovery })}
+                />
+              </View>
+            ) : null}
           </View>
         ) : (
           <Button
@@ -297,6 +317,7 @@ export function RunBlocksEditor({ blocks, onChange, vma, realized, allowIndex }:
                       meters: isMain && Math.max(1, block.repetitions ?? 1) > 1,
                       repeatable: isMain,
                       recovery: isMain,
+                      skipLast: isMain && Math.max(1, block.repetitions ?? 1) > 1,
                     })
                   )}
 
@@ -331,7 +352,7 @@ export function RunBlocksEditor({ blocks, onChange, vma, realized, allowIndex }:
                         </Pressable>
                         {childOpen ? (
                           <View style={styles.childBody}>
-                            {renderStepFields(child, (next) => updateChild(block.key, child.key, () => next), { meters: true, repeatable: false, recovery: true })}
+                            {renderStepFields(child, (next) => updateChild(block.key, child.key, () => next), { meters: true, repeatable: false, recovery: true, skipLast: childIndex === (block.children?.length ?? 0) - 1 })}
                             <StepActions subject="l’étape" onDelete={() => removeChild(block.key, child.key)} onValidate={() => setExpanded(null)} />
                           </View>
                         ) : null}
@@ -395,12 +416,14 @@ export function DecimalField({ label, value, onChange, unit, integer }: DecimalF
 }
 
 // Durée en minutes, saisie librement : « 5 », « 1:20 », « 1min20 », « 80s ».
-export function DurationField({ value, onChange }: { value: number | null | undefined; onChange: (minutes: number | null) => void }) {
+type DurationFieldProps = { value: number | null | undefined; onChange: (minutes: number | null) => void; label?: string; placeholder?: string };
+
+export function DurationField({ value, onChange, label = 'Durée (min, ou min:s)', placeholder = '5 ou 1:20' }: DurationFieldProps) {
   const [text, setText] = useState(() => minutesInput(value));
   return (
     <Field
-      label="Durée (min, ou min:s)"
-      placeholder="5 ou 1:20"
+      label={label}
+      placeholder={placeholder}
       value={text}
       autoCapitalize="none"
       keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}

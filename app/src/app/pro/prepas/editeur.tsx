@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BackBar, Button, Card, ChoicePill, Field, FormError, Icon, IconButton, Screen, Section, StateView, Text, useToast } from '@/components/ui';
+import { tintOf } from '@/features/coach/group-colors';
 import { useTemplates, type TemplateRow } from '@/features/coach/templates';
-import { DAY_LABELS, DAY_NAMES, PREPA_COLORS, SPORT_FILTERS, WEEK_TYPES, prepaTint, subtypeLabel, type SportKey } from '@/features/prepas/prepas';
+import { DAY_LABELS, DAY_NAMES, PREPA_COLORS, SPORT_FILTERS, WEEK_TYPES, subtypeLabel, type SportKey } from '@/features/prepas/prepas';
 import { SessionTypeCard, SportTile, SubtypeChip } from '@/features/prepas/session-type-card';
 import { templateMeta, usePrepa, usePrepaActions } from '@/features/prepas/queries';
 import type { ApiPrepa, ApiWeekType } from '@/lib/api-types';
@@ -59,7 +60,6 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
   const [description, setDescription] = useState(() => initial?.description ?? '');
   const [color, setColor] = useState<string>(() => initial?.color ?? 'bleu');
   const [sport, setSport] = useState<SportKey | 'all'>('all');
-  const { scheme } = useTheme();
   const { width } = useWindowDimensions();
   const [weeks, setWeeks] = useState<Week[]>(() => (initial ? toDraft(initial) : [emptyWeek(), emptyWeek(), emptyWeek(), emptyWeek()]));
   const [picker, setPicker] = useState<{ week: number; day: number } | null>(null);
@@ -133,7 +133,8 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
           </Text>
           <View accessibilityRole="radiogroup" accessibilityLabel="Couleur dans le planning de l’athlète" style={styles.swatches}>
             {PREPA_COLORS.map((option) => {
-              const tint = prepaTint(option.value, scheme);
+              // Les ronds sont ceux d'un groupe : mêmes teintes, dans les deux thèmes.
+              const tint = tintOf(option.value);
               const on = color === option.value;
               return (
                 <Pressable
@@ -142,8 +143,8 @@ function PrepaForm({ id, initial }: { id?: string; initial: ApiPrepa | null }) {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={option.label}
                   onPress={() => setColor(option.value)}
-                  style={[styles.swatch, { backgroundColor: on ? tint.ink : tint.soft, borderColor: tint.ink }]}>
-                  {on ? <Icon name="check" size={18} color={tint.soft} strokeWidth={3} /> : null}
+                  style={[styles.swatch, { backgroundColor: tint.soft, borderColor: on ? tint.ink : 'transparent' }]}>
+                  {on ? <Icon name="check" size={16} color={tint.ink} strokeWidth={2.5} /> : null}
                 </Pressable>
               );
             })}
@@ -242,8 +243,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   fields: { gap: 12, paddingBottom: 18 },
   colorField: { gap: 8 },
-  swatches: { flexDirection: 'row', gap: 10 },
-  swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  swatch: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   slotText: { flex: 1, gap: 3, alignItems: 'flex-start' },
   sports: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   weeks: { gap: 12 },

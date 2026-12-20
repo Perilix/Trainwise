@@ -224,12 +224,17 @@ export function BlockRow({ block, first }: { block: RunBlockView; first: boolean
           ) : null}
         </View>
         {single ? (
-          <Text variant="h3" style={styles.stepTitle}>
-            {block.repetitions > 1 ? `${block.repetitions} × ` : ''}
-            {single.label}
-            {single.paceLabel ? <Text variant="h3" color="accentInk">{` · ${single.paceLabel}`}</Text> : null}
-            {single.basePaceLabel ? <Text variant="small" color="text3" accessibilityLabel={`Allure du coach : ${single.basePaceLabel}`} style={styles.basePace}>{`  ${single.basePaceLabel}`}</Text> : null}
-          </Text>
+          <>
+            <Text variant="h3" style={styles.stepTitle}>
+              {block.repetitions > 1 ? `${block.repetitions} × ` : ''}
+              {single.label}
+              {single.paceLabel ? <Text variant="h3" color="accentInk">{` · ${single.paceLabel}`}</Text> : null}
+              {single.basePaceLabel ? <Text variant="small" color="text3" accessibilityLabel={`Allure du coach : ${single.basePaceLabel}`} style={styles.basePace}>{`  ${single.basePaceLabel}`}</Text> : null}
+            </Text>
+            {/* Un « Répéter » à une seule étape se lit sur une ligne : sa récup et sa consigne suivent. */}
+            {single.recoveryLabel ? <Text variant="small" style={styles.detail}>{single.recoveryLabel}</Text> : null}
+            {single.note ? <Text variant="small" style={styles.detail}>{single.note}</Text> : null}
+          </>
         ) : (
           <View style={styles.group}>
             {block.repetitions > 1 ? <Text variant="h3">{`${block.repetitions} × la série`}</Text> : null}

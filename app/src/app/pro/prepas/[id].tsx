@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { BackBar, Button, Card, Screen, Section, Stat, StateView, Text, useToast } from '@/components/ui';
-import { PrepaLetter, WeekTypeChip } from '@/features/prepas/prepa-badges';
+import { tintOf } from '@/features/coach/group-colors';
+import { WeekTypeChip } from '@/features/prepas/prepa-badges';
 import { DAY_LABELS, prepaColorLabel } from '@/features/prepas/prepas';
 import { SportTile } from '@/features/prepas/session-type-card';
 import { prepaSummary, sessionCount, templateMeta, usePrepa, usePrepaActions } from '@/features/prepas/queries';
+import type { GroupColor } from '@/lib/api-types';
 import { useTheme } from '@/theme/theme-provider';
 import { layout } from '@/theme/tokens';
 
@@ -59,8 +61,12 @@ export default function PrepaScreen() {
             <Text variant="h1">{prepa.name}</Text>
             {prepa.description ? <Text variant="body2">{prepa.description}</Text> : null}
             <View style={styles.colorRow}>
-              <PrepaLetter label="A" color={prepa.color} size={18} />
-              <Text variant="small">Couleur chez l’athlète : {prepaColorLabel(prepa.color).toLowerCase()}</Text>
+              <Text variant="small">Couleur chez l’athlète</Text>
+              <View
+                accessibilityRole="image"
+                accessibilityLabel={prepaColorLabel(prepa.color)}
+                style={[styles.colorDot, { backgroundColor: tintOf(prepa.color as GroupColor).soft, borderColor: tintOf(prepa.color as GroupColor).ink }]}
+              />
             </View>
             <Card style={styles.stats}>
               <Stat label="Durée" value={String(prepa.weeks.length)} unit="sem." style={styles.flex} />
@@ -121,6 +127,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   head: { gap: 8, paddingBottom: 16 },
   colorRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  colorDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   weeks: { gap: 10 },

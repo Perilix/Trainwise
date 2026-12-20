@@ -6,6 +6,7 @@ import { Avatar, avatarToneFor, Button, Card, Field, FormError, Icon, IconButton
 import { tintOf } from '@/features/coach/group-colors';
 import { InviteCodeCard } from '@/features/coach/invite-code-card';
 import { PlanGroupModal } from '@/features/coach/plan-group-modal';
+import { ResetGroupModal } from '@/features/coach/reset-group-modal';
 import { useCoachActions, useCoachGroups, useCoachHome, useInviteOverview } from '@/features/coach/queries';
 import { ATHLETE_STATUS_STYLE } from '@/features/coach/status';
 import type { CoachAthleteRow, CoachGroup, SubscriptionRequestRow } from '@/features/coach/types';
@@ -27,6 +28,8 @@ export default function CoachHomeScreen() {
   const [search, setSearch] = useState('');
   /** Groupe dont on planifie la séance : la fenêtre s'ouvre dessus. */
   const [planning, setPlanning] = useState<CoachGroup | null>(null);
+  /** Groupe dont on réinitialise le planning sur une période. */
+  const [resetting, setResetting] = useState<CoachGroup | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -167,12 +170,15 @@ export default function CoachHomeScreen() {
               onEdit={() => router.push({ pathname: '/pro/groupe', params: { id: group.id } })}
               onMessage={() => router.push({ pathname: '/pro/groupe-discussion', params: { id: group.id, nom: group.name } })}
               onPlan={() => setPlanning(group)}
+              onReset={() => setResetting(group)}
             />
           ))}
           <Pressable accessibilityRole="button" onPress={() => router.push('/pro/groupe')} style={styles.newGroupWrap}>
             <NewGroupCard />
           </Pressable>
           <PlanGroupModal group={planning} onClose={() => setPlanning(null)} />
+          {/* Monté à l'ouverture : la période repart d'aujourd'hui à chaque fois. */}
+          {resetting ? <ResetGroupModal group={resetting} onClose={() => setResetting(null)} /> : null}
         </Section>
       )}
     </Screen>
@@ -185,12 +191,14 @@ function GroupCard({
   onEdit,
   onMessage,
   onPlan,
+  onReset,
 }: {
   group: CoachGroup;
   onOpen: () => void;
   onEdit: () => void;
   onMessage: () => void;
   onPlan: () => void;
+  onReset: () => void;
 }) {
   const { colors } = useTheme();
   const tint = tintOf(group.color);
@@ -234,6 +242,7 @@ function GroupCard({
         <Button label="Message" variant="secondary" size="sm" icon="message" disabled={!group.athletes.length} onPress={onMessage} style={styles.flex} />
         <Button label="Planifier" variant="secondary" size="sm" icon="calendar" disabled={!group.athletes.length} onPress={onPlan} style={styles.flex} />
       </View>
+      <Button label="Supprimer des séances" variant="danger" size="sm" icon="trash" fullWidth disabled={!group.athletes.length} onPress={onReset} style={styles.groupFoot} />
     </Card>
   );
 }
@@ -343,6 +352,7 @@ const styles = StyleSheet.create({
   groupHint: { marginTop: 4, marginBottom: 12 },
   groupCard: { gap: 14, marginBottom: 12 },
   groupActions: { flexDirection: 'row', gap: 8 },
+  groupFoot: { marginTop: -6, marginBottom: -6 },
   groupTile: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   members: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   more: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

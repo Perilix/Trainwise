@@ -1,7 +1,6 @@
 const axios = require('axios');
 const { WEEK_TYPES } = require('../constants/weekTypes');
-const { contextDelta } = require('../services/clubPace');
-const { shiftPace } = require('../services/paceResolver');
+const { applyContext } = require('../services/paceResolver');
 const PlannedRun = require('../models/plannedRun.model');
 const { recordFeeling } = require('../services/feelingAlert.service');
 const Run = require('../models/run.model');
@@ -209,21 +208,7 @@ exports.updateContext = async (req, res) => {
     }
     const weekType = WEEK_TYPES.includes(req.body.weekType) ? req.body.weekType : null;
 
-    const delta = contextDelta({ fatigue, plannedWeekType: plannedRun.prepa?.weekType, athleteWeekType: weekType });
-
-    const adjust = (block) => {
-      const vma = block.paceSource?.resolvedFromVma;
-      const adjustable = block.role === 'main' && vma && block.paceSource?.mode && block.paceSource.mode !== 'absolute' && !block.paceSource.overridden;
-      if (adjustable && (block.basePace || block.pace)) {
-        if (!block.basePace) block.basePace = block.pace;
-        block.pace = shiftPace(block.basePace, delta * vma);
-      }
-      (block.children || []).forEach(adjust);
-    };
-    plannedRun.runBlocks.forEach(adjust);
-
-    const main = plannedRun.runBlocks.find((block) => block.role === 'main');
-    if (main?.pace) plannedRun.targetPace = main.pace;
+    applyContext(plannedRun, { fatigue, plannedWeekType: plannedRun.prepa?.weekType, athleteWeekType: weekType });
 
     plannedRun.context = { fatigue, weekType, updatedAt: new Date() };
     await plannedRun.save();

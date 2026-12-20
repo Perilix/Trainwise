@@ -189,7 +189,7 @@ const LEGEND = [
               @if (selectedSession(); as session) {
                 <div class="chips">
                   @if (session.prepa; as prepa) {
-                    <span class="chip"><span class="prepa-letter sm">{{ prepa.label }}</span>{{ prepa.name }}@if (prepa.week) { · S{{ prepa.week }} }</span>
+                    <span class="chip chip-clip" [title]="prepa.name"><span class="prepa-letter sm">{{ prepa.label }}</span><span class="clip">{{ prepa.name }}</span>@if (prepa.week) {<span class="keep"> · S{{ prepa.week }}</span>}</span>
                     @if (prepa.weekType) {
                       <span class="wt" [class]="'wt wt-' + weekTone(prepa.weekType)">{{ weekLabel(prepa.weekType) }}</span>
                     }
@@ -578,6 +578,24 @@ const LEGEND = [
         gap: 6px;
         margin-top: 16px;
         flex-wrap: wrap;
+        min-width: 0;
+      }
+
+      /* Nom de prépa long : il se coupe dans la carte au lieu d'en sortir. */
+      .chip-clip {
+        max-width: 100%;
+        min-width: 0;
+      }
+
+      .chip-clip .clip {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+
+      .chip-clip .keep,
+      .chip-clip .prepa-letter {
+        flex-shrink: 0;
       }
 
       .title {

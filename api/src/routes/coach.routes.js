@@ -41,6 +41,7 @@ router.get('/groups', groupController.listGroups);
 router.post('/groups', groupController.createGroup);
 router.patch('/groups/:id', groupController.updateGroup);
 router.post('/groups/:id/conversation', groupController.openConversation);
+router.post('/groups/:id/planning/reset', groupController.resetGroupPlanning);
 router.delete('/groups/:id', groupController.deleteGroup);
 
 router.get('/stats', coachController.getCoachStats);
