@@ -13,6 +13,7 @@ import type {
   ApiRunBlock,
   ApiStrengthSession,
   ApiStrengthSessionDetail,
+  ApiGarminStatus,
   ApiIntervalsStatus,
   ApiStravaStatus,
   ApiUser,
@@ -369,6 +370,24 @@ export class AthleteService {
 
   disconnectIntervals() {
     return this.api.delete('/api/intervals/disconnect');
+  }
+
+  /** Liaison directe Garmin Connect. `null` si l'API ne répond pas. */
+  garminStatus$() {
+    return this.api.getOr<ApiGarminStatus | null>('/api/garmin/status', null);
+  }
+
+  garminAuthUrl$(returnTo: string) {
+    return this.api.get<{ authUrl: string }>('/api/garmin/auth-url', { returnTo });
+  }
+
+  /** Renvoie tout de suite les séances à venir dans le calendrier Garmin. */
+  syncGarmin() {
+    return this.api.post<{ sent: number; removed: number; failed: number; total: number }>('/api/garmin/sync');
+  }
+
+  disconnectGarmin() {
+    return this.api.delete('/api/garmin/disconnect');
   }
 
   markNotificationRead(id: string) {

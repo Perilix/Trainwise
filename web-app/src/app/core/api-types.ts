@@ -546,6 +546,25 @@ export type ApiIntervalsStatus = {
   windowDays: number;
 };
 
+/** Liaison directe Garmin Connect : séances envoyées sur la montre, sorties reçues sans passer par Strava. */
+export type ApiGarminStatus = {
+  /** Faux tant que les identifiants Garmin ne sont pas posés sur le serveur : le connecteur reste dans « Bientôt ». */
+  available: boolean;
+  connected: boolean;
+  connectedAt: string | null;
+  lastSyncAt: string | null;
+  /** Garmin a refusé le jeton : l'athlète doit relier son compte à nouveau. */
+  needsReconnect: boolean;
+  /** Séances à venir actuellement présentes dans le calendrier Garmin. */
+  sessions: number;
+  windowDays: number;
+  /** Droits accordés par l'athlète chez Garmin : envoi des séances, lecture des sorties. */
+  workouts: boolean;
+  activities: boolean;
+  /** Strava est aussi relié : les sorties viennent de Garmin, Strava ne reçoit plus que la description de la séance. */
+  stravaLinked: boolean;
+};
+
 export type ApiNotification = {
   _id: string;
   type: string;

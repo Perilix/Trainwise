@@ -3,6 +3,7 @@ import { Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { BackBar, Button, Card, Chip, Icon, Screen, Section, StateView, Text, type IconName } from '@/components/ui';
 import { useAthleteActions, useAthleteProfile, type StravaImportResult } from '@/features/athlete/queries';
+import { garminHow, garminSummary, useGarminLink } from '@/features/athlete/garmin';
 import { intervalsSummary, useIntervalsLink } from '@/features/athlete/intervals';
 import { StravaImportModal } from '@/features/athlete/strava-import-modal';
 import { useTheme } from '@/theme/theme-provider';
@@ -32,18 +33,40 @@ export default function ConnectorsScreen() {
   const intervals = useIntervalsLink();
   const [watchBusy, setWatchBusy] = useState(false);
 
-  /** Enchaîne une action Intervals.icu en bloquant les boutons, avec un message à la fin. */
-  const watchAction = async (action: () => Promise<string | null>, failure: string) => {
-    setWatchBusy(true);
+  const garmin = useGarminLink();
+  const [garminBusy, setGarminBusy] = useState(false);
+
+  /** Enchaîne une action de montre en bloquant ses boutons, avec un message à la fin. */
+  const linkAction = async (title: string, setBusyFlag: (busy: boolean) => void, action: () => Promise<string | null>, failure: string) => {
+    setBusyFlag(true);
     try {
       const message = await action();
-      if (message) Alert.alert('Intervals.icu', message);
+      if (message) Alert.alert(title, message);
     } catch (reason) {
-      Alert.alert('Intervals.icu', reason instanceof Error ? reason.message : failure);
+      Alert.alert(title, reason instanceof Error ? reason.message : failure);
     } finally {
-      setWatchBusy(false);
+      setBusyFlag(false);
     }
   };
+  const watchAction = (action: () => Promise<string | null>, failure: string) => linkAction('Intervals.icu', setWatchBusy, action, failure);
+  const garminAction = (action: () => Promise<string | null>, failure: string) => linkAction('Garmin', setGarminBusy, action, failure);
+
+  const linkGarmin = () =>
+    garminAction(async () => ((await garmin.connect()) ? 'Ton compte est relié : tes séances à venir partent sur ta montre.' : null), 'Connexion impossible.');
+
+  const sendGarmin = () =>
+    garminAction(async () => {
+      const { total, failed } = await garmin.sync();
+      if (!total) return 'Aucune séance à venir à envoyer.';
+      if (failed) return failed === 1 ? 'Une séance n’a pas été acceptée par Garmin, les autres sont envoyées.' : `${failed} séances n’ont pas été acceptées par Garmin, les autres sont envoyées.`;
+      return 'Séances envoyées. Synchronise ta montre pour les récupérer.';
+    }, 'Envoi impossible.');
+
+  const unlinkGarmin = () =>
+    Alert.alert('Délier Garmin', 'Tes séances ne partiront plus sur ta montre et tes sorties ne seront plus importées. Les séances à venir seront retirées de ton calendrier Garmin.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Délier', style: 'destructive', onPress: () => void garminAction(async () => (await garmin.disconnect(), null), 'Déconnexion impossible.') },
+    ]);
 
   const linkIntervals = () =>
     watchAction(async () => ((await intervals.connect()) ? 'Ton compte est relié : tes séances à venir partent sur ta montre.' : null), 'Connexion impossible.');
@@ -110,6 +133,9 @@ export default function ConnectorsScreen() {
   const connected = profile.strava.connected;
   const watch = intervals.link;
   const watchLinked = Boolean(watch?.connected && !watch.needsReconnect);
+  const garminLink = garmin.link;
+  const garminLinked = Boolean(garminLink?.connected && !garminLink.needsReconnect);
+  const soon = garminLink ? SOON.filter((connector) => connector.id !== 'garmin') : SOON;
 
   return (
     <Screen>
@@ -154,11 +180,67 @@ export default function ConnectorsScreen() {
         </Card>
       </Section>
 
-      {watch ? (
+      {garminLink ? (
         <Section style={styles.tight}>
           <Text variant="sectionTitle" style={styles.groupTitle}>
             Sur ta montre
           </Text>
+          <Card style={styles.card}>
+            <View style={styles.row}>
+              <View style={[styles.tile, { backgroundColor: colors.accentSoft }]}>
+                <Icon name="watch" size={22} color={colors.accentInk} strokeWidth={2} />
+              </View>
+              <View style={styles.flex}>
+                <Text variant="h3">Garmin Connect</Text>
+                <Text variant="small">Forerunner, Fenix, Venu, Edge</Text>
+              </View>
+              {garminLinked ? <Chip label="Connecté" tone="success" icon="check" /> : <Chip label={garminLink.needsReconnect ? 'À relier' : 'Non connecté'} />}
+            </View>
+
+            {garminLinked ? (
+              <>
+                <View style={[styles.status, { borderTopColor: colors.border }]}>
+                  <View style={[styles.dot, { backgroundColor: garminLink.workouts ? colors.success : colors.text3 }]} />
+                  <Text variant="small" style={styles.flex}>
+                    {garminSummary(garminLink)}
+                  </Text>
+                </View>
+                <Text variant="small">{garminHow(garminLink)}</Text>
+                <View style={styles.actions}>
+                  <Button label="Délier" variant="secondary" disabled={garminBusy} onPress={unlinkGarmin} style={styles.flex} />
+                  {garminLink.workouts ? (
+                    <Button label={garminBusy ? 'Envoi…' : 'Envoyer'} icon="send" disabled={garminBusy} onPress={sendGarmin} style={styles.flex} />
+                  ) : null}
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={[styles.steps, { borderTopColor: colors.border }]}>
+                  <Text variant="small">
+                    {garminLink.needsReconnect
+                      ? 'Garmin a coupé l’accès : relie ton compte pour que tes séances repartent sur ta montre.'
+                      : 'Tes séances arrivent sur ta montre, étape par étape, et tes sorties reviennent ici toutes seules.'}
+                  </Text>
+                </View>
+                <Button
+                  label={garminBusy ? 'Connexion…' : garminLink.needsReconnect ? 'Relier Garmin' : 'Connecter Garmin'}
+                  fullWidth
+                  disabled={garminBusy}
+                  onPress={linkGarmin}
+                />
+              </>
+            )}
+          </Card>
+        </Section>
+      ) : null}
+
+      {watch ? (
+        <Section style={styles.tight}>
+          {garminLink ? null : (
+            <Text variant="sectionTitle" style={styles.groupTitle}>
+              Sur ta montre
+            </Text>
+          )}
           <Card style={styles.card}>
             <View style={styles.row}>
               <View style={[styles.tile, { backgroundColor: colors.accentSoft }]}>
@@ -224,7 +306,7 @@ export default function ConnectorsScreen() {
           Bientôt
         </Text>
         <Card padding={0}>
-          {SOON.map((connector, index) => (
+          {soon.map((connector, index) => (
             <View key={connector.id} style={[styles.soonRow, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
               <View style={[styles.tile, { backgroundColor: colors.subtle }]}>
                 <Icon name={connector.icon} size={20} color={colors.text3} />
@@ -238,7 +320,7 @@ export default function ConnectorsScreen() {
           ))}
         </Card>
         <Text variant="caption" style={styles.note}>
-          En attendant, les séances d’une montre Garmin, Polar, COROS ou Suunto arrivent déjà dans Trainwise si elles se synchronisent avec Strava.
+          En attendant, les séances d’une montre {garminLink ? '' : 'Garmin, '}Polar, COROS ou Suunto arrivent déjà dans Trainwise si elles se synchronisent avec Strava.
         </Text>
       </Section>
     </Screen>

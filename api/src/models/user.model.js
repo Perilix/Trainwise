@@ -351,6 +351,32 @@ const userSchema = new mongoose.Schema({
       default: undefined
     }
   },
+  // Liaison directe Garmin Connect : séances envoyées sur la montre, sorties reçues
+  // (voir services/garmin.service.js et garminActivity.service.js).
+  garmin: {
+    userId: { type: String, default: null }, // identifiant Garmin de l'athlète
+    accessToken: { type: String, select: false },
+    refreshToken: { type: String, select: false },
+    expiresAt: { type: Number, default: null }, // secondes Unix, marge déduite
+    refreshExpiresAt: { type: Number, default: null },
+    // Droits accordés par l'athlète : WORKOUT_IMPORT (séances), ACTIVITY_EXPORT (sorties).
+    permissions: { type: [String], default: undefined },
+    connectedAt: { type: Date, default: null },
+    lastSyncAt: { type: Date, default: null },
+    lastError: { type: String, default: null },
+    needsReconnect: { type: Boolean, default: false },
+    ownerId: { type: Number, default: null }, // propriétaire des séances côté Garmin, exigé pour les modifier
+    // Sorties Strava vues avant leur double Garmin (voir handleGarminTwin, strava.controller.js).
+    stravaTwins: { type: [{ _id: false, id: Number, kind: String, start: Date }], select: false, default: undefined },
+    // Autorisation en cours (PKCE) : le vérificateur attend le retour de Garmin.
+    pending: { type: mongoose.Schema.Types.Mixed, select: false, default: undefined },
+    // Ce qui a déjà été envoyé, pour ne renvoyer que ce qui change et retirer ce qui disparaît.
+    pushed: {
+      type: [{ _id: false, plannedId: String, day: String, hash: String, workoutId: Number, scheduleId: Number, failed: Boolean }],
+      select: false,
+      default: undefined
+    }
+  },
   // Push notifications
   pushToken: {
     type: String,
@@ -402,5 +428,6 @@ userSchema.methods.comparePassword = async function(candidatePassword) {
 
 // Index pour le ciblage des relances automatiques (cron de ré-engagement)
 userSchema.index({ lastActivityAt: 1 });
+userSchema.index({ 'garmin.userId': 1 }, { sparse: true });
 
 module.exports = mongoose.model('User', userSchema);

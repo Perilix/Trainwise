@@ -276,18 +276,20 @@ plannedRunSchema.index({ user: 1, date: 1 });
 plannedRunSchema.index({ user: 1, status: 1 });
 plannedRunSchema.index({ user: 1, 'prepa.assignment': 1 });
 
-// ──────────────── Synchronisation Intervals.icu ────────────────
+// ──────────────── Synchronisation des montres (Intervals.icu, Garmin) ────────────────
 // Les séances sont écrites depuis une dizaine d'endroits (coach, prépas, modèles, IA,
 // suppression groupée, fusion avec une sortie…). Plutôt que de prévenir Intervals à
 // chacun, toute écriture signale ici l'athlète concerné ; le service regroupe les
 // signaux et réconcilie son calendrier. Sans identifiants Intervals, rien ne se passe.
+// La liaison directe Garmin reçoit les mêmes signaux (services/garmin.service.js).
 const intervals = () => require('../services/intervalsSync.service');
+const garmin = () => require('../services/garmin.service');
 const notifyIntervals = (userIds) => {
   try {
-    const service = intervals();
-    [].concat(userIds || []).forEach((id) => id && service.schedule(id));
+    const services = [intervals(), garmin()];
+    [].concat(userIds || []).forEach((id) => id && services.forEach((service) => service.schedule(id)));
   } catch (error) {
-    console.error('[Intervals] signal:', error.message);
+    console.error('[Montres] signal:', error.message);
   }
 };
 
@@ -300,7 +302,7 @@ plannedRunSchema.post('deleteOne', { document: true, query: false }, (doc) => no
 const QUERY_WRITES = ['updateOne', 'updateMany', 'findOneAndUpdate', 'findOneAndDelete', 'findOneAndReplace', 'replaceOne', 'deleteOne', 'deleteMany'];
 plannedRunSchema.pre(QUERY_WRITES, { document: false, query: true }, async function () {
   try {
-    if (!intervals().isConfigured()) return;
+    if (!intervals().isConfigured() && !garmin().isConfigured()) return;
     this._intervalsUsers = await this.model.distinct('user', this.getFilter());
   } catch (error) {
     console.error('[Intervals] signal:', error.message);

@@ -1,5 +1,6 @@
 const cron = require('node-cron');
 const { syncAll } = require('../services/intervalsSync.service');
+const garmin = require('../services/garmin.service');
 
 const TIMEZONE = process.env.REENGAGEMENT_TZ || 'Europe/Paris';
 // 4h : chaque nuit, une nouvelle journée entre dans la fenêtre envoyée à Intervals.icu,
@@ -12,6 +13,12 @@ function start() {
       await syncAll();
     } catch (e) {
       console.error('[Intervals] erreur run quotidien:', e);
+    }
+    // Même fenêtre glissante pour les athlètes reliés directement à Garmin.
+    try {
+      await garmin.syncAll();
+    } catch (e) {
+      console.error('[Garmin] erreur run quotidien:', e);
     }
   }, { timezone: TIMEZONE });
 }
