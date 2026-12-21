@@ -84,6 +84,18 @@ const runSchema = new mongoose.Schema({
     index: true
   },
 
+  // Sortie reçue directement de Garmin Connect (sans passer par Strava)
+  garminActivityId: {
+    type: Number,
+    default: null,
+    sparse: true,
+    index: true
+  },
+
+  // La même sortie existe aussi sur Strava : on ne l'importe pas deux fois, mais c'est
+  // là que s'écrit la description (séance du coach, séries réalisées).
+  stravaTwinId: { type: Number, default: null },
+
   // Suggestion de match avec une séance planifiée (proposée à l'import Strava).
   // Tant que non null et matchDismissed=false, un bandeau de confirmation s'affiche côté UI.
   pendingPlannedMatch: {

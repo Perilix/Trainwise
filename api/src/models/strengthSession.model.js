@@ -123,6 +123,16 @@ const strengthSessionSchema = new mongoose.Schema({
     default: null
   },
 
+  // Import direct Garmin Connect
+  garminActivityId: {
+    type: Number,
+    default: null
+  },
+
+  // La même sortie existe aussi sur Strava : on ne l'importe pas deux fois, mais c'est
+  // là que s'écrit la description (séance du coach, séries réalisées).
+  stravaTwinId: { type: Number, default: null },
+
   // true si importée automatiquement (webhook Strava) et pas encore relue par
   // l'athlète (popup ressenti/match au prochain lancement de l'app)
   needsReview: {

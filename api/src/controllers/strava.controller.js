@@ -473,9 +473,44 @@ const writePlannedSessionToStrava = async (activityId, accessToken, planned, exi
 // ── Import d'une activité course (utilisé par la sync manuelle ET le webhook) ──
 // `activity` peut être un summary (liste d'activités) ou un détail complet ;
 // si `prefetchedDetail` n'est pas fourni, le détail est récupéré auprès de l'API.
+// ── Garmin relié : il devient la source des sorties ──
+// Les chiffres de la montre (distance, allure, tours) sont plus justes que ceux de
+// Strava. Dès qu'un athlète a relié Garmin, ses nouvelles sorties viennent de là ;
+// Strava ne sert plus qu'à l'historique d'avant la liaison, et à recevoir la
+// description de la séance du coach.
+const garminOwns = async (userId, activity) => {
+  const user = await User.findById(userId).select('garmin.userId garmin.connectedAt garmin.permissions').lean();
+  const link = user?.garmin;
+  if (!link?.userId || !link.connectedAt) return false;
+  if (link.permissions?.length && !link.permissions.includes('ACTIVITY_EXPORT')) return false;
+  return new Date(activity.start_date).getTime() >= new Date(link.connectedAt).getTime();
+};
+
+const TWIN_WINDOW_MS = 10 * 60 * 1000;
+const twinDates = (start) => ({ $gte: new Date(start.getTime() - TWIN_WINDOW_MS), $lte: new Date(start.getTime() + TWIN_WINDOW_MS) });
+
+// La même sortie arrive aussi par Strava : on ne l'importe pas, mais on y écrit la
+// séance prévue, et on retient son identifiant pour les annotations suivantes
+// (rapprochement confirmé par l'athlète, séries de renforcement saisies).
+const handleGarminTwin = async (user, detail, accessToken) => {
+  const type = getActivityType(detail);
+  const kind = STRAVA_RUN_TYPES.includes(type) ? 'running' : STRAVA_STRENGTH_TYPES.includes(type) ? 'strength' : null;
+  if (!kind) return;
+  const start = new Date(detail.start_date);
+  const Model = kind === 'running' ? Run : StrengthSession;
+  const twin = await Model.findOneAndUpdate({ user: user._id, garminActivityId: { $ne: null }, date: twinDates(start) }, { $set: { stravaTwinId: detail.id } });
+  if (!twin) {
+    // Garmin n'a pas encore envoyé la sortie : elle retrouvera son double à son arrivée.
+    await User.updateOne({ _id: user._id }, { $push: { 'garmin.stravaTwins': { $each: [{ id: detail.id, kind, start }], $slice: -20 } } });
+  }
+  const candidates = await findPlannedMatches(user._id, start, kind);
+  if (candidates[0]) await writePlannedSessionToStrava(detail.id, accessToken, await withExerciseNames(candidates[0]), detail.description || '');
+};
+
 const importRunActivity = async (userId, activity, accessToken, fullUser, prefetchedDetail = null) => {
   const existing = await Run.findOne({ user: userId, stravaActivityId: activity.id });
   if (existing) return { status: 'skipped', run: existing };
+  if (await garminOwns(userId, activity)) return { status: 'skipped', garmin: true };
 
   let description = '';
   let polyline = activity.map?.summary_polyline || null;
@@ -558,6 +593,7 @@ const importRunActivity = async (userId, activity, accessToken, fullUser, prefet
 const importStrengthActivity = async (userId, activity, accessToken, prefetchedDetail = null) => {
   const existing = await StrengthSession.findOne({ user: userId, stravaActivityId: activity.id });
   if (existing) return { status: 'skipped', session: existing };
+  if (await garminOwns(userId, activity)) return { status: 'skipped', garmin: true };
 
   let description = prefetchedDetail?.description || '';
   if (!prefetchedDetail) {
@@ -601,6 +637,7 @@ const importStrengthActivity = async (userId, activity, accessToken, prefetchedD
 const upsertOtherActivity = async (userId, activity, accessToken, prefetchedDetail = null) => {
   const existing = await OtherActivity.exists({ user: userId, stravaActivityId: activity.id });
   if (existing && !prefetchedDetail) return { status: 'skipped' };
+  if (!existing && (await garminOwns(userId, activity))) return { status: 'skipped', garmin: true };
 
   let detail = prefetchedDetail;
   if (!detail) {
@@ -1268,6 +1305,16 @@ const processWebhookEvent = async (event) => {
 
   const activityType = getActivityType(detail);
 
+  // Garmin relié : la sortie arrive de la montre, Strava n'en reçoit que la description.
+  const known =
+    (await Run.exists({ user: user._id, stravaActivityId: object_id })) ||
+    (await StrengthSession.exists({ user: user._id, stravaActivityId: object_id })) ||
+    (await OtherActivity.exists({ user: user._id, stravaActivityId: object_id }));
+  if (!known && (await garminOwns(user._id, detail))) {
+    if (aspect_type === 'create') await handleGarminTwin(user, detail, accessToken);
+    return;
+  }
+
   // Sport corrigé sur Strava (un vélo qui était en fait une course) : l'ancien miroir disparaît.
   if (!isOtherSportType(activityType)) {
     const other = await OtherActivity.findOneAndDelete({ user: user._id, stravaActivityId: object_id });
@@ -1369,6 +1416,8 @@ exports.rebuildRunBlocks = async (req, res) => {
 
 // Exporté pour les tests / déclenchement manuel
 exports.processWebhookEvent = processWebhookEvent;
+// Réutilisé par l'import direct Garmin (services/garminActivity.service.js).
+exports.linkPlannedOtherSport = linkPlannedOtherSport;
 
 /**
  * Écrit la séance du coach dans la description de l'activité Strava.
@@ -1386,7 +1435,9 @@ exports.processWebhookEvent = processWebhookEvent;
  * bloc posé alors est donc remplacé par celui-ci.
  */
 exports.annotateStrengthSession = async (userId, session) => {
-  if (!session?.stravaActivityId) return;
+  // Sortie venue de Garmin : son double Strava reçoit la description.
+  const stravaId = session?.stravaActivityId || session?.stravaTwinId;
+  if (!stravaId) return;
   const block = buildStrengthSessionDescription(session);
   if (!block) return;
   try {
@@ -1394,10 +1445,10 @@ exports.annotateStrengthSession = async (userId, session) => {
     if (!user?.strava?.accessToken) return;
 
     const accessToken = await refreshTokenIfNeeded(user);
-    const detail = await axios.get(`${STRAVA_API_URL}/activities/${session.stravaActivityId}`, {
+    const detail = await axios.get(`${STRAVA_API_URL}/activities/${stravaId}`, {
       headers: { Authorization: `Bearer ${accessToken}` }
     });
-    await writeBlockToStrava(session.stravaActivityId, accessToken, block, detail.data.description || '', { replace: true });
+    await writeBlockToStrava(stravaId, accessToken, block, detail.data.description || '', { replace: true });
   } catch (e) {
     console.error(`[Strava] annotation de la séance muscu ${session._id} impossible :`, e.response?.status || e.message);
   }

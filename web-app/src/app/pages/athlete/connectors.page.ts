@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import type { ApiGarminStatus } from '../../core/api-types';
 import { load } from '../../core/load';
 import { ToastService } from '../../core/toast.service';
 import { AthleteService } from '../../data/athlete.service';
@@ -79,9 +80,61 @@ const SOON: Connector[] = [
               }
             </div>
 
+            @if (garminLink(); as link) {
+              <span class="overline second">Sur ta montre</span>
+              <div class="card card-pad">
+                <div class="row">
+                  <span class="tile watch"><tw-icon name="watch" [size]="22" [strokeWidth]="2" /></span>
+                  <div class="stack grow">
+                    <span class="h3">Garmin Connect</span>
+                    <span class="small muted">Forerunner, Fenix, Venu, Edge</span>
+                  </div>
+                  @if (link.connected && !link.needsReconnect) {
+                    <span class="chip chip-done"><tw-icon name="check" [size]="13" [strokeWidth]="2" />Connecté</span>
+                  } @else if (link.needsReconnect) {
+                    <span class="chip">À relier</span>
+                  } @else {
+                    <span class="chip">Non connecté</span>
+                  }
+                </div>
+
+                @if (link.connected && !link.needsReconnect) {
+                  <div class="status">
+                    <span class="dot" [style.background]="link.workouts ? 'var(--success)' : 'var(--text3)'"></span>
+                    <span class="small muted grow">{{ garminLabel(link) }}</span>
+                  </div>
+                  <p class="small muted how">{{ garminHow(link) }}</p>
+                  <div class="pair-actions">
+                    <button class="btn btn-ghost grow" type="button" [disabled]="garminBusy()" (click)="disconnectGarmin()">Délier</button>
+                    @if (link.workouts) {
+                      <button class="btn btn-primary grow" type="button" [disabled]="garminBusy()" (click)="syncGarmin()">
+                        {{ garminBusy() ? 'Envoi…' : 'Envoyer maintenant' }}
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <div class="status">
+                    <span class="dot" [style.background]="link.needsReconnect ? 'var(--warning, var(--text3))' : 'var(--text3)'"></span>
+                    <span class="small muted grow">
+                      {{
+                        link.needsReconnect
+                          ? "Garmin a coupé l'accès : relie ton compte pour que tes séances repartent sur ta montre."
+                          : 'Tes séances arrivent sur ta montre, étape par étape, et tes sorties reviennent ici toutes seules.'
+                      }}
+                    </span>
+                  </div>
+                  <button class="btn btn-primary btn-block" type="button" [disabled]="garminBusy()" (click)="connectGarmin()">
+                    {{ garminBusy() ? 'Connexion…' : link.needsReconnect ? 'Relier Garmin' : 'Connecter Garmin' }}
+                  </button>
+                }
+              </div>
+            }
+
             @if (intervals.data(); as link) {
               @if (link.available) {
-                <span class="overline second">Sur ta montre</span>
+                @if (!garminLink()) {
+                  <span class="overline second">Sur ta montre</span>
+                }
                 <div class="card card-pad">
                   <div class="row">
                     <span class="tile watch"><tw-icon name="watch" [size]="22" [strokeWidth]="2" /></span>
@@ -138,7 +191,7 @@ const SOON: Connector[] = [
           <section class="group">
             <span class="overline">Bientôt</span>
             <div class="card soon">
-              @for (connector of soon; track connector.id) {
+              @for (connector of soonList(); track connector.id) {
                 <div class="soon-row">
                   <span class="tile"><tw-icon [name]="connector.icon" [size]="20" /></span>
                   <div class="stack grow">
@@ -150,7 +203,8 @@ const SOON: Connector[] = [
               }
             </div>
             <p class="caption muted note">
-              En attendant, les séances d'une montre Garmin, Polar, COROS ou Suunto arrivent déjà dans Trainwise si elles se synchronisent avec Strava.
+              En attendant, les séances d'une montre {{ garminLink() ? '' : 'Garmin, ' }}Polar, COROS ou Suunto arrivent déjà dans Trainwise si elles se synchronisent
+              avec Strava.
             </p>
           </section>
         </div>
@@ -300,8 +354,16 @@ export class AthleteConnectorsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  readonly soon = SOON;
   readonly busy = signal(false);
+
+  /** Garmin Connect en direct. Reste dans « Bientôt » tant que le serveur ne l'annonce pas disponible. */
+  readonly garminBusy = signal(false);
+  readonly garmin = load(() => this.athlete.garminStatus$());
+  readonly garminLink = computed(() => {
+    const link = this.garmin.data();
+    return link?.available ? link : null;
+  });
+  readonly soonList = computed(() => (this.garminLink() ? SOON.filter((connector) => connector.id !== 'garmin') : SOON));
 
   readonly strava = load(() => this.athlete.stravaStatus$());
 
@@ -312,11 +374,85 @@ export class AthleteConnectorsPage {
   constructor() {
     // Retour de l'autorisation Intervals.icu : on confirme, puis on nettoie l'adresse.
     const outcome = this.route.snapshot.queryParamMap.get('intervals');
+    const garminOutcome = this.route.snapshot.queryParamMap.get('garmin');
+    if (garminOutcome) {
+      if (garminOutcome === 'success') this.toast.success('Garmin est relié : tes séances à venir partent sur ta montre.');
+      else this.toast.error("La liaison avec Garmin n'a pas abouti.");
+      void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    }
     if (outcome) {
       if (outcome === 'success') this.toast.success('Intervals.icu est relié : tes séances à venir partent sur ta montre.');
       else this.toast.error("La liaison avec Intervals.icu n'a pas abouti.");
       void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
+  }
+
+  garminLabel(link: ApiGarminStatus) {
+    if (!link.workouts) return "L'envoi des séances n'est pas autorisé dans ton compte Garmin.";
+    const count = link.sessions === 0 ? 'Aucune séance à venir' : link.sessions === 1 ? '1 séance envoyée' : `${link.sessions} séances envoyées`;
+    if (!link.lastSyncAt) return count;
+    const when = new Date(link.lastSyncAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    return `${count} · dernier envoi le ${when}`;
+  }
+
+  /** Ce que fait la liaison, selon les droits accordés chez Garmin et la présence de Strava. */
+  garminHow(link: ApiGarminStatus) {
+    const sessions = link.workouts
+      ? `Tes séances des ${link.windowDays} prochains jours partent dans ton calendrier Garmin Connect : synchronise ta montre pour les récupérer. Une séance modifiée ou supprimée par ton coach y est mise à jour toute seule.`
+      : 'Pour recevoir tes séances sur ta montre, relie ton compte à nouveau en autorisant les entraînements.';
+    const outings = !link.activities
+      ? "L'import de tes sorties n'est pas autorisé dans ton compte Garmin."
+      : link.stravaLinked
+        ? 'Tes sorties terminées arrivent ici depuis ta montre, plus précise que Strava, qui ne reçoit plus que la description de ta séance.'
+        : 'Tes sorties terminées arrivent ici dès que ta montre se synchronise.';
+    return `${sessions} ${outings}`;
+  }
+
+  connectGarmin() {
+    if (this.garminBusy()) return;
+    this.garminBusy.set(true);
+    this.athlete.garminAuthUrl$(`${location.origin}/connecteurs`).subscribe({
+      next: ({ authUrl }) => (location.href = authUrl),
+      error: () => {
+        this.garminBusy.set(false);
+        this.toast.error("Impossible d'ouvrir Garmin Connect pour l'instant.");
+      },
+    });
+  }
+
+  syncGarmin() {
+    if (this.garminBusy()) return;
+    this.garminBusy.set(true);
+    this.athlete.syncGarmin().subscribe({
+      next: ({ total, failed }) => {
+        this.garminBusy.set(false);
+        if (!total) this.toast.success('Aucune séance à venir à envoyer.');
+        else if (failed) this.toast.error(failed === 1 ? "Une séance n'a pas été acceptée par Garmin, les autres sont envoyées." : `${failed} séances n'ont pas été acceptées par Garmin, les autres sont envoyées.`);
+        else this.toast.success('Séances envoyées à Garmin. Synchronise ta montre pour les récupérer.');
+        this.garmin.reload(true);
+      },
+      error: () => {
+        this.garminBusy.set(false);
+        this.toast.error("L'envoi vers Garmin n'a pas abouti.");
+        this.garmin.reload(true);
+      },
+    });
+  }
+
+  disconnectGarmin() {
+    if (this.garminBusy()) return;
+    this.garminBusy.set(true);
+    this.athlete.disconnectGarmin().subscribe({
+      next: () => {
+        this.garminBusy.set(false);
+        this.toast.success('Garmin est délié. Les séances à venir ont été retirées de ton calendrier Garmin.');
+        this.garmin.reload(true);
+      },
+      error: () => {
+        this.garminBusy.set(false);
+        this.toast.error('La déliaison a échoué.');
+      },
+    });
   }
 
   importLabel(since?: string) {

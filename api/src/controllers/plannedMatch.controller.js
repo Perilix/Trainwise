@@ -105,7 +105,7 @@ async function attachPlannedToRun(run, planned, athleteId) {
   await run.save();
   // Avant la suppression : l'annotation relit la séance planifiée pour en
   // nommer les exercices.
-  await annotateStravaActivity(athleteId, run.stravaActivityId, planned);
+  await annotateStravaActivity(athleteId, run.stravaActivityId || run.stravaTwinId, planned);
   await PlannedRun.deleteOne({ _id: planned._id });
   await notifyCoachIfNeeded(planned, athleteId, run._id, 'run');
 }
@@ -229,7 +229,7 @@ async function attachPlannedToStrength(session, planned, athleteId) {
   }
 
   await session.save();
-  await annotateStravaActivity(athleteId, session.stravaActivityId, planned);
+  await annotateStravaActivity(athleteId, session.stravaActivityId || session.stravaTwinId, planned);
   await PlannedRun.deleteOne({ _id: planned._id });
   await notifyCoachIfNeeded(planned, athleteId, session._id, 'strength');
 }

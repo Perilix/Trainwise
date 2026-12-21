@@ -14,6 +14,7 @@ const authRoutes = require('./routes/auth.routes');
 const planningRoutes = require('./routes/planning.routes');
 const stravaRoutes = require('./routes/strava.routes');
 const intervalsRoutes = require('./routes/intervals.routes');
+const garminRoutes = require('./routes/garmin.routes');
 const chatRoutes = require('./routes/chat.routes');
 const coachRoutes = require('./routes/coach.routes');
 const sessionTemplateRoutes = require('./routes/sessionTemplate.routes');
@@ -93,6 +94,13 @@ app.post(
   require('./controllers/coachBilling.controller').webhook
 );
 
+// Envois de Garmin (sorties, déliaisons) : le détail d'une sortie pèse plusieurs Mo,
+// bien au-delà de la limite du lecteur JSON commun, et tout arrive depuis quelques
+// adresses de Garmin, qu'il ne faut pas compter comme un visiteur trop pressé.
+const garminWebhook = [express.json({ limit: '25mb' }), require('./controllers/garmin.controller').webhook];
+app.post('/api/garmin/webhook', garminWebhook);
+app.post('/api/garmin/webhook/:token', garminWebhook);
+
 // Rate limit global — 200 req/min par IP
 app.use('/api', rateLimit({
   windowMs: 60 * 1000,
@@ -115,6 +123,7 @@ app.use('/api/runs', runRoutes);
 app.use('/api/planning', planningRoutes);
 app.use('/api/strava', stravaRoutes);
 app.use('/api/intervals', intervalsRoutes);
+app.use('/api/garmin', garminRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/coach/session-templates', sessionTemplateRoutes);
 app.use('/api/coach/prepas', prepaRoutes);
@@ -154,6 +163,14 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/trainwise
       await User.collection.dropIndex('coachInviteCode_1');
     } catch (e) {
       // Index doesn't exist or already dropped — nothing to do
+    }
+
+    // Les autres sports peuvent désormais venir de Garmin : l'unicité sur l'identifiant
+    // Strava devient partielle, l'ancien index est retiré (le nouveau porte un autre nom).
+    try {
+      await require('./models/otherActivity.model').collection.dropIndex('user_1_stravaActivityId_1');
+    } catch (e) {
+      // Déjà retiré — rien à faire
     }
 
     // Initialize Socket.io
