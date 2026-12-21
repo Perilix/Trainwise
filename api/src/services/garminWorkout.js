@@ -11,7 +11,7 @@ const { parseRecoverySeconds, dayOf } = require('./intervalsWorkout');
 
 // À incrémenter quand le format produit change : toutes les séances déjà envoyées
 // sont alors mises à jour à la synchronisation suivante.
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 
 const PROVIDER = 'Trainwise';
 const MAX_STEPS = 100;
@@ -232,8 +232,29 @@ const number = (steps) => {
   return order;
 };
 
-/** Séance sans blocs : une seule étape, à la distance ou à la durée prévue. */
+/** Les trois temps d'une séance décrite en texte libre (échauffement, corps, retour au calme). */
+const textSections = (planned) =>
+  [
+    ['WARMUP', 'Échauffement', planned.warmup],
+    ['ACTIVE', 'Corps de séance', planned.mainWorkout],
+    ['COOLDOWN', 'Retour au calme', planned.cooldown]
+  ].filter(([, , text]) => String(text || '').trim());
+
+/**
+ * Séance sans blocs chiffrés. Si le coach l'a décrite en texte, chaque temps devient une
+ * étape que l'athlète fait défiler au bouton « tour », avec sa consigne à l'écran.
+ * Sinon : une seule étape, à la distance ou à la durée prévue.
+ */
 const fallbackSteps = (planned, activityType) => {
+  const sections = textSections(planned);
+  if (sections.length > 1 || (sections.length === 1 && !(planned.targetDistance > 0) && !(planned.targetDuration > 0))) {
+    return sections.map(([intensity, , text]) => baseStep({ intensity, description: clip(text, 512), targetType: activityType === 'swim' ? null : 'OPEN' }));
+  }
+  const note = sections.length ? { description: clip(sections[0][2], 512) } : {};
+  return singleStep(planned, activityType).map((step) => ({ ...step, ...note }));
+};
+
+const singleStep = (planned, activityType) => {
   const minutes = planned.targetDuration || planned.strengthPlan?.estimatedDuration || 0;
   if (activityType === 'running') {
     const size = planned.targetDistance > 0 ? measured(planned.targetDistance * 1000) : minutes > 0 ? timed(minutes * 60) : {};
@@ -280,7 +301,11 @@ function toWorkout(planned) {
   number(steps);
 
   const pool = activityType === 'swim' ? { poolLength: planned.pool === '25' ? 25 : planned.pool === '50' ? 50 : null, poolLengthUnit: 'METER' } : { poolLength: null, poolLengthUnit: null };
-  const description = clip([planned.description, ...(activityType === 'strength' ? strengthLines(planned.strengthPlan) : [])].filter(Boolean).join('\n'), 1024);
+  // La description s'affiche dans Garmin Connect quand l'athlète ouvre la séance.
+  const description = clip(
+    [planned.description, ...textSections(planned).map(([, label, text]) => label + ' : ' + String(text).trim()), ...(activityType === 'strength' ? strengthLines(planned.strengthPlan) : [])].filter(Boolean).join('\n'),
+    1024
+  );
 
   return {
     workoutName: clip(planned.title || DEFAULT_NAMES[activityType], 80),
