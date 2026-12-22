@@ -10,7 +10,7 @@
 // Rien n'est stocké : la liste se recalcule à la lecture d'une sortie.
 // ============================================================================
 
-const { mergeMicroLaps, mergeConsecutive, classifyLaps } = require('./stravaReconstruct');
+const { mergeMicroLaps, mergeConsecutive, classifyLaps, reconstructBlocksFromLaps } = require('./stravaReconstruct');
 
 const isGroup = (block) => Array.isArray(block.children) && block.children.length > 0;
 
@@ -268,6 +268,17 @@ async function withStepComparison(run) {
   const isAnchor = String(anchor._id) === String(run._id);
   const roles = rolesOf(parts, anchor);
   json.stepComparison = isAnchor ? stepComparisonOf(run, parts) : [];
+  // Le déroulé reconstruit sur la seule sortie rattachée prend le premier effort pour
+  // un échauffement : tant que personne ne l'a corrigé à la main, on le relit sur la
+  // séance entière.
+  if (isAnchor && run.blocksAutoReconstructed) {
+    try {
+      const blocks = reconstructBlocksFromLaps(parts.flatMap(lapsOf), anchor.plannedSnapshot.runBlocks.map(plain));
+      if (blocks.length) json.runBlocks = blocks;
+    } catch (error) {
+      console.error('Déroulé de la séance entière, reconstruction impossible :', error.message);
+    }
+  }
   json.sessionParts = parts.map((part, index) => ({
     _id: String(part._id),
     date: part.date,
