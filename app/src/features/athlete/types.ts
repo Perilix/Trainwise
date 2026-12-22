@@ -2,6 +2,8 @@ import type { ApiWeekType } from '@/lib/api-types';
 // Modèles de vue de la partie athlète : ce que les écrans affichent, indépendamment du format de l'API.
 import type { Segment } from '@/lib/sessions';
 
+import type { StepChart } from './step-comparison';
+
 /** Vélo et natation se programment simplement : titre, consignes, distance, durée. */
 export type Sport = 'running' | 'strength' | 'bike' | 'swim';
 export type PlannedBy = 'coach' | 'athlete';
@@ -218,6 +220,8 @@ export type RunDetail = Activity & {
   segments: Segment[];
   /** Déroulé encore issu de la reconstruction automatique des tours Strava. */
   blocksAuto: boolean;
+  /** Prévu / réalisé étape par étape, quand la montre a découpé la séance en tours. */
+  comparison?: StepChart;
 };
 
 export type RunsPeriod = 'week' | 'month' | 'year';

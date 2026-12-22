@@ -17,6 +17,7 @@ import { IntensityLegendComponent } from '../../ui/intensity-legend.component';
 import { PaceChartComponent } from '../../ui/pace-chart.component';
 import { RouteMapComponent } from '../../ui/route-map.component';
 import { StatComponent } from '../../ui/stat.component';
+import { StepPairsComponent } from '../../ui/step-comparison.component';
 import { StateViewComponent } from '../../ui/state-view.component';
 import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
 import { ZoneBarsComponent } from '../../ui/zone-bars.component';
@@ -35,6 +36,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
     RouteMapComponent,
     StatComponent,
     StateViewComponent,
+    StepPairsComponent,
     WorkoutProfileComponent,
     ZoneBarsComponent,
   ],
@@ -161,7 +163,12 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
               </section>
             }
 
-            @if (data.planned; as planned) {
+            @if (data.comparison?.pairs?.length) {
+              <section class="card card-pad">
+                <div class="mb"><span class="h2">Prévu et réalisé</span></div>
+                <tw-step-pairs [chart]="data.comparison!" [byCoach]="data.plannedBy === 'coach'" />
+              </section>
+            } @else if (data.planned; as planned) {
               <section class="card card-pad">
                 <div class="spread top mb">
                   <span class="h2">Prévu / réalisé</span>

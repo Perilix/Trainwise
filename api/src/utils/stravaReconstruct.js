@@ -286,6 +286,14 @@ function mergeConsecutive(laps, isEffort) {
     if (last && outEffort[outEffort.length - 1] === isEffort[index]) {
       last.distance = (last.distance || 0) + (lap.distance || 0);
       last.moving_time = (last.moving_time || 0) + (lap.moving_time || lap.elapsed_time || 0);
+      // FC moyenne du tour fondu, pondérée par la durée de chaque morceau.
+      const before = last.moving_time || last.elapsed_time || 0;
+      const added = lap.moving_time || lap.elapsed_time || 0;
+      if (last.average_heartrate && lap.average_heartrate && before + added > 0) {
+        last.average_heartrate = (last.average_heartrate * before + lap.average_heartrate * added) / (before + added);
+      } else {
+        last.average_heartrate = last.average_heartrate || lap.average_heartrate || null;
+      }
       last.elapsed_time = (last.elapsed_time || 0) + (lap.elapsed_time || lap.moving_time || 0);
       const time = last.moving_time || last.elapsed_time;
       if (time > 0) last.average_speed = last.distance / time;
@@ -610,4 +618,4 @@ function continuousBlock(laps) {
   };
 }
 
-module.exports = { reconstructBlocksFromLaps, speedToPaceStr, paceSecPerKm };
+module.exports = { reconstructBlocksFromLaps, speedToPaceStr, paceSecPerKm, mergeMicroLaps, mergeConsecutive, classifyLaps };
