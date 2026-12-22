@@ -379,7 +379,7 @@ exports.getRunById = async (req, res) => {
     if (!run) {
       return res.status(404).json({ error: 'Course non trouvée' });
     }
-    res.json(withStepComparison(run));
+    res.json(await withStepComparison(run));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

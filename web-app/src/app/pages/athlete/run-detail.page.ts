@@ -17,7 +17,7 @@ import { IntensityLegendComponent } from '../../ui/intensity-legend.component';
 import { PaceChartComponent } from '../../ui/pace-chart.component';
 import { RouteMapComponent } from '../../ui/route-map.component';
 import { StatComponent } from '../../ui/stat.component';
-import { StepPairsComponent } from '../../ui/step-comparison.component';
+import { SessionPartsComponent, StepPairsComponent } from '../../ui/step-comparison.component';
 import { StateViewComponent } from '../../ui/state-view.component';
 import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
 import { ZoneBarsComponent } from '../../ui/zone-bars.component';
@@ -35,6 +35,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
     PaceChartComponent,
     RouteMapComponent,
     StatComponent,
+    SessionPartsComponent,
     StateViewComponent,
     StepPairsComponent,
     WorkoutProfileComponent,
@@ -160,6 +161,12 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
                     </div>
                   }
                 </div>
+              </section>
+            }
+
+            @if (data.session; as session) {
+              <section class="card card-pad">
+                <tw-session-parts [session]="session" [base]="['/sorties']" />
               </section>
             }
 

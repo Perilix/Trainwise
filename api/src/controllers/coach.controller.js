@@ -390,7 +390,7 @@ exports.getAthleteRun = async (req, res) => {
     const run = await Run.findOne({ _id: runId, user: athleteId });
     if (!run) return res.status(404).json({ error: 'Course non trouvée' });
 
-    res.json(withStepComparison(run));
+    res.json(await withStepComparison(run));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

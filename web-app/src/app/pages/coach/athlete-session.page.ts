@@ -16,7 +16,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { IntensityLegendComponent } from '../../ui/intensity-legend.component';
 import { PaceChartComponent } from '../../ui/pace-chart.component';
 import { StatComponent } from '../../ui/stat.component';
-import { StepRepsComponent, StepTimelineComponent } from '../../ui/step-comparison.component';
+import { SessionPartsComponent, StepRepsComponent, StepTimelineComponent } from '../../ui/step-comparison.component';
 import { StateViewComponent } from '../../ui/state-view.component';
 import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
 import { ZoneBarsComponent } from '../../ui/zone-bars.component';
@@ -34,6 +34,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
     IntensityLegendComponent,
     PaceChartComponent,
     StatComponent,
+    SessionPartsComponent,
     StateViewComponent,
     StepRepsComponent,
     StepTimelineComponent,
@@ -105,10 +106,16 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
               </section>
             }
 
+            @if (data.detail.session; as session) {
+              <section class="card card-pad">
+                <tw-session-parts [session]="session" [base]="['/coach/athletes', id(), 'sortie']" />
+              </section>
+            }
+
             @if (data.snapshot) {
               <section class="card card-pad">
                 <span class="h2">Prévu vs réalisé</span>
-                <div class="profiles">
+                <div class="profiles" [hidden]="!!data.detail.session">
                   <div class="profile-row">
                     <span class="caption muted lbl">Prévu</span>
                     <tw-workout-profile [segments]="plannedSegments()" [width]="profileWidth" [height]="44" [totalSeconds]="scale()" />
@@ -118,7 +125,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
                     <tw-workout-profile [segments]="data.detail.segments" [width]="profileWidth" [height]="44" [totalSeconds]="scale()" />
                   </div>
                 </div>
-                <div class="mt">
+                <div class="mt" [hidden]="!!data.detail.session">
                   <tw-intensity-legend />
                 </div>
 
@@ -430,6 +437,11 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
 
       .declared .h3 {
         color: var(--ink);
+      }
+
+      .profiles[hidden],
+      .mt[hidden] {
+        display: none;
       }
 
       .spread.top {
@@ -774,7 +786,8 @@ export class CoachAthleteSessionPage {
     const snapshot = data?.snapshot;
     if (!data || !snapshot) return [];
     const rows: { label: string; planned: string; done: string; gap?: string; ok: boolean }[] = [];
-    const detail = data.detail;
+    // Séance courue en plusieurs sorties : c'est la séance entière qui se compare au prévu.
+    const detail = data.detail.session?.planned ? data.detail.session : data.detail;
 
     if (snapshot.targetDistance && detail.distanceKm) {
       const gap = detail.distanceKm - snapshot.targetDistance;

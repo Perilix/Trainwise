@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Card, Chip, Text } from '@/components/ui';
-import type { StepChart, StepView } from '@/features/athlete/step-comparison';
+import { Card, Chip, Icon, Text } from '@/components/ui';
+import type { SessionView, StepChart, StepView } from '@/features/athlete/step-comparison';
 import { formatPace } from '@/lib/format';
 import { useTheme } from '@/theme/theme-provider';
 import { radius } from '@/theme/tokens';
@@ -192,6 +192,36 @@ export function StepTimelineCard({ chart, width }: { chart: StepChart; width: nu
           {selected.heartRate ? <Fact label="FC moyenne" value={`${selected.heartRate} bpm`} /> : null}
         </View>
       </View>
+    </Card>
+  );
+}
+
+/** Séance courue en plusieurs sorties : la liste des sorties, chacune ouvrable. */
+export function SessionPartsCard({ session, onOpen }: { session: SessionView; onOpen: (id: string) => void }) {
+  const { colors } = useTheme();
+  return (
+    <Card>
+      <Text variant="sectionTitle">Séance en {session.parts.length} sorties</Text>
+      <Text variant="small" style={styles.partsNote}>
+        La montre a été arrêtée entre les parties : elles sont lues ensemble pour comparer au prévu.
+      </Text>
+      {session.parts.map((part) => (
+        <Pressable
+          key={part.id}
+          disabled={part.current}
+          onPress={() => onOpen(part.id)}
+          accessibilityRole={part.current ? undefined : 'button'}
+          accessibilityLabel={`${part.label}, ${part.detail}${part.current ? ', cette sortie' : ', ouvrir'}`}
+          style={[styles.partRow, { borderTopColor: colors.border }]}>
+          <View style={styles.partText}>
+            <Text variant="h3">{part.label}</Text>
+            <Text variant="small" tabular>
+              {part.detail}
+            </Text>
+          </View>
+          {part.current ? <Chip label="Cette sortie" /> : <Icon name="chevronRight" size={18} color={colors.text3} />}
+        </Pressable>
+      ))}
     </Card>
   );
 }
@@ -426,6 +456,9 @@ const styles = StyleSheet.create({
   repCell: { flex: 1, alignItems: 'center', gap: 2 },
   repPace: { fontFamily: 'Poppins_600SemiBold', fontSize: 13 },
   phaseRow: { paddingVertical: 10, gap: 2 },
+  partsNote: { marginTop: 4, marginBottom: 10 },
+  partRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1 },
+  partText: { flex: 1, gap: 2 },
   group: { flex: 1, height: PLOT_HEIGHT, alignItems: 'center' },
   pair: {
     flexDirection: 'row',

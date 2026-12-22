@@ -17,7 +17,7 @@ import { formatDayMonthYear, formatDayShort, formatMonthName, formatMonthShort, 
 
 import { mapOtherActivity } from './other-sports';
 import { comparePhases } from './planned-vs-done';
-import { buildStepChart } from './step-comparison';
+import { buildSession, buildStepChart } from './step-comparison';
 import { blocksToSegments, describeBlocks, estimateFromBlocks } from './run-blocks';
 import type {
   Activity,
@@ -214,6 +214,7 @@ export function mapRunDetail(run: ApiRun, coachName?: string, vma?: number): Run
     segments: blocksToSegments(runBlocks, vma),
     blocksAuto: Boolean(run.blocksAutoReconstructed),
     comparison: buildStepChart(run.stepComparison),
+    session: buildSession(run.sessionParts),
     planned,
     plannedBy: run.plannedSnapshot ? (byCoach ? 'coach' : 'athlete') : undefined,
     plannedLinked: Boolean(run.plannedSnapshot && (run.plannedSnapshot.sessionType || run.plannedSnapshot.title || run.plannedSnapshot.runBlocks?.length)),
