@@ -214,6 +214,7 @@ export function mapRunDetail(run: ApiRun, coachName?: string, vma?: number): Run
     blocksAuto: Boolean(run.blocksAutoReconstructed),
     planned,
     plannedBy: run.plannedSnapshot ? (byCoach ? 'coach' : 'athlete') : undefined,
+    plannedLinked: Boolean(run.plannedSnapshot && (run.plannedSnapshot.sessionType || run.plannedSnapshot.title || run.plannedSnapshot.runBlocks?.length)),
     coachName: byCoach ? coachName : undefined,
     maxHr: run.maxHeartRate ?? strava?.maxHeartrate ?? undefined,
     elevationGain: run.elevationGain ?? strava?.totalElevationGain ?? undefined,

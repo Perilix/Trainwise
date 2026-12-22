@@ -230,5 +230,8 @@ router.get('/:id/match/candidates', matchController.getRunMatchCandidates);
 router.post('/:id/match/confirm', matchController.confirmRunMatch);
 router.post('/:id/match/dismiss', matchController.dismissRunMatch);
 router.post('/:id/match/link/:plannedId', matchController.linkRunToPlanned);
+// Mauvaise sortie choisie au rapprochement : la séance prévue passe sur une autre sortie.
+router.get('/:id/match/move-targets', matchController.getRunMoveTargets);
+router.post('/:id/match/move/:targetId', matchController.moveRunMatch);
 
 module.exports = router;

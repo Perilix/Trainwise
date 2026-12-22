@@ -63,6 +63,37 @@ export const linkRunToPlanned = async (runId: string, plannedId: string) => {
   afterMatch();
 };
 
+/** Autre sortie des jours voisins, sans séance prévue : elle peut recevoir celle d'une sortie mal rattachée. */
+export type MoveTarget = { id: string; dayLabel: string; label: string };
+
+type ApiMoveTarget = { _id: string; date: string; startDateLocal?: string | null; distance?: number | null; duration?: number | null; averagePace?: string | null };
+
+/** Sorties vers lesquelles déplacer la séance prévue de celle-ci. */
+export const runMoveTargets = async (runId: string): Promise<MoveTarget[]> => {
+  const targets = await api<ApiMoveTarget[]>(`/api/runs/${encodeURIComponent(runId)}/match/move-targets`);
+  return targets.map((target) => {
+    const day = target.startDateLocal ? target.startDateLocal.slice(0, 10) : toIsoDay(new Date(target.date));
+    return {
+      id: target._id,
+      dayLabel: [formatDayShort(day), target.startDateLocal ? target.startDateLocal.slice(11, 16) : null].filter(Boolean).join(' · '),
+      label:
+        [
+          target.distance ? `${formatDecimal(target.distance, 2)} km` : null,
+          target.duration ? formatHoursMinutes(target.duration * 60) : null,
+          target.averagePace ? `${target.averagePace} /km` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ') || 'Sortie',
+    };
+  });
+};
+
+/** La séance prévue quitte cette sortie pour une autre : mauvais choix au rapprochement. */
+export const moveRunMatch = async (runId: string, targetId: string) => {
+  await api(`/api/runs/${encodeURIComponent(runId)}/match/move/${encodeURIComponent(targetId)}`, { method: 'POST' });
+  afterMatch();
+};
+
 /** Confirme la séance proposée par l'API à l'import. */
 export const confirmRunMatch = async (runId: string) => {
   await api(`/api/runs/${encodeURIComponent(runId)}/match/confirm`, { method: 'POST' });

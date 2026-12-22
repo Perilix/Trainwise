@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { formatClock, formatDayShort, formatDecimal, formatPace } from '../../core/format';
 import { load } from '../../core/load';
 import { AthleteService } from '../../data/athlete.service';
+import { MatchService, type MoveTarget } from '../../data/match.service';
 import type { KmSplit } from '../../domain/athlete.types';
 import type { PhaseComparison } from '../../domain/planned-vs-done';
 import { totals } from '../../domain/sessions';
@@ -65,6 +66,12 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
               </div>
             </div>
             <div class="actions">
+              @if (data.plannedLinked) {
+                <button class="btn btn-ghost" type="button" (click)="toggleMove()">
+                  <tw-icon name="repeat" [size]="18" [strokeWidth]="2" />
+                  {{ moveTargets() ? 'Fermer' : 'Mauvaise sortie ?' }}
+                </button>
+              }
               <button class="btn btn-ghost" type="button" (click)="openBlocks()">
                 <tw-icon name="layers" [size]="18" [strokeWidth]="2" />
                 {{ data.blocks.length ? 'Modifier le déroulé' : 'Détailler le déroulé' }}
@@ -76,6 +83,33 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
             </div>
           </div>
         </header>
+
+        @if (moveTargets(); as targets) {
+          <section class="card card-pad move">
+            <span class="h2">Sur quelle sortie mettre la séance prévue ?</span>
+            <span class="small muted">
+              Elle quitte cette sortie pour celle que tu choisis, avec la comparaison prévu / réalisé.
+            </span>
+            @if (targets.length) {
+              <div class="move-list">
+                @for (target of targets; track target.id) {
+                  <button type="button" class="move-item" [disabled]="moving()" (click)="moveTo(target)">
+                    <span class="stack min">
+                      <span class="h3 num">{{ target.label }}</span>
+                      <span class="small muted">{{ target.dayLabel }}</span>
+                    </span>
+                    <tw-icon name="arrow-right" [size]="16" [strokeWidth]="2" />
+                  </button>
+                }
+              </div>
+            } @else {
+              <span class="small">Aucune autre sortie sans séance prévue dans les trois jours autour de celle-ci.</span>
+            }
+            @if (moveError()) {
+              <span class="small move-err">{{ moveError() }}</span>
+            }
+          </section>
+        }
 
         <div class="cols">
           <div class="main-col">
@@ -308,6 +342,38 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
 
       .back:hover {
         color: var(--ink);
+      }
+
+      .move {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .move-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 10px;
+        margin-top: 6px;
+      }
+
+      .move-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md, 12px);
+        text-align: left;
+      }
+
+      .move-item:hover:not(:disabled) {
+        background: var(--subtle);
+      }
+
+      .move-err {
+        color: var(--danger, #c0392b);
       }
 
       .title-line {
@@ -719,6 +785,44 @@ export class RunDetailPage {
     let hash = 0;
     for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 97;
     return hash + 1;
+  }
+
+  private readonly match = inject(MatchService);
+  readonly moveTargets = signal<MoveTarget[] | null>(null);
+  readonly moving = signal(false);
+  readonly moveError = signal('');
+
+  /** Mauvaise sortie choisie au rapprochement : on propose les autres sorties des jours voisins. */
+  toggleMove() {
+    this.moveError.set('');
+    if (this.moveTargets()) {
+      this.moveTargets.set(null);
+      return;
+    }
+    this.match.moveTargets$(this.id()).subscribe({
+      next: (targets) => this.moveTargets.set(targets),
+      error: () => {
+        this.moveTargets.set([]);
+        this.moveError.set('Sorties introuvables.');
+      },
+    });
+  }
+
+  moveTo(target: MoveTarget) {
+    if (this.moving()) return;
+    this.moving.set(true);
+    this.moveError.set('');
+    this.match.move(this.id(), target.id).subscribe({
+      next: () => {
+        this.moving.set(false);
+        this.moveTargets.set(null);
+        void this.router.navigate(['/sorties', target.id]);
+      },
+      error: (error: unknown) => {
+        this.moving.set(false);
+        this.moveError.set(error instanceof Error ? error.message : 'Déplacement impossible.');
+      },
+    });
   }
 
   readonly rebuilding = signal(false);

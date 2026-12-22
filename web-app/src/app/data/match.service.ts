@@ -9,6 +9,9 @@ import { SESSION_TYPE_LABELS } from '../domain/athlete.mappers';
 /** Séance prévue proposée pour une activité importée (fenêtre de ± 3 jours côté API). */
 export type MatchCandidate = { id: string; date: string; dayLabel: string; title: string; meta: string };
 
+/** Autre sortie des jours voisins, sans séance prévue : elle peut recevoir celle d'une sortie mal rattachée. */
+export type MoveTarget = { id: string; dayLabel: string; label: string };
+
 export type PendingMatch = {
   kind: 'run' | 'strength';
   id: string;
@@ -109,6 +112,35 @@ export class MatchService {
   /** Rattachement manuel à une autre séance que celle proposée. */
   link(runId: string, plannedId: string) {
     return this.api.post(`/api/runs/${encodeURIComponent(runId)}/match/link/${encodeURIComponent(plannedId)}`).pipe(this.refresh());
+  }
+
+  /** Sorties vers lesquelles déplacer la séance prévue de celle-ci. */
+  moveTargets$(runId: string) {
+    type Target = { _id: string; date: string; startDateLocal?: string | null; distance?: number | null; duration?: number | null; averagePace?: string | null };
+    return this.api.get<Target[]>(`/api/runs/${encodeURIComponent(runId)}/match/move-targets`).pipe(
+      map((targets) =>
+        targets.map<MoveTarget>((target) => {
+          const day = target.startDateLocal ? target.startDateLocal.slice(0, 10) : toIsoDay(new Date(target.date));
+          return {
+            id: target._id,
+            dayLabel: [formatDayShort(day), target.startDateLocal ? target.startDateLocal.slice(11, 16) : null].filter(Boolean).join(' · '),
+            label:
+              [
+                target.distance ? `${formatDecimal(target.distance, 2)} km` : null,
+                target.duration ? formatHoursMinutes(target.duration * 60) : null,
+                target.averagePace ? `${target.averagePace} /km` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'Sortie',
+          };
+        }),
+      ),
+    );
+  }
+
+  /** La séance prévue quitte cette sortie pour une autre : mauvais choix au rapprochement. */
+  move(runId: string, targetId: string) {
+    return this.api.post(`/api/runs/${encodeURIComponent(runId)}/match/move/${encodeURIComponent(targetId)}`).pipe(this.refresh());
   }
 
   /** Marque les activités comme relues : la fenêtre ne se rouvrira pas pour elles. */
