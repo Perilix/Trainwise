@@ -235,7 +235,8 @@ function classifyLaps(laps) {
 
   const entries = laps.map(l => ({
     pace: paceSecPerKm(l.average_speed),
-    weight: Math.max(1, l.moving_time || l.elapsed_time || 1)
+    weight: Math.max(1, l.moving_time || l.elapsed_time || 1),
+    distance: l.distance || 0
   }));
 
   const running = entries.filter(e => Number.isFinite(e.pace) && e.pace < STANDING_PACE);
@@ -255,6 +256,15 @@ function classifyLaps(laps) {
   const { cut, fast, slow } = splitByPace(running);
   // Deux groupes trop proches : c'est une allure qui dérive, pas une alternance.
   if (slow - fast < 20 && !standing) return { isEffort: laps.map(() => false), continuous: true };
+
+  // Course / marche (10 × 1 min couru, 1 min marché) : les tours courus ont tous la
+  // même forme et presque la même allure. Sur des tours aussi courts, le GPS fait
+  // varier l'allure de 20 à 50 s/km d'un tour à l'autre : sans ce garde-fou, la moitié
+  // des répétitions, à peine plus lentes, passait pour de l'échauffement.
+  const regular = spreadRatio(running.map(e => e.weight)) < 0.15 || spreadRatio(running.map(e => e.distance)) < 0.15;
+  if (standing && regular && slow - fast < fast * 0.1) {
+    return { isEffort: entries.map(e => Number.isFinite(e.pace) && e.pace < STANDING_PACE), continuous: false };
+  }
 
   // Un tour à l'arrêt n'est jamais un effort, quelle que soit la coupure.
   return { isEffort: entries.map(e => Number.isFinite(e.pace) && e.pace < STANDING_PACE && e.pace <= cut), continuous: false };
@@ -369,8 +379,11 @@ function reconstructBlocksFromLaps(rawLaps, plannedBlocks) {
     intervalSteps[0].order = order++;
     blocks.push(intervalSteps[0]);
   } else if (intervalSteps.length > 1) {
-    const distances = intervalSteps.map(s => s.distance || 0);
-    if (homogeneous(distances)) {
+    // Homogènes à la distance (10 × 400 m) ou au chrono (10 × 1 min) : sur des répétitions
+    // d'une minute, la distance varie trop d'un tour à l'autre pour trancher seule.
+    const distances = effortLaps.map(l => l.distance || 0);
+    const times = effortLaps.map(l => l.moving_time || l.elapsed_time || 0);
+    if (homogeneous(distances) || homogeneous(times)) {
       // Efforts homogènes → groupe « Répéter ×N » (1 enfant, la répétition moyenne)
       const child = { ...averageEffort(effortLaps, recoveryLaps), order: 0 };
       blocks.push({
