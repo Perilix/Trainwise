@@ -155,7 +155,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
                     <div class="phase">
                       <span class="overline">{{ phase.label }}</span>
                       <div class="phase-line">
-                        <span class="side muted">
+                        <span class="phase-side muted">
                           @if (phase.planned; as side) {
                             <span class="num">{{ side.volume }}</span>
                             @if (side.paceLabel) {
@@ -166,7 +166,7 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
                           }
                         </span>
                         <tw-icon name="arrow-right" [size]="14" [strokeWidth]="2" />
-                        <span class="side strong">
+                        <span class="phase-side strong">
                           @if (phase.done; as side) {
                             <span class="num">{{ side.volume }}</span>
                             @if (side.paceLabel) {
@@ -408,16 +408,16 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
         flex-wrap: wrap;
       }
 
-      .side {
+      .phase-side {
         font-size: 14px;
         line-height: 21px;
       }
 
-      .side.muted {
+      .phase-side.muted {
         color: var(--text2);
       }
 
-      .side.strong {
+      .phase-side.strong {
         font-weight: 600;
       }
 

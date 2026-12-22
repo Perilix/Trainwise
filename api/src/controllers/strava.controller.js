@@ -1391,6 +1391,16 @@ exports.rebuildRunBlocks = async (req, res) => {
   try {
     const run = await Run.findOne({ _id: req.params.id, user: req.user._id });
     if (!run) return res.status(404).json({ error: 'Course non trouvée' });
+    // Sortie Garmin : ses tours sont déjà enregistrés avec elle, pas besoin de les redemander.
+    if (run.garminActivityId && !run.stravaActivityId) {
+      const laps = (run.stravaData?.laps || []).map((lap) => ({ distance: lap.distance, moving_time: lap.movingTime, elapsed_time: lap.elapsedTime, average_speed: lap.averageSpeed }));
+      const blocks = reconstructBlocksFromLaps(laps, run.plannedSnapshot?.runBlocks);
+      if (!blocks.length) return res.status(422).json({ error: 'Les tours de cette activité ne permettent pas de reconstruire le déroulé' });
+      run.runBlocks = blocks;
+      run.blocksAutoReconstructed = true;
+      await run.save();
+      return res.json(run);
+    }
     if (!run.stravaActivityId) return res.status(400).json({ error: 'Cette sortie ne vient pas de Strava' });
 
     const user = await User.findById(req.user._id).select('+strava.accessToken +strava.refreshToken');
