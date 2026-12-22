@@ -411,6 +411,26 @@ export type ApiStravaData = {
   paceZoneDistribution?: Record<string, number>; // secondes par zone
 };
 
+/** Un côté (prévu ou réalisé) d'une étape de séance. */
+export type ApiStepSide = {
+  distance: number | null; // m
+  seconds: number | null;
+  secondsMax?: number | null;
+  paceSec: number | null; // s/km
+  heartRate?: number | null;
+};
+
+/** Une étape de la séance prévue, avec ce qui a été couru dessus (tours de la montre). */
+export type ApiStepComparison = {
+  kind: 'warmup' | 'effort' | 'recovery' | 'cooldown';
+  /** Numéro de l'effort dans la séance, et nombre d'efforts prévus. */
+  rep?: number;
+  of?: number;
+  planned: ApiStepSide;
+  /** null : étape prévue mais pas courue. */
+  done: ApiStepSide | null;
+};
+
 /** Retour du coach sur une séance réalisée. */
 export type ApiCoachFeedback = { text: string | null; coach?: string | { _id: string; firstName: string; lastName: string } | null; at: string | null } | null;
 
@@ -450,6 +470,8 @@ export type ApiRun = {
     prepa?: { name: string; label?: string; color?: string; week?: number; weekType?: ApiWeekType | null } | null;
   };
   stravaData?: ApiStravaData;
+  /** Prévu / réalisé étape par étape, calculé à la lecture depuis les tours. Vide sans plan ou sans tours. */
+  stepComparison?: ApiStepComparison[];
 };
 
 /** Série réalisée lors d'une séance de musculation. */

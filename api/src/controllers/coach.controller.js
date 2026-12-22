@@ -12,6 +12,7 @@ const { computeAthleteStatus, isWorse } = require('../services/athleteStatus.ser
 const { athleteRoom } = require('../services/coachPlan.service');
 const { computeAthleteForm, computeFormSummaries } = require('../services/athleteForm.service');
 const { refreshAthletePaces } = require('../services/paceRefresh.service');
+const { withStepComparison } = require('../utils/stepComparison');
 
 /** Après un changement de VMA ou d'indices : recalcule les allures à venir et prévient l'athlète. */
 const refreshPacesFor = async (athleteId, coach) => {
@@ -389,7 +390,7 @@ exports.getAthleteRun = async (req, res) => {
     const run = await Run.findOne({ _id: runId, user: athleteId });
     if (!run) return res.status(404).json({ error: 'Course non trouvée' });
 
-    res.json(run);
+    res.json(withStepComparison(run));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

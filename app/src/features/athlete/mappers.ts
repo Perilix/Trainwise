@@ -16,6 +16,7 @@ import { addDays, daysBetween, isoWeek, startOfWeek } from '@/lib/dates';
 import { formatDayMonthYear, formatDayShort, formatMonthName, formatMonthShort, formatMonthYear, formatTime, paceToSeconds, parseDay, toIsoDay } from '@/lib/format';
 
 import { mapOtherActivity } from './other-sports';
+import { buildStepChart } from './step-comparison';
 import { blocksToSegments, describeBlocks, estimateFromBlocks } from './run-blocks';
 import { sportTotals, type EnduranceSport } from './sport-blocks';
 import type {
@@ -192,6 +193,7 @@ export function mapRunDetail(run: ApiRun, coachName?: string, vma?: number): Run
     blocks: describeBlocks(runBlocks, vma),
     segments: blocksToSegments(runBlocks, vma),
     blocksAuto: Boolean(run.blocksAutoReconstructed),
+    comparison: buildStepChart(run.stepComparison),
     plannedBy: run.plannedSnapshot ? (byCoach ? 'coach' : 'athlete') : undefined,
     plannedLinked: Boolean(run.plannedSnapshot && (run.plannedSnapshot.sessionType || run.plannedSnapshot.title || run.plannedSnapshot.runBlocks?.length)),
     coachName: byCoach ? coachName : undefined,

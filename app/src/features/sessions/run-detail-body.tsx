@@ -22,10 +22,14 @@ type Props = {
   feelingCard?: ReactNode;
   /** Le retour du coach — lecture côté athlète, écriture côté coach. */
   feedbackCard?: ReactNode;
+  /** Prévu / réalisé en diagramme, placé sous les chiffres clés. */
+  comparisonCard?: ReactNode;
+  /** Le coach lit le déroulé dans la frise : la liste des blocs réalisés ferait doublon. */
+  hideBlocks?: boolean;
 };
 
 /** Corps d'une sortie réalisée : chiffres clés, allure par kilomètre, FC, zones et notes. */
-export function RunDetailBody({ run, chartWidth, feeling, feelingCard, feedbackCard }: Props) {
+export function RunDetailBody({ run, chartWidth, feeling, feelingCard, feedbackCard, comparisonCard, hideBlocks }: Props) {
   const paces = run.splits.map((split) => split.paceSecPerKm);
   const half = Math.floor(paces.length / 2);
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
@@ -42,7 +46,9 @@ export function RunDetailBody({ run, chartWidth, feeling, feelingCard, feedbackC
         </Card>
       </Section>
 
-      {run.blocks.length ? (
+      {comparisonCard}
+
+      {run.blocks.length && !hideBlocks ? (
         <Section style={styles.tight}>
           <Card>
             <SessionPreview blocks={run.blocks} segments={run.segments} width={chartWidth} title="Déroulé réalisé" />

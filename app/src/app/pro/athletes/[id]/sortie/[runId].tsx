@@ -7,6 +7,7 @@ import { useCoachRunDetail } from '@/features/coach/queries';
 import { DeclaredForm } from '@/features/prepas/prepa-badges';
 import { PlannedVsDone } from '@/features/sessions/planned-vs-done';
 import { SessionPreview } from '@/features/sessions/session-preview';
+import { StepPhasesCard, StepRepsCard, StepTimelineCard } from '@/features/sessions/step-comparison';
 import { CoachFeedbackCard } from '@/features/sessions/coach-feedback';
 import { RunDetailBody, RunHero } from '@/features/sessions/run-detail-body';
 import { layout } from '@/theme/tokens';
@@ -29,6 +30,8 @@ export default function CoachRunDetailScreen() {
   const contentWidth = width - layout.gutter * 2;
   // Ce que le coach avait demandé, bloc par bloc : à lire avant le « Déroulé réalisé » plus bas.
   const plannedBlocks = snapshot?.runBlocks?.length ? snapshot.runBlocks : null;
+  // La montre a découpé la séance en tours : le déroulé se lit en diagramme, étape par étape.
+  const chart = run.comparison;
 
   return (
     <Screen>
@@ -53,7 +56,7 @@ export default function CoachRunDetailScreen() {
         </Section>
       ) : null}
 
-      {plannedBlocks ? (
+      {plannedBlocks && !chart ? (
         <Section style={styles.tight}>
           <Card>
             <SessionPreview blocks={describeBlocks(plannedBlocks)} segments={blocksToSegments(plannedBlocks)} width={contentWidth - 32} title="Déroulé prévu" />
@@ -64,6 +67,26 @@ export default function CoachRunDetailScreen() {
       <RunDetailBody
         run={run}
         chartWidth={contentWidth - 32}
+        hideBlocks={Boolean(chart)}
+        comparisonCard={
+          chart ? (
+            <>
+              <Section style={styles.tight}>
+                <StepTimelineCard chart={chart} width={contentWidth - 32} />
+              </Section>
+              {chart.reps.length > 1 ? (
+                <Section style={styles.tight}>
+                  <StepRepsCard chart={chart} width={contentWidth - 32} />
+                </Section>
+              ) : null}
+              {chart.rows.length ? (
+                <Section style={styles.tight}>
+                  <StepPhasesCard chart={chart} />
+                </Section>
+              ) : null}
+            </>
+          ) : null
+        }
         feedbackCard={
           <CoachFeedbackCard feedback={run.coachFeedback} editable={{ athleteId: id, kind: 'run', sessionId: runId, onSaved: refetch }} />
         }

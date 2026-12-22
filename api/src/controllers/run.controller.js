@@ -9,6 +9,7 @@ const { athleteHasCoach } = require('../services/coachRelation.service');
 const { notifyRecords } = require('../services/personalRecord.service');
 const { getUpcomingCompetitionsForContext } = require('../utils/competitions');
 const { mapRunBlockPlain } = require('../utils/runBlockMapper');
+const { withStepComparison } = require('../utils/stepComparison');
 const aiAnalysis = require('../services/aiAnalysis.service');
 const { getIO } = require('../socket/index');
 
@@ -378,7 +379,7 @@ exports.getRunById = async (req, res) => {
     if (!run) {
       return res.status(404).json({ error: 'Course non trouvée' });
     }
-    res.json(run);
+    res.json(withStepComparison(run));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

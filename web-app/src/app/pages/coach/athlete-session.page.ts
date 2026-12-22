@@ -16,6 +16,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { IntensityLegendComponent } from '../../ui/intensity-legend.component';
 import { PaceChartComponent } from '../../ui/pace-chart.component';
 import { StatComponent } from '../../ui/stat.component';
+import { StepRepsComponent, StepTimelineComponent } from '../../ui/step-comparison.component';
 import { StateViewComponent } from '../../ui/state-view.component';
 import { WorkoutProfileComponent } from '../../ui/workout-profile.component';
 import { ZoneBarsComponent } from '../../ui/zone-bars.component';
@@ -34,6 +35,8 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
     PaceChartComponent,
     StatComponent,
     StateViewComponent,
+    StepRepsComponent,
+    StepTimelineComponent,
     WorkoutProfileComponent,
     ZoneBarsComponent,
   ],
@@ -149,7 +152,52 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
               </section>
             }
 
-            @if (data.detail.blocks.length || plannedBlocks().length) {
+            @if (data.detail.comparison; as chart) {
+              <section class="card card-pad">
+                <div class="spread top mb">
+                  <span class="h2">Déroulé : prévu et réalisé</span>
+                  @if (chart.verdict; as verdict) {
+                    <span class="chip" [class.chip-done]="verdict.ok" [class.chip-warn]="!verdict.ok">{{ verdict.label }}</span>
+                  }
+                </div>
+                <tw-step-timeline [chart]="chart" />
+              </section>
+
+              @if (chart.reps.length > 1) {
+                <section class="card card-pad">
+                  <div class="mb"><span class="h2">Les {{ chart.reps.length }} répétitions</span></div>
+                  <tw-step-reps [chart]="chart" />
+                </section>
+              }
+
+              @if (chart.rows.length) {
+                <section class="card card-pad">
+                  <div class="mb"><span class="h2">Phase par phase</span></div>
+                  <div class="phase-table" role="table">
+                    <div class="phase-row head" role="row">
+                      <span class="overline" role="columnheader">Phase</span>
+                      <span class="overline" role="columnheader">Prévu</span>
+                      <span class="overline" role="columnheader">Réalisé</span>
+                      <span class="overline" role="columnheader">Écart</span>
+                    </div>
+                    @for (row of chart.rows; track row.label) {
+                      <div class="phase-row" role="row">
+                        <span class="h3" role="cell">{{ row.label }}</span>
+                        <span class="small muted num" role="cell" data-label="Prévu">{{ row.planned }}</span>
+                        <span class="small num strong" role="cell" data-label="Réalisé">{{ row.done }}</span>
+                        <span role="cell">
+                          @if (row.gap) {
+                            <span class="chip" [class.chip-done]="row.status === 'ok'" [class.chip-warn]="row.status === 'off'">{{ row.gap }}</span>
+                          } @else if (row.status === 'missed') {
+                            <span class="chip chip-warn">Pas fait</span>
+                          }
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+            } @else if (data.detail.blocks.length || plannedBlocks().length) {
               <section class="card card-pad">
                 <div class="unfold" [class.two]="plannedBlocks().length && data.detail.blocks.length">
                   @if (plannedBlocks().length) {
@@ -384,6 +432,37 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
         color: var(--ink);
       }
 
+      .spread.top {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .phase-row {
+        display: grid;
+        grid-template-columns: 1.1fr 1.2fr 1.6fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+      }
+
+      .phase-row.head {
+        border-top: 0;
+        padding-top: 0;
+      }
+
+      .phase-row .strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .phase-row > :last-child {
+        min-width: 64px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
       .unfold {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -559,6 +638,43 @@ import { ZoneBarsComponent } from '../../ui/zone-bars.component';
 
         .unfold.two {
           grid-template-columns: minmax(0, 1fr);
+        }
+
+        /* Téléphone : chaque phase devient un petit bloc, l'écart reste à droite du titre. */
+        .phase-row.head {
+          display: none;
+        }
+
+        .phase-row {
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 4px 12px;
+        }
+
+        .phase-row:first-of-type,
+        .phase-row.head + .phase-row {
+          border-top: 0;
+          padding-top: 0;
+        }
+
+        .phase-row > :nth-child(1) {
+          grid-column: 1;
+          grid-row: 1;
+        }
+
+        .phase-row > :nth-child(4) {
+          grid-column: 2;
+          grid-row: 1;
+        }
+
+        .phase-row > :nth-child(2),
+        .phase-row > :nth-child(3) {
+          grid-column: 1 / -1;
+        }
+
+        .phase-row > [data-label]::before {
+          content: attr(data-label) ' : ';
+          color: var(--text3);
+          font-weight: 400;
         }
 
         .unfold-col .spread {
