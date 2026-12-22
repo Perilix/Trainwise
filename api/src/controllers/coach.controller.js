@@ -11,6 +11,28 @@ const { createNotification } = require('./notification.controller');
 const { computeAthleteStatus, isWorse } = require('../services/athleteStatus.service');
 const { athleteRoom } = require('../services/coachPlan.service');
 const { computeAthleteForm, computeFormSummaries } = require('../services/athleteForm.service');
+const { refreshAthletePaces } = require('../services/paceRefresh.service');
+
+/** Après un changement de VMA ou d'indices : recalcule les allures à venir et prévient l'athlète. */
+const refreshPacesFor = async (athleteId, coach) => {
+  // La VMA est déjà enregistrée : un recalcul en échec ne doit pas faire échouer la réponse.
+  const updated = await refreshAthletePaces(athleteId).catch((e) => {
+    console.error('[Allures] recalcul:', e.message);
+    return 0;
+  });
+  if (updated) {
+    await createNotification({
+      recipient: athleteId,
+      sender: coach._id,
+      type: 'session',
+      action: 'paces_updated',
+      title: 'Tes allures ont été mises à jour',
+      message: `${coach.firstName} a mis à jour tes repères : les allures de ${updated === 1 ? 'ta prochaine séance ont été recalculées' : `tes ${updated} prochaines séances ont été recalculées`}.`,
+      actionUrl: '/planning'
+    });
+  }
+  return updated;
+};
 
 // Générer un code d'invitation unique
 const generateUniqueCode = () => {
@@ -1091,7 +1113,7 @@ exports.updateAthleteVma = async (req, res) => {
       { new: true, select: 'vma' }
     );
 
-    res.json({ vma: athlete.vma });
+    res.json({ vma: athlete.vma, updatedSessions: await refreshPacesFor(athleteId, req.user) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -1119,7 +1141,7 @@ exports.updateAthleteRaceIndexes = async (req, res) => {
     }
 
     const athlete = await User.findByIdAndUpdate(athleteId, { raceIndexes }, { new: true, select: 'raceIndexes' });
-    res.json({ raceIndexes: athlete.raceIndexes });
+    res.json({ raceIndexes: athlete.raceIndexes, updatedSessions: await refreshPacesFor(athleteId, req.user) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

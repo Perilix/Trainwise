@@ -499,6 +499,11 @@ exports.updateProfile = async (req, res) => {
       { new: true, runValidators: true }
     );
 
+    // VMA modifiée par l'athlète : les allures de ses séances à venir suivent.
+    if (updates.vma !== undefined) {
+      await require('../services/paceRefresh.service').refreshAthletePaces(user._id).catch((e) => console.error('[Allures] recalcul:', e.message));
+    }
+
     res.json({
       id: user._id,
       space: await spaceFor(user),
