@@ -1,4 +1,4 @@
-import type { ApiStepComparison, ApiStepSide } from '@/lib/api-types';
+import type { ApiSessionPart, ApiStepComparison, ApiStepSide } from '@/lib/api-types';
 import { formatDecimal, formatPace } from '@/lib/format';
 
 // Prévu / réalisé, étape par étape : tout ce que les diagrammes ont à dessiner,
@@ -179,6 +179,40 @@ export function buildStepChart(raw?: ApiStepComparison[] | null): StepChart | un
     tolerance,
     gapRange: Math.max(15, ...gaps) * 1.25,
     repShare: Math.min(1, ...spacing.map((value) => value / totalSeconds)),
+  };
+}
+
+// ── Séance courue en plusieurs sorties ──
+
+export type SessionView = {
+  parts: { id: string; label: string; detail: string; current: boolean }[];
+  /** Vrai quand la sortie ouverte porte la séance prévue : c'est elle qui se compare au plan. */
+  planned: boolean;
+  /** Totaux de la séance entière, toutes sorties confondues. */
+  distanceKm: number;
+  durationSec: number;
+  paceSecPerKm?: number;
+};
+
+const PART_LABELS = { warmup: 'Échauffement', main: 'Corps de séance', cooldown: 'Retour au calme' } as const;
+
+export function buildSession(parts?: ApiSessionPart[] | null): SessionView | undefined {
+  if (!parts || parts.length < 2) return undefined;
+  const distanceKm = parts.reduce((sum, part) => sum + (part.distance ?? 0), 0);
+  const durationSec = Math.round(parts.reduce((sum, part) => sum + (part.duration ?? 0), 0) * 60);
+  return {
+    parts: parts.map((part, index) => ({
+      id: part._id,
+      label: part.role ? PART_LABELS[part.role] : `Sortie ${index + 1}`,
+      detail: [part.distance ? `${formatDecimal(part.distance, 2)} km` : '', part.duration ? durationText(Math.round(part.duration * 60)) : '', part.averagePace ? `${part.averagePace} /km` : '']
+        .filter(Boolean)
+        .join(' · '),
+      current: part.current,
+    })),
+    planned: parts.some((part) => part.current && part.planned),
+    distanceKm,
+    durationSec,
+    paceSecPerKm: distanceKm > 0 && durationSec > 0 ? Math.round(durationSec / distanceKm) : undefined,
   };
 }
 

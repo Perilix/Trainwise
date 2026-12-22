@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { BackBar, Card, Chip, Screen, Section, StateView } from '@/components/ui';
@@ -7,7 +7,7 @@ import { useCoachRunDetail } from '@/features/coach/queries';
 import { DeclaredForm } from '@/features/prepas/prepa-badges';
 import { PlannedVsDone } from '@/features/sessions/planned-vs-done';
 import { SessionPreview } from '@/features/sessions/session-preview';
-import { StepPhasesCard, StepRepsCard, StepTimelineCard } from '@/features/sessions/step-comparison';
+import { SessionPartsCard, StepPhasesCard, StepRepsCard, StepTimelineCard } from '@/features/sessions/step-comparison';
 import { CoachFeedbackCard } from '@/features/sessions/coach-feedback';
 import { RunDetailBody, RunHero } from '@/features/sessions/run-detail-body';
 import { layout } from '@/theme/tokens';
@@ -15,6 +15,7 @@ import { layout } from '@/theme/tokens';
 export default function CoachRunDetailScreen() {
   const { id, runId } = useLocalSearchParams<{ id: string; runId: string }>();
   const { width } = useWindowDimensions();
+  const router = useRouter();
   const { data, loading, error, refetch } = useCoachRunDetail(id, runId);
 
   if (!data) {
@@ -50,9 +51,16 @@ export default function CoachRunDetailScreen() {
         </Section>
       ) : null}
 
+      {run.session ? (
+        <Section style={styles.tight}>
+          <SessionPartsCard session={run.session} onOpen={(part) => router.push({ pathname: '/pro/athletes/[id]/sortie/[runId]', params: { id, runId: part } })} />
+        </Section>
+      ) : null}
+
       {snapshot ? (
         <Section style={styles.tight}>
-          <PlannedVsDone snapshot={snapshot} run={run} />
+          {/* Séance courue en plusieurs sorties : c'est la séance entière qui se compare au prévu. */}
+          <PlannedVsDone snapshot={snapshot} run={run.session?.planned ? { ...run, distanceKm: run.session.distanceKm, durationSec: run.session.durationSec, paceSecPerKm: run.session.paceSecPerKm } : run} />
         </Section>
       ) : null}
 

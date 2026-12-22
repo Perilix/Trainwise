@@ -10,7 +10,7 @@
 // Rien n'est stocké : la liste se recalcule à la lecture d'une sortie.
 // ============================================================================
 
-const { mergeMicroLaps, mergeConsecutive, classifyLaps } = require('./stravaReconstruct');
+const { mergeMicroLaps, mergeConsecutive, classifyLaps, reconstructBlocksFromLaps } = require('./stravaReconstruct');
 
 const isGroup = (block) => Array.isArray(block.children) && block.children.length > 0;
 
@@ -148,32 +148,148 @@ function compareSteps(rawLaps, plannedBlocks) {
   return steps.some((step) => step.done) ? steps : [];
 }
 
-/** La comparaison d'une sortie enregistrée (document Run). */
-function stepComparisonOf(run) {
+const plain = (value) => (value && typeof value.toObject === 'function' ? value.toObject() : value);
+
+const hasSnapshot = (run) => {
+  const snapshot = run.plannedSnapshot;
+  return Boolean(snapshot && (snapshot.sessionType || snapshot.title || snapshot.runBlocks?.length));
+};
+
+/** Les tours d'une sortie ; sans tours, la sortie entière compte pour un seul. */
+function lapsOf(run) {
+  const stored = run.stravaData?.laps || [];
+  if (stored.length) {
+    return stored.map((lap) => ({
+      distance: lap.distance,
+      moving_time: lap.movingTime,
+      elapsed_time: lap.elapsedTime,
+      average_speed: lap.averageSpeed,
+      average_heartrate: lap.averageHeartrate
+    }));
+  }
+  const distance = (run.distance || 0) * 1000;
+  const seconds = (run.duration || 0) * 60;
+  if (!(distance > 0) || !(seconds > 0)) return [];
+  return [{ distance, moving_time: seconds, elapsed_time: seconds, average_speed: distance / seconds, average_heartrate: run.averageHeartRate || null }];
+}
+
+/** La comparaison d'une séance : une sortie, ou plusieurs sorties enchaînées lues bout à bout. */
+function stepComparisonOf(run, parts = [run]) {
   const planned = run.plannedSnapshot?.runBlocks;
-  const stored = run.stravaData?.laps;
-  if (!planned?.length || !stored?.length) return [];
-  const laps = stored.map((lap) => ({
-    distance: lap.distance,
-    moving_time: lap.movingTime,
-    elapsed_time: lap.elapsedTime,
-    average_speed: lap.averageSpeed,
-    average_heartrate: lap.averageHeartrate
-  }));
-  const blocks = planned.map((block) => (typeof block.toObject === 'function' ? block.toObject() : block));
+  if (!planned?.length) return [];
+  // Une sortie seule sans tours n'a rien à comparer étape par étape.
+  if (parts.length === 1 && !run.stravaData?.laps?.length) return [];
+  const laps = parts.flatMap(lapsOf);
+  if (!laps.length) return [];
   try {
-    return compareSteps(laps, blocks);
+    return compareSteps(laps, planned.map(plain));
   } catch (error) {
     console.error('Comparaison prévu / réalisé impossible :', error.message);
     return [];
   }
 }
 
-/** La sortie telle qu'elle part vers les écrans, avec sa comparaison étape par étape. */
-function withStepComparison(run) {
+// ── Séance courue en plusieurs sorties ──
+// Certains athlètes arrêtent la montre entre l'échauffement, le corps de séance et
+// le retour au calme : trois sorties pour une seule séance prévue. Lue seule, la
+// sortie rattachée au plan n'a ni échauffement ni retour au calme, et la distance
+// comme la durée sont loin du prévu. On relit donc ensemble les sorties qui
+// s'enchaînent.
+
+/** Pause tolérée entre deux sorties d'une même séance. */
+const MAX_PAUSE_SEC = 45 * 60;
+const SEARCH_WINDOW_MS = 8 * 3600 * 1000;
+
+const startOf = (run) => new Date(run.date).getTime() / 1000;
+const lengthOf = (run) => Math.max(run.stravaData?.elapsedTime || 0, run.stravaData?.movingTime || 0, (run.duration || 0) * 60);
+const paceOf = (run) => (run.distance > 0 && run.duration > 0 ? (run.duration * 60) / run.distance : Infinity);
+
+/**
+ * Parmi les sorties du jour, celles qui forment une séance avec `run`.
+ * @param {object} run la sortie ouverte
+ * @param {Array} others les autres sorties de l'athlète autour de cette heure
+ * @returns {{ parts: Array, anchor: object } | null} les sorties dans l'ordre, et celle qui porte la séance prévue
+ */
+function groupSession(run, others) {
+  const sorted = [run, ...others].sort((a, b) => startOf(a) - startOf(b));
+  const follows = (before, after) => {
+    const pause = startOf(after) - (startOf(before) + lengthOf(before));
+    // Deux sorties qui se chevauchent sont deux enregistrements, pas deux morceaux.
+    return pause >= -60 && pause <= MAX_PAUSE_SEC;
+  };
+
+  let first = sorted.indexOf(run);
+  let last = first;
+  // Une autre sortie déjà rattachée à sa propre séance ferme la chaîne.
+  const free = (candidate) => !(hasSnapshot(candidate) && hasSnapshot(run)) ;
+  while (first > 0 && follows(sorted[first - 1], sorted[first]) && free(sorted[first - 1])) first--;
+  while (last < sorted.length - 1 && follows(sorted[last], sorted[last + 1]) && free(sorted[last + 1])) last++;
+
+  const parts = sorted.slice(first, last + 1);
+  if (parts.length < 2) return null;
+  const anchors = parts.filter(hasSnapshot);
+  if (anchors.length !== 1) return null;
+  return { parts, anchor: anchors[0] };
+}
+
+/** Rôle de chaque sortie quand la séance prévoit un échauffement ou un retour au calme. */
+function rolesOf(parts, anchor) {
+  const planned = anchor.plannedSnapshot?.runBlocks || [];
+  if (!planned.some((block) => block.role === 'warmup' || block.role === 'cooldown')) return parts.map(() => null);
+  // Le corps de séance est la sortie la plus rapide ; ce qui la précède l'échauffe.
+  const main = parts.reduce((best, part, index) => (paceOf(part) < paceOf(parts[best]) ? index : best), 0);
+  return parts.map((_, index) => (index < main ? 'warmup' : index > main ? 'cooldown' : 'main'));
+}
+
+/**
+ * La sortie telle qu'elle part vers les écrans : sa comparaison étape par étape et,
+ * quand la séance a été courue en plusieurs fois, les sorties qui la composent.
+ */
+async function withStepComparison(run) {
   const json = typeof run.toJSON === 'function' ? run.toJSON() : { ...run };
-  json.stepComparison = stepComparisonOf(run);
+  let group = null;
+  try {
+    const Run = require('../models/run.model');
+    const at = new Date(run.date).getTime();
+    const others = await Run.find({ user: run.user, _id: { $ne: run._id }, date: { $gte: new Date(at - SEARCH_WINDOW_MS), $lte: new Date(at + SEARCH_WINDOW_MS) } })
+      .select('date distance duration averagePace averageHeartRate plannedSnapshot stravaData.laps stravaData.elapsedTime stravaData.movingTime')
+      .lean();
+    group = others.length ? groupSession(run, others) : null;
+  } catch (error) {
+    console.error('Séance en plusieurs sorties, lecture impossible :', error.message);
+  }
+
+  if (!group) {
+    json.stepComparison = stepComparisonOf(run);
+    return json;
+  }
+
+  const { parts, anchor } = group;
+  const isAnchor = String(anchor._id) === String(run._id);
+  const roles = rolesOf(parts, anchor);
+  json.stepComparison = isAnchor ? stepComparisonOf(run, parts) : [];
+  // Le déroulé reconstruit sur la seule sortie rattachée prend le premier effort pour
+  // un échauffement : tant que personne ne l'a corrigé à la main, on le relit sur la
+  // séance entière.
+  if (isAnchor && run.blocksAutoReconstructed) {
+    try {
+      const blocks = reconstructBlocksFromLaps(parts.flatMap(lapsOf), anchor.plannedSnapshot.runBlocks.map(plain));
+      if (blocks.length) json.runBlocks = blocks;
+    } catch (error) {
+      console.error('Déroulé de la séance entière, reconstruction impossible :', error.message);
+    }
+  }
+  json.sessionParts = parts.map((part, index) => ({
+    _id: String(part._id),
+    date: part.date,
+    distance: part.distance ?? null,
+    duration: part.duration ?? null,
+    averagePace: part.averagePace ?? null,
+    role: roles[index],
+    current: String(part._id) === String(run._id),
+    planned: String(part._id) === String(anchor._id)
+  }));
   return json;
 }
 
-module.exports = { compareSteps, stepComparisonOf, withStepComparison };
+module.exports = { compareSteps, stepComparisonOf, withStepComparison, groupSession, rolesOf };

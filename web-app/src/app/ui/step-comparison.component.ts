@@ -1,9 +1,91 @@
 import { ChangeDetectionStrategy, Component, Directive, computed, input, signal } from '@angular/core';
 
 import { formatPace } from '../core/format';
-import type { StepChart, StepView } from '../domain/step-comparison';
+import { RouterLink } from '@angular/router';
+
+import type { SessionView, StepChart, StepView } from '../domain/step-comparison';
 
 const pct = (level: number) => Math.max(0, Math.min(1, level)) * 100;
+
+/** Séance courue en plusieurs sorties : la liste des sorties, chacune ouvrable. */
+@Component({
+  selector: 'tw-session-parts',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
+  template: `
+    <span class="h2">Séance en {{ session().parts.length }} sorties</span>
+    <p class="small muted note">La montre a été arrêtée entre les parties : elles sont lues ensemble pour comparer au prévu.</p>
+    <div class="list">
+      @for (part of session().parts; track part.id) {
+        @if (part.current) {
+          <div class="row on" aria-current="page">
+            <span class="h3">{{ part.label }}</span>
+            <span class="small muted num">{{ part.detail }}</span>
+            <span class="chip">Cette sortie</span>
+          </div>
+        } @else {
+          <a class="row" [routerLink]="base().concat(part.id)">
+            <span class="h3">{{ part.label }}</span>
+            <span class="small muted num">{{ part.detail }}</span>
+            <span class="small link">Ouvrir</span>
+          </a>
+        }
+      }
+    </div>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+
+      .note {
+        margin: 4px 0 12px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .link {
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+
+      a.row:hover .link {
+        text-decoration: underline;
+      }
+
+      @media (max-width: 900px) {
+        .row {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .row > :nth-child(2) {
+          grid-column: 1;
+          grid-row: 2;
+        }
+
+        .row > :nth-child(3) {
+          grid-row: 1 / span 2;
+        }
+      }
+    `,
+  ],
+})
+export class SessionPartsComponent {
+  readonly session = input.required<SessionView>();
+  /** Début du lien vers une sortie ; son identifiant s'ajoute au bout. */
+  readonly base = input.required<string[]>();
+}
 
 /** Styles communs aux trois diagrammes prévu / réalisé. */
 const SHARED = `

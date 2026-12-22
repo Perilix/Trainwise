@@ -1,7 +1,7 @@
 // Modèles de vue de la partie athlète : ce que les écrans affichent, indépendamment du format de l'API.
 import type { PhaseComparison } from './planned-vs-done';
 import type { Segment } from './sessions';
-import type { StepChart } from './step-comparison';
+import type { SessionView, StepChart } from './step-comparison';
 
 /** Vélo et natation se programment simplement : titre, consignes, distance, durée. */
 export type Sport = 'running' | 'strength' | 'bike' | 'swim';
@@ -227,6 +227,8 @@ export type RunDetail = Activity & {
   blocksAuto: boolean;
   /** Prévu / réalisé étape par étape, quand la montre a découpé la séance en tours. */
   comparison?: StepChart;
+  /** Séance courue en plusieurs sorties enchaînées : les sorties et leurs totaux. */
+  session?: SessionView;
   /** La séance prévue figée au rapprochement, quand il y en a eu un. */
   planned?: {
     title?: string;

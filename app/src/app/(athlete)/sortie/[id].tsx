@@ -8,7 +8,7 @@ import { linkRunToPlanned, moveRunMatch, runMatchCandidates, runMoveTargets, typ
 import { useAthleteActions, useRunDetail } from '@/features/athlete/queries';
 import { CoachFeedbackCard } from '@/features/sessions/coach-feedback';
 import { RunDetailBody, RunHero } from '@/features/sessions/run-detail-body';
-import { StepPairsCard } from '@/features/sessions/step-comparison';
+import { SessionPartsCard, StepPairsCard } from '@/features/sessions/step-comparison';
 import { useTheme } from '@/theme/theme-provider';
 import { layout, radius } from '@/theme/tokens';
 
@@ -260,11 +260,18 @@ export default function RunDetailScreen() {
         feelingCard={feelingCard}
         feedbackCard={<CoachFeedbackCard feedback={run.coachFeedback} />}
         comparisonCard={
-          run.comparison?.pairs.length ? (
-            <Section style={styles.tight}>
-              <StepPairsCard chart={run.comparison} width={contentWidth - 32} byCoach={run.plannedBy === 'coach'} />
-            </Section>
-          ) : null
+          <>
+            {run.session ? (
+              <Section style={styles.tight}>
+                <SessionPartsCard session={run.session} onOpen={(part) => router.push({ pathname: '/sortie/[id]', params: { id: part } })} />
+              </Section>
+            ) : null}
+            {run.comparison?.pairs.length ? (
+              <Section style={styles.tight}>
+                <StepPairsCard chart={run.comparison} width={contentWidth - 32} byCoach={run.plannedBy === 'coach'} />
+              </Section>
+            ) : null}
+          </>
         }
       />
     </Screen>

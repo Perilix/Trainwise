@@ -431,6 +431,20 @@ export type ApiStepComparison = {
   done: ApiStepSide | null;
 };
 
+/** Une des sorties d'une séance courue en plusieurs fois (montre arrêtée entre les parties). */
+export type ApiSessionPart = {
+  _id: string;
+  date: string;
+  distance: number | null; // km
+  duration: number | null; // min
+  averagePace: string | null;
+  role: 'warmup' | 'main' | 'cooldown' | null;
+  /** La sortie ouverte. */
+  current: boolean;
+  /** La sortie qui porte la séance prévue. */
+  planned: boolean;
+};
+
 /** Retour du coach sur une séance réalisée. */
 export type ApiCoachFeedback = { text: string | null; coach?: string | { _id: string; firstName: string; lastName: string } | null; at: string | null } | null;
 
@@ -472,6 +486,8 @@ export type ApiRun = {
   stravaData?: ApiStravaData;
   /** Prévu / réalisé étape par étape, calculé à la lecture depuis les tours. Vide sans plan ou sans tours. */
   stepComparison?: ApiStepComparison[];
+  /** Présent quand la séance a été courue en plusieurs sorties enchaînées. */
+  sessionParts?: ApiSessionPart[];
 };
 
 /** Série réalisée lors d'une séance de musculation. */
