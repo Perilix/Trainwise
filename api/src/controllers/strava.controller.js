@@ -1480,6 +1480,30 @@ exports.annotateStravaActivity = async (userId, stravaActivityId, planned) => {
   }
 };
 
+// Retire la séance Trainwise de la description d'une activité Strava : elle a été
+// rattachée à la mauvaise sortie, puis déplacée.
+exports.clearStravaAnnotation = async (userId, stravaActivityId) => {
+  if (!stravaActivityId) return;
+  try {
+    const user = await User.findById(userId).select('+strava.accessToken +strava.refreshToken');
+    if (!user?.strava?.accessToken) return;
+
+    const accessToken = await refreshTokenIfNeeded(user);
+    const detail = await axios.get(`${STRAVA_API_URL}/activities/${stravaActivityId}`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const current = detail.data.description || '';
+    if (!current.includes(TRAINWISE_URL)) return;
+    await axios.put(
+      `${STRAVA_API_URL}/activities/${stravaActivityId}`,
+      { description: stripTrainwiseBlock(current) },
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+  } catch (e) {
+    console.error(`[Strava] retrait de la séance sur l'activité ${stravaActivityId} impossible :`, e.response?.status || e.message);
+  }
+};
+
 // Même forme allégée que le populate des Run/StrengthSession côté athlète
 const PENDING_MATCH_FIELDS = 'date activityType sessionType targetDistance targetDuration targetPace description generatedBy';
 

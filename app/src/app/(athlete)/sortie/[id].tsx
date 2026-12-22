@@ -4,14 +4,14 @@ import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 
 import { RouteMap } from '@/components/charts/route-map';
 import { BackBar, Button, Card, Chip, FeelingSlider, Field, FormError, Icon, IconButton, Screen, Section, StateView, Text } from '@/components/ui';
-import { linkRunToPlanned, runMatchCandidates, type MatchCandidate } from '@/features/athlete/planned-match';
+import { linkRunToPlanned, moveRunMatch, runMatchCandidates, runMoveTargets, type MatchCandidate, type MoveTarget } from '@/features/athlete/planned-match';
 import { useAthleteActions, useRunDetail } from '@/features/athlete/queries';
 import { CoachFeedbackCard } from '@/features/sessions/coach-feedback';
 import { RunDetailBody, RunHero } from '@/features/sessions/run-detail-body';
 import { useTheme } from '@/theme/theme-provider';
 import { layout, radius } from '@/theme/tokens';
 
-type Panel = 'none' | 'notes' | 'match';
+type Panel = 'none' | 'notes' | 'match' | 'move';
 
 export default function RunDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,6 +24,7 @@ export default function RunDetailScreen() {
   const [panel, setPanel] = useState<Panel>('none');
   const [notesDraft, setNotesDraft] = useState('');
   const [candidates, setCandidates] = useState<MatchCandidate[] | null>(null);
+  const [targets, setTargets] = useState<MoveTarget[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [panelError, setPanelError] = useState<string | null>(null);
 
@@ -92,11 +93,43 @@ export default function RunDetailScreen() {
     }
   };
 
+  // Mauvaise sortie choisie au rapprochement : la séance prévue passe sur une autre.
+  const openMove = async () => {
+    setPanel('move');
+    setPanelError(null);
+    setTargets(null);
+    setBusy(true);
+    try {
+      setTargets(await runMoveTargets(run.id));
+    } catch (reason) {
+      setPanelError(reason instanceof Error ? reason.message : 'Sorties introuvables.');
+      setTargets([]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const move = async (target: MoveTarget) => {
+    setBusy(true);
+    setPanelError(null);
+    try {
+      await moveRunMatch(run.id, target.id);
+      setPanel('none');
+      router.replace({ pathname: '/sortie/[id]', params: { id: target.id } });
+    } catch (reason) {
+      setPanelError(reason instanceof Error ? reason.message : 'Déplacement impossible.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openActions = () =>
     Alert.alert('Cette sortie', undefined, [
       { text: run.blocks.length ? 'Modifier le déroulé' : 'Détailler le déroulé', onPress: () => router.push({ pathname: '/detailler/[id]', params: { id: run.id } }) },
       { text: run.notes ? 'Modifier mon compte rendu' : 'Écrire un compte rendu', onPress: openNotes },
-      { text: 'Associer à une séance prévue', onPress: openMatch },
+      run.plannedLinked
+        ? { text: 'Mauvaise sortie ? Déplacer la séance prévue', onPress: openMove }
+        : { text: 'Associer à une séance prévue', onPress: openMatch },
       { text: 'Annuler', style: 'cancel' },
     ]);
 
@@ -163,6 +196,39 @@ export default function RunDetailScreen() {
             ))
           ) : (
             <Text variant="body2">Aucune séance prévue dans les trois jours autour de cette sortie.</Text>
+          )}
+        </ScrollView>
+        <FormError message={panelError} />
+        <Button label="Fermer" variant="secondary" fullWidth disabled={busy} onPress={() => setPanel('none')} />
+      </View>
+    );
+  } else if (panel === 'move') {
+    footer = (
+      <View style={styles.footer}>
+        <Text variant="sectionTitle">Sur quelle sortie ?</Text>
+        <Text variant="small">La séance prévue quitte cette sortie pour celle que tu choisis.</Text>
+        <ScrollView style={styles.picker} contentContainerStyle={styles.pickerContent}>
+          {busy && !targets ? (
+            <Text variant="body2">Chargement…</Text>
+          ) : targets?.length ? (
+            targets.map((target) => (
+              <Pressable
+                key={target.id}
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => move(target)}
+                style={({ pressed }) => [styles.candidate, { borderColor: colors.border }, pressed && { backgroundColor: colors.subtle }]}>
+                <View style={styles.flex}>
+                  <Text variant="h3" numberOfLines={1}>
+                    {target.label}
+                  </Text>
+                  <Text variant="small">{target.dayLabel}</Text>
+                </View>
+                <Icon name="chevronRight" size={18} color={colors.text3} />
+              </Pressable>
+            ))
+          ) : (
+            <Text variant="body2">Aucune autre sortie sans séance prévue dans les trois jours autour de celle-ci.</Text>
           )}
         </ScrollView>
         <FormError message={panelError} />

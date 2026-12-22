@@ -208,6 +208,8 @@ export type KmSplit = {
 
 export type RunDetail = Activity & {
   plannedBy?: PlannedBy;
+  /** Une séance prévue est figée dans cette sortie : elle peut être déplacée vers une autre. */
+  plannedLinked?: boolean;
   coachName?: string;
   maxHr?: number;
   minHr?: number;
