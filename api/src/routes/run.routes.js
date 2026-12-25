@@ -186,41 +186,6 @@ router.delete('/:id', runController.deleteRun);
  */
 router.post('/:id/analyze', checkAIAccess(1), runController.analyzeRun);
 
-/**
- * @swagger
- * /api/runs/{id}/analysis:
- *   patch:
- *     summary: Update run analysis (N8N webhook callback)
- *     tags: [Runs]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               analysis:
- *                 type: string
- *               recommendations:
- *                 type: array
- *                 items:
- *                   type: string
- *     responses:
- *       200:
- *         description: Analysis saved
- *       404:
- *         description: Run not found
- *       500:
- *         description: Server error
- */
-router.patch('/:id/analysis', runController.updateAnalysis);
-
 // Mapping séance Strava ⇄ séance planifiée
 // Recalcul du déroulé réalisé depuis les tours Strava (détection améliorée,
 // ou rattachement à une séance prévue fait après l'import).

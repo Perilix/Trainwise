@@ -2,6 +2,7 @@ const Friendship = require('../models/friendship.model');
 const User = require('../models/user.model');
 const { createNotification } = require('./notification.controller');
 const { isUserOnline, getIO } = require('../socket/index');
+const { searchTerm, userSearchConditions, withoutEmailUnlessSearched } = require('../utils/userSearch');
 
 // Helper pour émettre un événement d'ami
 function emitFriendEvent(userId, event, data) {
@@ -239,10 +240,10 @@ exports.cancelFriendRequest = async (req, res) => {
 // Rechercher des utilisateurs (pour ajouter des amis)
 exports.searchUsers = async (req, res) => {
   try {
-    const { q } = req.query;
+    const term = searchTerm(req.query.q);
     const currentUserId = req.user._id;
 
-    if (!q || q.length < 2) {
+    if (!term) {
       return res.json([]);
     }
 
@@ -250,11 +251,7 @@ exports.searchUsers = async (req, res) => {
     const users = await User.find({
       _id: { $ne: currentUserId },
       role: { $ne: 'coach' }, // Exclure les coachs de la recherche d'amis
-      $or: [
-        { firstName: { $regex: q, $options: 'i' } },
-        { lastName: { $regex: q, $options: 'i' } },
-        { email: { $regex: q, $options: 'i' } }
-      ]
+      $or: userSearchConditions(term)
     })
       .select('firstName lastName email profilePicture')
       .limit(20);
@@ -283,7 +280,7 @@ exports.searchUsers = async (req, res) => {
 
     // Ajouter le statut de relation à chaque utilisateur
     const usersWithRelation = users.map(user => ({
-      ...user.toObject(),
+      ...withoutEmailUnlessSearched(user.toObject(), term),
       isOnline: isUserOnline(user._id),
       friendship: relationshipMap[user._id.toString()] || null
     }));

@@ -507,28 +507,6 @@ exports.analyzeRun = async (req, res) => {
   }
 };
 
-// Mettre à jour l'analyse (appelé par n8n en callback)
-exports.updateAnalysis = async (req, res) => {
-  try {
-    const run = await Run.findByIdAndUpdate(
-      req.params.id,
-      {
-        analysis: req.body.analysis,
-        analyzedAt: new Date()
-      },
-      { new: true }
-    );
-
-    if (!run) {
-      return res.status(404).json({ error: 'Course non trouvée' });
-    }
-
-    res.json(run);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
 // Mettre à jour une course (feeling, notes, blocs, etc.)
 exports.updateRun = async (req, res) => {
   try {

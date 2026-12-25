@@ -1,4 +1,5 @@
 const axios = require('axios');
+const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
 const Run = require('../models/run.model');
 const StrengthSession = require('../models/strengthSession.model');
@@ -744,7 +745,9 @@ const applyRunUpdateFromStrava = async (run, activity) => {
 // `state` transporte l'utilisateur et, pour l'app mobile, l'URL de retour.
 // Elle varie selon l'environnement (`exp://…` dans Expo Go, `trainwise://` en build),
 // d'où l'envoi par l'app — filtré ici pour ne pas rediriger n'importe où.
-const MOBILE_STATE_SEPARATOR = '|';
+// Il est signé : sans cela, n'importe qui pourrait fabriquer un retour Strava au nom d'un
+// autre compte et y relier son propre Strava.
+const STATE_TTL = '10m';
 const ALLOWED_RETURN_SCHEMES = ['trainwise://', 'exp://', 'exp+trainwise://'];
 
 const safeReturnUrl = (url) =>
@@ -760,7 +763,7 @@ exports.getAuthUrl = async (req, res) => {
       redirect_uri: redirectUri,
       response_type: 'code',
       scope: 'read,activity:read_all,activity:write',
-      state: returnUrl ? `${req.user._id}${MOBILE_STATE_SEPARATOR}${returnUrl}` : `${req.user._id}`
+      state: jwt.sign({ uid: String(req.user._id), returnTo: returnUrl, use: 'strava-oauth' }, process.env.JWT_SECRET, { expiresIn: STATE_TTL })
     });
 
     const authUrl = `${STRAVA_AUTH_URL}?${params.toString()}`;
@@ -878,12 +881,24 @@ const runInitialImport = async (userId) => {
 // Callback OAuth Strava
 exports.handleCallback = async (req, res) => {
   const { code, state } = req.query;
-  const [userId, rawReturn] = typeof state === 'string' ? state.split(MOBILE_STATE_SEPARATOR) : [state];
-  const returnUrl = safeReturnUrl(rawReturn);
+  let payload = null;
+  try {
+    const decoded = jwt.verify(String(state || ''), process.env.JWT_SECRET);
+    if (decoded?.use === 'strava-oauth' && decoded.uid) payload = decoded;
+  } catch {
+    payload = null;
+  }
+  const userId = payload?.uid;
+  const returnUrl = safeReturnUrl(payload?.returnTo);
   const back = (query) =>
     returnUrl
       ? `${returnUrl}${returnUrl.includes('?') ? '&' : '?'}${query}`
       : `${process.env.FRONTEND_URL || 'http://localhost:4200'}/dashboard?${query}`;
+
+  // Retour sans `state` valide (fabriqué, modifié ou vieux de plus de 10 minutes) : on ne relie rien.
+  if (!userId) {
+    return res.redirect(back('strava=error&message=state'));
+  }
 
   try {
     if (!code) {
