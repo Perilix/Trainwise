@@ -98,7 +98,6 @@ app.post(
 // bien au-delà de la limite du lecteur JSON commun, et tout arrive depuis quelques
 // adresses de Garmin, qu'il ne faut pas compter comme un visiteur trop pressé.
 const garminWebhook = [express.json({ limit: '25mb' }), require('./controllers/garmin.controller').webhook];
-app.post('/api/garmin/webhook', garminWebhook);
 app.post('/api/garmin/webhook/:token', garminWebhook);
 
 // Rate limit global — 200 req/min par IP

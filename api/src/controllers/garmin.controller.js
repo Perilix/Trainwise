@@ -129,11 +129,19 @@ exports.disconnect = async (req, res) => {
   }
 };
 
-// POST /api/garmin/webhook[/:token] : envois de Garmin (sorties, déliaisons, droits).
+// Comparaison à temps constant, pour ne rien laisser deviner du jeton par la durée de réponse.
+const sameToken = (given, expected) => {
+  const a = Buffer.from(String(given || ''));
+  const b = Buffer.from(String(expected));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+// POST /api/garmin/webhook/:token : envois de Garmin (sorties, déliaisons, droits).
 // Garmin attend un 200 immédiat et réessaie sinon : on répond, puis on traite.
 exports.webhook = (req, res) => {
+  // Sans jeton configuré, on refuse tout : l'adresse seule ne doit jamais suffire à pousser des sorties.
   const expected = process.env.GARMIN_WEBHOOK_TOKEN;
-  if (expected && req.params.token !== expected) return res.status(404).end();
+  if (!expected || !sameToken(req.params.token, expected)) return res.status(404).end();
   const clientId = req.get('garmin-client-id');
   if (!garmin.isConfigured() || (clientId && clientId !== process.env.GARMIN_CLIENT_ID)) return res.status(404).end();
 

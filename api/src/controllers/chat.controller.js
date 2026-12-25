@@ -6,6 +6,7 @@ const Friendship = require('../models/friendship.model');
 const CoachAthlete = require('../models/coachAthlete.model');
 const { cloudinary } = require('../config/cloudinary');
 const { isUserOnline, getIO } = require('../socket/index');
+const { searchTerm, userSearchConditions } = require('../utils/userSearch');
 
 // Helper pour vérifier si deux utilisateurs peuvent discuter
 async function canChat(userId1, userId2) {
@@ -266,12 +267,9 @@ exports.searchUsers = async (req, res) => {
     };
 
     // Ajouter le filtre de recherche si présent
-    if (q && q.length >= 2) {
-      query.$or = [
-        { firstName: { $regex: q, $options: 'i' } },
-        { lastName: { $regex: q, $options: 'i' } },
-        { email: { $regex: q, $options: 'i' } }
-      ];
+    const term = searchTerm(q);
+    if (term) {
+      query.$or = userSearchConditions(term);
     }
 
     const users = await User.find(query)

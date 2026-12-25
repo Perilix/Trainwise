@@ -13,6 +13,7 @@ const { athleteRoom } = require('../services/coachPlan.service');
 const { computeAthleteForm, computeFormSummaries } = require('../services/athleteForm.service');
 const { refreshAthletePaces } = require('../services/paceRefresh.service');
 const { withStepComparison } = require('../utils/stepComparison');
+const { searchTerm, userSearchConditions, withoutEmailUnlessSearched } = require('../utils/userSearch');
 
 /** Après un changement de VMA ou d'indices : recalcule les allures à venir et prévient l'athlète. */
 const refreshPacesFor = async (athleteId, coach) => {
@@ -1173,9 +1174,10 @@ exports.removeAthlete = async (req, res) => {
 // Rechercher des utilisateurs pour invitation
 exports.searchUsers = async (req, res) => {
   try {
-    const { query } = req.query;
+    // Le site envoie `q`, l'app `query`.
+    const term = searchTerm(req.query.query ?? req.query.q);
 
-    if (!query || query.length < 2) {
+    if (!term) {
       return res.json([]);
     }
 
@@ -1183,13 +1185,7 @@ exports.searchUsers = async (req, res) => {
       $and: [
         { role: { $ne: 'coach' } }, // Exclure les coachs
         { _id: { $ne: req.user._id } }, // Exclure soi-même
-        {
-          $or: [
-            { firstName: { $regex: query, $options: 'i' } },
-            { lastName: { $regex: query, $options: 'i' } },
-            { email: { $regex: query, $options: 'i' } }
-          ]
-        }
+        { $or: userSearchConditions(term) }
       ]
     })
     .select('firstName lastName email profilePicture')
@@ -1219,7 +1215,7 @@ exports.searchUsers = async (req, res) => {
     });
 
     const usersWithStatus = users.map(u => ({
-      ...u.toObject(),
+      ...withoutEmailUnlessSearched(u.toObject(), term),
       relationStatus: relationMap[u._id.toString()] || null,
       hasCoach: hasCoachMap[u._id.toString()] || false
     }));
